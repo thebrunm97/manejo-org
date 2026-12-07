@@ -663,6 +663,7 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	// 5. Sequential Processing of Intents
 	var finalResponses []string
 	var lastRes ProcessResult = ProcessResult{Success: true}
+	intentsAnswered := 0
 
 	for idxIntent, intent := range unifiedRes.Intents {
 		log.Printf("📑 [FSM-LOOP] Processando Intenção %d/%d: %s", idxIntent+1, len(unifiedRes.Intents), intent)
@@ -752,6 +753,15 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 		if !res.Success {
 			log.Printf("⚠️ [FSM] Intenção %s falhou. Motivo: %s", intent, res.Reason)
 			break
+		}
+		intentsAnswered++
+	}
+
+	// Nenhuma intenção foi atendida porque o LLM falhou: o produtor só recebe o
+	// aviso de erro, então devolve os créditos descontados no passo 6.
+	if sbClient != nil && profile != nil && authQuota && intentsAnswered == 0 && (lastRes.Reason == "orchestrator_failed" || len(finalResponses) == 0) && lastRes.Reason != "hitl_pending" {
+		if err := sbClient.RefundQuota(profile.ID, profile.PmoAtivoID, respondWithAudio); err != nil {
+			log.Printf("⚠️ [FSM] Falha ao estornar quota (user=%s): %v", profile.ID, err)
 		}
 	}
 
