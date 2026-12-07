@@ -117,6 +117,72 @@ func (c *Client) CheckAndDeductQuota(profileID string, pmoAtivoID int64, isAudio
 	return true, saldoRestante - custo, nil
 }
 
+// RefundQuota devolve os créditos descontados por CheckAndDeductQuota quando a
+// mensagem não chegou a ser respondida (ex.: todos os provedores de LLM
+// falharam). Antes, o produtor perdia 5 créditos por mensagem e recebia só o
+// aviso de erro — foi o que aconteceu no incidente de 2026-12-04.
+//
+// Mesmo padrão read → update de CheckAndDeductQuota (não atômico). Só devolve
+// créditos do dia corrente e nunca deixa o contador negativo.
+func (c *Client) RefundQuota(profileID string, pmoAtivoID int64, isAudio bool) error {
+	if pmoAtivoID == 524 {
+		return nil // Benchmark: nunca foi descontado.
+	}
+
+	custo := 5
+	if isAudio {
+		custo = 15
+	}
+
+	reqURL := fmt.Sprintf("%s/rest/v1/profiles?id=eq.%s&select=daily_request_count,last_usage_date", c.config.URL, url.QueryEscape(profileID))
+	body, err := c.doRequest(http.MethodGet, reqURL, nil)
+	if err != nil {
+		return err
+	}
+
+	var records []struct {
+		DailyRequestCount int    `json:"daily_request_count"`
+		LastUsageDate     string `json:"last_usage_date"`
+	}
+	if err := json.Unmarshal(body, &records); err != nil {
+		return fmt.Errorf("falha ao ler quota para estorno: %v", err)
+	}
+	if len(records) == 0 {
+		return fmt.Errorf("perfil não encontrado ao estornar quota")
+	}
+
+	p := records[0]
+	today := time.Now().UTC().Format("2006-01-02")
+	if len(p.LastUsageDate) < 10 || p.LastUsageDate[:10] != today {
+		return nil // Virou o dia: o contador já foi zerado, nada a devolver.
+	}
+
+	novo := p.DailyRequestCount - custo
+	if novo < 0 {
+		novo = 0
+	}
+
+	patchBytes, _ := json.Marshal(map[string]interface{}{"daily_request_count": novo})
+	updateURL := fmt.Sprintf("%s/rest/v1/profiles?id=eq.%s", c.config.URL, url.QueryEscape(profileID))
+	req, _ := http.NewRequest(http.MethodPatch, updateURL, bytes.NewReader(patchBytes))
+	req.Header.Set("apikey", c.config.Key)
+	req.Header.Set("Authorization", "Bearer "+c.config.Key)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("falha ao estornar quota: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		respBody, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("estorno de quota retornou %d: %s", resp.StatusCode, string(respBody))
+	}
+
+	log.Printf("↩️ [Quota] %d créditos estornados ao usuário %s (resposta não entregue). (Usados Hoje: %d -> %d)", custo, profileID, p.DailyRequestCount, novo)
+	return nil
+}
+
 // CheckSaldo retorna os dados de limite do usuário
 func (c *Client) CheckSaldo(profileID string) (int, int, error) {
 	reqURL := fmt.Sprintf("%s/rest/v1/profiles?id=eq.%s&select=plan_tier,daily_request_count,last_usage_date,bonus_credits,bonus_expires_at", c.config.URL, profileID)
