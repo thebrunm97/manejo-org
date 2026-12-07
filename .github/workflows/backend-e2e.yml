@@ -34,4 +34,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Mesmo modelo e versão da API que a produção usa (.env.prod).
+          GEMINI_MODEL: gemini-3.1-flash-lite
+          GEMINI_API_VERSION: v1beta
         run: go test -v -tags=e2e ./e2e/...
