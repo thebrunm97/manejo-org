@@ -12,9 +12,9 @@
 Saindo do convencional e cheio de dúvida sobre o que pode usar na lavoura? 🤔🌱
 
 Na transição pro orgânico, as perguntas não param:
-❓ Esse produto é permitido?
-❓ O que eu preciso anotar?
-❓ Como fica a área que ainda é convencional?
+• Esse produto é permitido?
+• O que eu preciso anotar?
+• Como fica a área que ainda é convencional?
 
 Com o ManejoORG, você pergunta direto no WhatsApp, por texto ou por áudio, e confere o insumo com a norma de orgânicos. E cada registro já vai pro seu caderno de campo, desde o começo da conversão. 📒
 
