@@ -33,6 +33,10 @@ export default defineConfig({
 
     use: {
         baseURL: 'http://localhost:5173',
+        // O i18n detecta o idioma pelo navigator (src/i18n.ts); o Chromium do
+        // CI vem em en-US e o app abria em inglês ("Sign In"), enquanto os
+        // seletores procuram os textos em português ("Entrar", "Novo Registro").
+        locale: 'pt-BR',
         trace: 'on-first-retry',
         screenshot: 'only-on-failure',
     },
