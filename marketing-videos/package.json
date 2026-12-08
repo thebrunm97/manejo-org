@@ -1,0 +1,22 @@
+{
+  "name": "manejoorg-marketing-videos",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Reels e posts do ManejoORG gerados com código (Remotion)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:reel01": "remotion render src/index.ts Reel01 out/reel-01-caderno-whatsapp.mp4",
+    "still:reel01": "remotion still src/index.ts Reel01 out/reel-01-capa.png --frame=60"
+  },
+  "dependencies": {
+    "@fontsource/plus-jakarta-sans": "^5.2.8",
+    "@remotion/cli": "4.0.549",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}
