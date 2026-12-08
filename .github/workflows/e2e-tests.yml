@@ -46,7 +46,8 @@ jobs:
         run: npm run test:e2e
 
       - name: Upload Playwright report
-        if: failure()
+        # cancelled(): o job estourava o timeout e o relatório nunca subia.
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -54,7 +55,8 @@ jobs:
           retention-days: 7
 
       - name: Upload test screenshots
-        if: failure()
+        # cancelled(): o job estourava o timeout e o relatório nunca subia.
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: test-screenshots

@@ -26,7 +26,10 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
     workers: 1, // Um worker para testes com DB
-    reporter: 'html',
+    // No CI, 'list' imprime cada teste e o erro no log do job; só com 'html'
+    // o log não mostrava nada e, num job cancelado por timeout, nem o
+    // relatório chegava a ser enviado.
+    reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'html',
 
     use: {
         baseURL: 'http://localhost:5173',
