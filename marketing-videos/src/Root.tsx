@@ -2,18 +2,23 @@ import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/plus-jakarta-sans/800.css";
 import { Composition } from "remotion";
-import { Reel01, reel01Default, REEL01_DURATION } from "./compositions/Reel01";
+import { buildTiming, Reel, type ReelProps } from "./compositions/Reel";
+import cfg from "./variants.json";
 
+// Uma composição por público: Reel-certificacao, Reel-transicao, Reel-agroecologico
 export const Root: React.FC = () => (
   <>
-    <Composition
-      id="Reel01"
-      component={Reel01}
-      durationInFrames={REEL01_DURATION}
-      fps={30}
-      width={1080}
-      height={1920}
-      defaultProps={reel01Default}
-    />
+    {Object.entries(cfg.variants).map(([id, v]) => (
+      <Composition
+        key={id}
+        id={`Reel-${id}`}
+        component={Reel}
+        durationInFrames={buildTiming(id).total}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ variant: id, ...cfg.common.props, ...v.props } as ReelProps}
+      />
+    ))}
   </>
 );

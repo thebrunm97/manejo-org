@@ -4,11 +4,11 @@
 - Narração pt-BR com Kokoro (TTS neural local, modelo Apache-2.0)
 - Trilha sintetizada (pad + arpejo + baixo + bateria) alinhada às cenas
 - Efeitos sonoros sintetizados (whoosh, pop, cliques, ding...)
-- src/generated/reel01-audio.json com a duração de cada cena (em frames),
+- src/generated/audio-meta.json com a duração de cada cena (em frames),
   calculada a partir do tamanho de cada fala: é a fonte de verdade do timing.
 
 Uso:
-  python3 scripts/gen_audio.py --models .models [--voice pf_dora] [--speed 1.0]
+  python3 scripts/gen_audio.py [--only transicao] [--voice pf_dora] [--speed 1.05]
 
 Modelos (baixe uma vez para .models/):
   https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
@@ -29,21 +29,15 @@ GEN = ROOT / "src" / "generated"
 SR = 44100
 FPS = 30
 
-# Roteiro de narração do Reel01. "base" = duração mínima da cena em frames
-# (a animação precisa desse tempo); "delay" = frame em que a fala começa.
-# A grafia "Manejo Órg" é só para a pronúncia do TTS.
-REEL01 = [
-    {"id": "hook", "base": 110, "delay": 6,
-     "text": "Auditoria chegando… e o caderno de campo ainda no papel?"},
-    {"id": "problem", "base": 80, "delay": 4,
-     "text": "Talhão esquecido, data faltando, dose sem anotar."},
-    {"id": "chat", "base": 240, "delay": 10,
-     "text": "Com o Manejo Órg, é só mandar uma mensagem no WhatsApp. "
-             "O registro vai direto pro seu caderno de campo."},
-    {"id": "benefit", "base": 100, "delay": 4,
-     "text": "Caderno em dia, plano de manejo e rastreabilidade. Tudo pronto pra auditoria."},
-    {"id": "cta", "base": 110, "delay": 14,
-     "text": "Manejo Órg. Seu caderno de campo orgânico, pelo WhatsApp. Teste grátis: link na bio."},
+# Textos de narração vêm de src/variants.json (um conjunto por público).
+# "base" = duração mínima da cena em frames (a animação precisa desse tempo);
+# "delay" = frame em que a fala começa dentro da cena.
+SCENES = [
+    {"id": "hook", "base": 110, "delay": 6},
+    {"id": "problem", "base": 80, "delay": 4},
+    {"id": "chat", "base": 240, "delay": 10},
+    {"id": "benefit", "base": 100, "delay": 4},
+    {"id": "cta", "base": 110, "delay": 14},
 ]
 TAIL = 10  # respiro depois de cada fala, em frames
 
@@ -61,22 +55,20 @@ def norm(x, peak=0.9):
 
 
 # --------------------------------------------------------------------------- voz
-def gen_voice(models: Path, voice: str, speed: float):
-    from kokoro_onnx import Kokoro
-
-    k = Kokoro(str(models / "kokoro-v1.0.int8.onnx"), str(models / "voices-v1.0.bin"))
+def gen_voice(k, narration: dict, outdir: Path, voice: str, speed: float):
     out = {}
-    for sc in REEL01:
-        samples, sr = k.create(sc["text"], voice=voice, speed=speed, lang="pt-br")
+    for sc in SCENES:
+        text = narration[sc["id"]]
+        samples, sr = k.create(text, voice=voice, speed=speed, lang="pt-br")
         samples = np.asarray(samples, dtype=np.float32)
         # corta silêncio nas pontas
         idx = np.where(np.abs(samples) > 0.01)[0]
         samples = samples[max(idx[0] - 200, 0): idx[-1] + 2000]
         samples = norm(samples, 0.95)
-        to_mp3(samples, AUDIO / f"vo-{sc['id']}.mp3", sr)
+        to_mp3(samples, outdir / f"vo-{sc['id']}.mp3", sr)
         frames = math.ceil(len(samples) / sr * FPS)
         dur = max(sc["base"], sc["delay"] + frames + TAIL)
-        out[sc["id"]] = {"voDelay": sc["delay"], "voFrames": frames, "duration": dur, "text": sc["text"]}
+        out[sc["id"]] = {"voDelay": sc["delay"], "voFrames": frames, "duration": dur, "text": text}
         print(f"  vo-{sc['id']}: {frames / FPS:.2f}s → cena {dur} frames")
     return out
 
@@ -117,7 +109,7 @@ def place(buf, clip, t):
 
 
 # --------------------------------------------------------------------------- trilha
-def gen_music(scenes: dict, total_s: float):
+def gen_music(scenes: dict, total_s: float, outdir: Path):
     bpm = 104
     beat = 60 / bpm
     n = int((total_s + 1.0) * SR)
@@ -128,7 +120,7 @@ def gen_music(scenes: dict, total_s: float):
     roots = [36, 43, 45, 41]
 
     starts, acc = {}, 0
-    for sc in REEL01:
+    for sc in SCENES:
         starts[sc["id"]] = acc / FPS
         acc += scenes[sc["id"]]["duration"]
     groove_in = starts["problem"]          # gancho só com pad
@@ -188,9 +180,9 @@ def gen_music(scenes: dict, total_s: float):
     left = mix - 0.25 * arp[: len(mix)]
     right = mix + 0.25 * arp[: len(mix)]
     st = norm(np.stack([left, right], axis=1), 0.85)
-    tmp = AUDIO / "music-reel01.tmp.wav"
+    tmp = outdir / "music.tmp.wav"
     sf.write(tmp, st.astype(np.float32), SR)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(tmp), "-b:a", "192k", str(AUDIO / "music-reel01.mp3")], check=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(tmp), "-b:a", "192k", str(outdir / "music.mp3")], check=True)
     tmp.unlink()
 
 
@@ -247,20 +239,35 @@ def main():
     ap.add_argument("--models", default=str(ROOT / ".models"))
     ap.add_argument("--voice", default="pf_dora", help="pf_dora | pm_alex | pm_santa")
     ap.add_argument("--speed", type=float, default=1.05)
+    ap.add_argument("--only", nargs="*", help="ids de variantes (padrão: todas)")
     a = ap.parse_args()
 
-    AUDIO.mkdir(parents=True, exist_ok=True)
+    from kokoro_onnx import Kokoro
+
+    models = Path(a.models)
+    k = Kokoro(str(models / "kokoro-v1.0.int8.onnx"), str(models / "voices-v1.0.bin"))
+    cfg = json.loads((ROOT / "src" / "variants.json").read_text())
+    meta_path = GEN / "audio-meta.json"
     GEN.mkdir(parents=True, exist_ok=True)
-    print("Narração…")
-    scenes = gen_voice(Path(a.models), a.voice, a.speed)
-    total = sum(s["duration"] for s in scenes.values())
-    print(f"Trilha ({total / FPS:.1f}s)…")
-    gen_music(scenes, total / FPS)
+    meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"fps": FPS, "variants": {}}
+
+    for vid, v in cfg["variants"].items():
+        if a.only and vid not in a.only:
+            continue
+        outdir = AUDIO / vid
+        outdir.mkdir(parents=True, exist_ok=True)
+        narration = {**cfg["common"]["narration"], **v["narration"]}
+        print(f"[{vid}] narração…")
+        scenes = gen_voice(k, narration, outdir, a.voice, a.speed)
+        total = sum(s["duration"] for s in scenes.values())
+        print(f"[{vid}] trilha ({total / FPS:.1f}s)…")
+        gen_music(scenes, total / FPS, outdir)
+        meta["variants"][vid] = {"voice": a.voice, "totalFrames": total, "scenes": scenes}
+
     print("Efeitos…")
     gen_sfx()
-    meta = {"fps": FPS, "voice": a.voice, "totalFrames": total, "scenes": scenes}
-    (GEN / "reel01-audio.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
-    print("OK →", GEN / "reel01-audio.json")
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
+    print("OK →", meta_path)
 
 
 if __name__ == "__main__":

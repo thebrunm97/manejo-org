@@ -1,0 +1,112 @@
+{
+  "_comment": "Uma entrada por público. 'props' = textos na tela; 'narration' = fala de cada cena (TTS lê 'Manejo Órg'). Depois de editar: npm run audio && npm run render -- <id>",
+  "tagline": "Seu manejo agroecológico, organizado pelo WhatsApp.",
+  "variants": {
+    "certificacao": {
+      "title": "Quer certificar / já certificado",
+      "props": {
+        "hook": "Auditoria chegando e o caderno de campo ainda no papel?",
+        "hookHighlight": ["caderno", "papel"],
+        "hookEmoji": "📒",
+        "hookStrike": true,
+        "problems": ["Qual era o talhão?", "Faltou a data", "Que dose foi essa?", "Cadê a nota do insumo?"],
+        "chatTitle": "É só mandar um zap.",
+        "chatHighlight": "zap",
+        "userMessage": "Apliquei calda bordalesa no talhão 3 hoje, 20 litros 🌱",
+        "userMessageIsAudio": false,
+        "botReply": "✅ Registrado no seu caderno de campo!",
+        "cardTitle": "Caderno de campo",
+        "record": [
+          { "label": "Data", "value": "08/12/2026" },
+          { "label": "Talhão", "value": "Talhão 3" },
+          { "label": "Operação", "value": "Aplicação" },
+          { "label": "Insumo", "value": "Calda bordalesa" },
+          { "label": "Volume", "value": "20 L" }
+        ],
+        "benefitTitle": "Pronto pra auditoria",
+        "benefitHighlight": ["auditoria"],
+        "checklist": ["Caderno de campo em dia", "Plano de Manejo Orgânico", "Rastreabilidade por talhão"]
+      },
+      "narration": {
+        "hook": "Auditoria chegando… e o caderno de campo ainda no papel?",
+        "problem": "Talhão esquecido, data faltando, dose sem anotar.",
+        "chat": "Com o Manejo Órg, é só mandar uma mensagem no WhatsApp. O registro vai direto pro seu caderno de campo.",
+        "benefit": "Caderno em dia, plano de manejo e rastreabilidade. Tudo pronto pra auditoria."
+      }
+    },
+    "transicao": {
+      "title": "Em transição para o orgânico",
+      "props": {
+        "hook": "Saindo do convencional e sem saber o que pode usar?",
+        "hookHighlight": ["convencional", "usar"],
+        "hookEmoji": "🤔",
+        "hookStrike": false,
+        "problems": ["Esse produto é permitido?", "O que preciso anotar?", "E a área convencional?", "Quanto tempo de conversão?"],
+        "chatTitle": "Pergunta no zap.",
+        "chatHighlight": "zap",
+        "userMessage": "Posso usar calda bordalesa no tomate? 🍅",
+        "userMessageIsAudio": false,
+        "botReply": "✅ Pode! A calda bordalesa é permitida na produção orgânica. Já anotei no seu caderno.",
+        "cardTitle": "Consulta de insumo",
+        "record": [
+          { "label": "Insumo", "value": "Calda bordalesa" },
+          { "label": "Cultura", "value": "Tomate" },
+          { "label": "Situação", "value": "Permitido ✓" },
+          { "label": "Base", "value": "Norma de orgânicos" },
+          { "label": "Caderno", "value": "Registrado" }
+        ],
+        "benefitTitle": "Transição sem tropeço",
+        "benefitHighlight": ["tropeço"],
+        "checklist": ["Insumos conferidos com a norma", "Registros desde o primeiro dia", "Área orgânica e convencional separadas"]
+      },
+      "narration": {
+        "hook": "Saindo do convencional… e sem saber o que pode usar na lavoura?",
+        "problem": "Produto permitido, o que anotar, a área convencional… é muita dúvida.",
+        "chat": "Com o Manejo Órg, você pergunta no WhatsApp e confere o insumo com a norma. E cada registro já vai pro seu caderno de campo.",
+        "benefit": "Insumos conferidos, registros desde o primeiro dia e a produção paralela sob controle. Sua transição no caminho certo."
+      }
+    },
+    "agroecologico": {
+      "title": "Agroecológico (sem foco em certificação)",
+      "props": {
+        "hook": "Você lembra o que plantou em cada canteiro no ano passado?",
+        "hookHighlight": ["canteiro"],
+        "hookEmoji": "🧠",
+        "hookStrike": false,
+        "problems": ["Quando plantei a couve?", "Qual canteiro deu praga?", "O adubo verde funcionou?", "Qual a época do feijão?"],
+        "chatTitle": "Fala, que ele anota.",
+        "chatHighlight": "anota",
+        "userMessage": "Plantei feijão-de-porco no canteiro 4 pra adubo verde",
+        "userMessageIsAudio": true,
+        "botReply": "✅ Anotado! Canteiro 4 com adubo verde.",
+        "cardTitle": "Caderno de campo",
+        "record": [
+          { "label": "Data", "value": "08/12/2026" },
+          { "label": "Canteiro", "value": "Canteiro 4" },
+          { "label": "Operação", "value": "Plantio" },
+          { "label": "Cultura", "value": "Feijão-de-porco" },
+          { "label": "Finalidade", "value": "Adubo verde" }
+        ],
+        "benefitTitle": "Sua roça na palma da mão",
+        "benefitHighlight": ["roça"],
+        "checklist": ["Histórico de cada canteiro", "Época de plantio da sua região", "O que funcionou, ano a ano"]
+      },
+      "narration": {
+        "hook": "Você lembra o que plantou em cada canteiro… no ano passado?",
+        "problem": "Data de plantio, praga, adubação… tudo de cabeça.",
+        "chat": "Com o Manejo Órg, você manda um áudio no WhatsApp, e ele anota tudo pra você.",
+        "benefit": "Histórico de cada canteiro, a época de plantio da sua região, e o que funcionou, ano a ano."
+      }
+    }
+  },
+  "common": {
+    "props": {
+      "ctaTagline": "Seu manejo agroecológico, organizado pelo WhatsApp.",
+      "ctaHighlight": ["agroecológico", "WhatsApp"],
+      "ctaAction": "Conheça • link na bio"
+    },
+    "narration": {
+      "cta": "Manejo Órg. Seu manejo agroecológico, organizado pelo WhatsApp. Link na bio."
+    }
+  }
+}

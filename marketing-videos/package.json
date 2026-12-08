@@ -5,9 +5,9 @@
   "description": "Reels e posts do ManejoORG gerados com código (Remotion)",
   "scripts": {
     "studio": "remotion studio src/index.ts",
-    "render:reel01": "remotion render src/index.ts Reel01 out/.reel-01-raw.mp4 && ffmpeg -loglevel error -y -i out/.reel-01-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k -ar 48000 out/reel-01-caderno-whatsapp.mp4 && rm out/.reel-01-raw.mp4",
-    "still:reel01": "remotion still src/index.ts Reel01 out/reel-01-capa.png --frame=60",
-    "audio": "python3 scripts/gen_audio.py"
+    "audio": "python3 scripts/gen_audio.py",
+    "render": "scripts/render.sh",
+    "still": "remotion still src/index.ts"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.3.1",

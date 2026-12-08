@@ -7,13 +7,14 @@ Cores e fonte seguem `pmo-frontend/DESIGN_SYSTEM.md` (`src/theme.ts`).
 
 ```bash
 npm install
-npm run studio          # preview interativo no navegador, com edição das props
-npm run render:reel01   # → out/reel-01-caderno-whatsapp.mp4 (1080×1920, 30fps)
-npm run still:reel01    # → out/reel-01-capa.png (capa / post estático)
+npm run studio                    # preview interativo no navegador
+npm run render                    # renderiza todas as versões → out/reel-<id>.mp4
+npm run render -- transicao       # só uma versão
+npm run still -- Reel-transicao out/capa.png --frame=60   # capa / post estático
 ```
 
 Se o Remotion não conseguir baixar o Chrome, aponte para um Chromium local:
-`REMOTION_BROWSER=/caminho/chrome-headless-shell npm run render:reel01`
+`REMOTION_BROWSER=/caminho/chrome-headless-shell npm run render`
 
 ## Som: narração, trilha e efeitos
 
@@ -23,31 +24,38 @@ Tudo é gerado offline por `scripts/gen_audio.py`, sem samples de terceiros:
 - **Trilha**: sintetizada em código (pad, arpejo, baixo e bateria), com a entrada da batida alinhada às cenas
 - **Efeitos**: whoosh, pop, teclado, envio, notificação, tick e chime
 
-A duração de cada cena sai do tamanho da fala (`src/generated/reel01-audio.json`), e a trilha abaixa sozinha quando a voz entra.
+A duração de cada cena sai do tamanho da fala (`src/generated/audio-meta.json`), e a trilha abaixa sozinha quando a voz entra.
 
 ```bash
 pip install kokoro-onnx soundfile numpy
 mkdir -p .models && cd .models
 curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
 curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
-cd .. && npm run audio -- --voice pm_alex   # troca a voz e regenera tudo
+cd .. && npm run audio -- --voice pm_alex   # troca a voz e regenera todas as versões
 ```
 
-Para usar uma música licenciada no lugar da trilha sintetizada, substitua `public/audio/music-reel01.mp3`.
-O `render:reel01` já normaliza o volume para -14 LUFS, o padrão do Instagram.
+Para usar uma música licenciada no lugar da trilha sintetizada, substitua `public/audio/<id>/music.mp3`.
+O `render` já normaliza o volume para -14 LUFS, o padrão do Instagram.
 
 ## Logo
 
 `src/components/Logo.tsx` tem a logo oficial redesenhada em vetor (`LogoIcon`, `LogoLockup`), com animação
 de traço sendo desenhado (`draw`). A original fica em `public/brand/logo-original.jpg`.
 
-## Variações sem mexer no código
+## Versões por público
 
-Todos os textos do Reel01 são props (`reel01Default` em `src/compositions/Reel01.tsx`):
+Um único template (`src/compositions/Reel.tsx`) e um arquivo de conteúdo (`src/variants.json`):
 
-```bash
-npx remotion render src/index.ts Reel01 out/variacao.mp4 --props='{"hook":"Ainda anota tudo no caderninho?", ...}'
-```
+| id | público | gancho |
+|---|---|---|
+| `certificacao` | quer certificar / já é certificado | "Auditoria chegando e o caderno de campo ainda no papel?" |
+| `transicao` | saindo do convencional | "Saindo do convencional e sem saber o que pode usar?" |
+| `agroecologico` | agroecológico, sem foco em certificação | "Você lembra o que plantou em cada canteiro no ano passado?" |
+
+Todas terminam com a mensagem principal: *"Seu manejo agroecológico, organizado pelo WhatsApp."*
+
+Para criar uma versão nova: adicione uma entrada em `variants.json` (textos da tela em `props`,
+fala em `narration`), rode `npm run audio -- --only <id>` e depois `npm run render -- <id>`.
 
 ## Estrutura
 

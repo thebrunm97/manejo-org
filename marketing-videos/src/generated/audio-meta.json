@@ -1,0 +1,113 @@
+{
+  "fps": 30,
+  "variants": {
+    "certificacao": {
+      "voice": "pf_dora",
+      "totalFrames": 769,
+      "scenes": {
+        "hook": {
+          "voDelay": 6,
+          "voFrames": 91,
+          "duration": 110,
+          "text": "Auditoria chegando… e o caderno de campo ainda no papel?"
+        },
+        "problem": {
+          "voDelay": 4,
+          "voFrames": 89,
+          "duration": 103,
+          "text": "Talhão esquecido, data faltando, dose sem anotar."
+        },
+        "chat": {
+          "voDelay": 10,
+          "voFrames": 183,
+          "duration": 240,
+          "text": "Com o Manejo Órg, é só mandar uma mensagem no WhatsApp. O registro vai direto pro seu caderno de campo."
+        },
+        "benefit": {
+          "voDelay": 4,
+          "voFrames": 142,
+          "duration": 156,
+          "text": "Caderno em dia, plano de manejo e rastreabilidade. Tudo pronto pra auditoria."
+        },
+        "cta": {
+          "voDelay": 14,
+          "voFrames": 136,
+          "duration": 160,
+          "text": "Manejo Órg. Seu manejo agroecológico, organizado pelo WhatsApp. Link na bio."
+        }
+      }
+    },
+    "transicao": {
+      "voice": "pf_dora",
+      "totalFrames": 877,
+      "scenes": {
+        "hook": {
+          "voDelay": 6,
+          "voFrames": 106,
+          "duration": 122,
+          "text": "Saindo do convencional… e sem saber o que pode usar na lavoura?"
+        },
+        "problem": {
+          "voDelay": 4,
+          "voFrames": 117,
+          "duration": 131,
+          "text": "Produto permitido, o que anotar, a área convencional… é muita dúvida."
+        },
+        "chat": {
+          "voDelay": 10,
+          "voFrames": 208,
+          "duration": 240,
+          "text": "Com o Manejo Órg, você pergunta no WhatsApp e confere o insumo com a norma. E cada registro já vai pro seu caderno de campo."
+        },
+        "benefit": {
+          "voDelay": 4,
+          "voFrames": 210,
+          "duration": 224,
+          "text": "Insumos conferidos, registros desde o primeiro dia e a produção paralela sob controle. Sua transição no caminho certo."
+        },
+        "cta": {
+          "voDelay": 14,
+          "voFrames": 136,
+          "duration": 160,
+          "text": "Manejo Órg. Seu manejo agroecológico, organizado pelo WhatsApp. Link na bio."
+        }
+      }
+    },
+    "agroecologico": {
+      "voice": "pf_dora",
+      "totalFrames": 778,
+      "scenes": {
+        "hook": {
+          "voDelay": 6,
+          "voFrames": 95,
+          "duration": 111,
+          "text": "Você lembra o que plantou em cada canteiro… no ano passado?"
+        },
+        "problem": {
+          "voDelay": 4,
+          "voFrames": 92,
+          "duration": 106,
+          "text": "Data de plantio, praga, adubação… tudo de cabeça."
+        },
+        "chat": {
+          "voDelay": 10,
+          "voFrames": 126,
+          "duration": 240,
+          "text": "Com o Manejo Órg, você manda um áudio no WhatsApp, e ele anota tudo pra você."
+        },
+        "benefit": {
+          "voDelay": 4,
+          "voFrames": 147,
+          "duration": 161,
+          "text": "Histórico de cada canteiro, a época de plantio da sua região, e o que funcionou, ano a ano."
+        },
+        "cta": {
+          "voDelay": 14,
+          "voFrames": 136,
+          "duration": 160,
+          "text": "Manejo Órg. Seu manejo agroecológico, organizado pelo WhatsApp. Link na bio."
+        }
+      }
+    }
+  }
+}

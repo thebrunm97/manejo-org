@@ -9,7 +9,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import audioMeta from "../generated/reel01-audio.json";
+import { createContext, useContext } from "react";
+import audioMeta from "../generated/audio-meta.json";
 import { KineticText } from "../components/KineticText";
 import { brand, LogoIcon, LogoLockup } from "../components/Logo";
 import { Bubble, Phone } from "../components/Phone";
@@ -19,51 +20,53 @@ import { theme } from "../theme";
 // Roteiro (30fps, 21s): Gancho → Dor → Solução no WhatsApp → Benefício → CTA
 // Todos os textos vêm das props, então o mesmo template gera variações.
 // ---------------------------------------------------------------------------
-export type Reel01Props = {
+export type ReelProps = {
+  variant: string; // id em src/variants.json (define o áudio e o timing)
   hook: string;
   hookHighlight: string[];
+  hookEmoji: string;
+  hookStrike: boolean;
   problems: string[];
+  chatTitle: string;
+  chatHighlight: string;
   userMessage: string;
+  userMessageIsAudio: boolean;
   botReply: string;
+  cardTitle: string;
   record: { label: string; value: string }[];
   benefitTitle: string;
+  benefitHighlight: string[];
   checklist: string[];
   ctaTagline: string;
+  ctaHighlight: string[];
   ctaAction: string;
-};
-
-export const reel01Default: Reel01Props = {
-  hook: "Auditoria chegando e o caderno de campo ainda no papel?",
-  hookHighlight: ["caderno", "papel"],
-  problems: ["Qual era o talhão?", "Faltou a data", "Que dose foi essa?", "Cadê a nota do insumo?"],
-  userMessage: "Apliquei calda bordalesa no talhão 3 hoje, 20 litros 🌱",
-  botReply: "✅ Registrado no seu caderno de campo!",
-  record: [
-    { label: "Data", value: "08/12/2026" },
-    { label: "Talhão", value: "Talhão 3" },
-    { label: "Operação", value: "Aplicação" },
-    { label: "Insumo", value: "Calda bordalesa" },
-    { label: "Volume", value: "20 L" },
-  ],
-  benefitTitle: "Pronto pra auditoria",
-  checklist: ["Caderno de campo em dia", "Plano de Manejo Orgânico", "Rastreabilidade por talhão"],
-  ctaTagline: "Seu caderno de campo orgânico pelo WhatsApp",
-  ctaAction: "Teste grátis • link na bio",
 };
 
 // Duração de cada cena vem do tamanho da narração (scripts/gen_audio.py).
 type SceneId = "hook" | "problem" | "chat" | "benefit" | "cta";
 const ORDER: SceneId[] = ["hook", "problem", "chat", "benefit", "cta"];
-const S = {} as Record<SceneId, { from: number; dur: number; voDelay: number; voFrames: number }>;
-{
+type SceneTiming = { from: number; dur: number; voDelay: number; voFrames: number };
+type Timing = Record<SceneId, SceneTiming> & { total: number };
+
+export const buildTiming = (variant: string): Timing => {
+  const meta = (audioMeta.variants as Record<string, (typeof audioMeta.variants)[keyof typeof audioMeta.variants]>)[variant];
+  if (!meta) throw new Error(`Sem áudio para a variante "${variant}". Rode: npm run audio`);
+  const t = { total: meta.totalFrames } as Timing;
   let acc = 0;
   for (const id of ORDER) {
-    const m = audioMeta.scenes[id];
-    S[id] = { from: acc, dur: m.duration, voDelay: m.voDelay, voFrames: m.voFrames };
+    const m = meta.scenes[id];
+    t[id] = { from: acc, dur: m.duration, voDelay: m.voDelay, voFrames: m.voFrames };
     acc += m.duration;
   }
-}
-export const REEL01_DURATION = audioMeta.totalFrames;
+  return t;
+};
+
+const TimingCtx = createContext<Timing | null>(null);
+const useTiming = () => {
+  const t = useContext(TimingCtx);
+  if (!t) throw new Error("TimingCtx ausente");
+  return t;
+};
 
 // Fade de entrada/saída de cada cena
 const useSceneFade = (dur: number, inF = 8, outF = 8) => {
@@ -88,7 +91,8 @@ const DarkBg: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 };
 
 // 1. Gancho -----------------------------------------------------------------
-const Hook: React.FC<Reel01Props> = (p) => {
+const Hook: React.FC<ReelProps> = (p) => {
+  const S = useTiming();
   const opacity = useSceneFade(S.hook.dur, 1);
   const f = useCurrentFrame();
   const strike = interpolate(f, [55, 75], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
@@ -97,8 +101,8 @@ const Hook: React.FC<Reel01Props> = (p) => {
       <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "center", padding: 90 }}>
         <KineticText text={p.hook} size={112} highlight={p.hookHighlight} stagger={5} />
         <div style={{ marginTop: 70, position: "relative", fontSize: 180 }}>
-          <span style={{ opacity: interpolate(f, [30, 45], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>📒</span>
-          <div
+          <span style={{ opacity: interpolate(f, [30, 45], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>{p.hookEmoji}</span>
+          {p.hookStrike && <div
             style={{
               position: "absolute",
               left: -20,
@@ -109,7 +113,7 @@ const Hook: React.FC<Reel01Props> = (p) => {
               borderRadius: 9,
               transform: "rotate(-18deg)",
             }}
-          />
+          />}
         </div>
       </AbsoluteFill>
     </DarkBg>
@@ -117,15 +121,17 @@ const Hook: React.FC<Reel01Props> = (p) => {
 };
 
 // 2. Dor: anotações soltas --------------------------------------------------
-const Problem: React.FC<Reel01Props> = (p) => {
+const Problem: React.FC<ReelProps> = (p) => {
+  const S = useTiming();
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const opacity = useSceneFade(S.problem.dur);
-  const spots = [
-    { x: 90, y: 420, r: -8 },
-    { x: 400, y: 720, r: 6 },
-    { x: 120, y: 1060, r: 4 },
-    { x: 300, y: 1360, r: -6 },
+  // alterna post-its ancorados à esquerda e à direita, para nunca sair da tela
+  const spots: { side: "left" | "right"; x: number; y: number; r: number }[] = [
+    { side: "left", x: 80, y: 420, r: -6 },
+    { side: "right", x: 80, y: 720, r: 5 },
+    { side: "left", x: 110, y: 1060, r: 3 },
+    { side: "right", x: 100, y: 1360, r: -5 },
   ];
   return (
     <DarkBg>
@@ -138,8 +144,9 @@ const Problem: React.FC<Reel01Props> = (p) => {
               key={t}
               style={{
                 position: "absolute",
-                left: sp.x,
+                [sp.side]: sp.x,
                 top: sp.y,
+                whiteSpace: "nowrap",
                 transform: `rotate(${sp.r}deg) scale(${s})`,
                 background: "#fef9c3",
                 color: theme.slate900,
@@ -181,7 +188,29 @@ const Typing: React.FC = () => {
   );
 };
 
-const Chat: React.FC<Reel01Props> = (p) => {
+// Nota de voz do WhatsApp + transcrição feita pelo bot
+const VoiceNote: React.FC<{ transcript: string }> = ({ transcript }) => {
+  const bars = [6, 14, 22, 12, 28, 18, 9, 24, 30, 16, 8, 20, 26, 12, 18, 10, 22, 14, 6, 16];
+  return (
+    <div style={{ width: 460 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+        <div style={{ width: 0, height: 0, borderTop: "16px solid transparent", borderBottom: "16px solid transparent", borderLeft: "26px solid #54656f" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 5, flex: 1 }}>
+          {bars.map((h, i) => (
+            <div key={i} style={{ width: 8, height: h * 1.4, borderRadius: 4, background: i < 7 ? theme.primary : "#8696a0" }} />
+          ))}
+        </div>
+        <span style={{ fontSize: 24, color: "#667781" }}>0:07</span>
+      </div>
+      <div style={{ marginTop: 14, fontSize: 25, fontStyle: "italic", color: "#54656f", borderTop: "1px solid rgba(0,0,0,0.08)", paddingTop: 12 }}>
+        “{transcript}”
+      </div>
+    </div>
+  );
+};
+
+const Chat: React.FC<ReelProps> = (p) => {
+  const S = useTiming();
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const opacity = useSceneFade(S.chat.dur);
@@ -202,7 +231,12 @@ const Chat: React.FC<Reel01Props> = (p) => {
     <AbsoluteFill style={{ background: theme.canvas, opacity }}>
       <AbsoluteFill style={{ alignItems: "center", paddingTop: 120 }}>
         <div style={{ fontFamily: theme.font, fontWeight: 800, fontSize: 64, color: theme.slate900, letterSpacing: "-0.03em", opacity: phoneIn }}>
-          É só mandar um <span style={{ color: theme.primary }}>zap</span>.
+          {p.chatTitle.split(p.chatHighlight).map((part, i, arr) => (
+            <span key={i}>
+              {part}
+              {i < arr.length - 1 && <span style={{ color: theme.primary }}>{p.chatHighlight}</span>}
+            </span>
+          ))}
         </div>
       </AbsoluteFill>
       <AbsoluteFill
@@ -215,7 +249,7 @@ const Chat: React.FC<Reel01Props> = (p) => {
         <Phone title="ManejoORG" subtitle="online">
           {sent && (
             <Bubble side="out" style={{ transform: `scale(${sentPop})`, transformOrigin: "right top" }}>
-              {p.userMessage}
+              {p.userMessageIsAudio ? <VoiceNote transcript={p.userMessage} /> : p.userMessage}
             </Bubble>
           )}
           {showTyping && (
@@ -240,7 +274,15 @@ const Chat: React.FC<Reel01Props> = (p) => {
               minHeight: 40,
             }}
           >
-            {sent || typedChars === 0 ? "Mensagem" : p.userMessage.slice(0, typedChars)}
+            {p.userMessageIsAudio && !sent && f >= 20 ? (
+              <span style={{ color: theme.danger, fontWeight: 600 }}>
+                ● Gravando… 0:0{Math.min(9, Math.floor((f - 20) / 8))}
+              </span>
+            ) : sent || typedChars === 0 ? (
+              "Mensagem"
+            ) : (
+              p.userMessage.slice(0, typedChars)
+            )}
           </div>
         </Phone>
       </AbsoluteFill>
@@ -263,7 +305,7 @@ const Chat: React.FC<Reel01Props> = (p) => {
             <div style={{ background: theme.accentSoft, borderRadius: 14, padding: 10, display: "flex" }}>
               <LogoIcon size={48} color={theme.primary} />
             </div>
-            <div style={{ fontSize: 38, fontWeight: 800, color: theme.slate900 }}>Caderno de campo</div>
+            <div style={{ fontSize: 38, fontWeight: 800, color: theme.slate900 }}>{p.cardTitle}</div>
             <div
               style={{
                 marginLeft: "auto",
@@ -305,14 +347,15 @@ const Chat: React.FC<Reel01Props> = (p) => {
 };
 
 // 4. Benefício ----------------------------------------------------------------
-const Benefit: React.FC<Reel01Props> = (p) => {
+const Benefit: React.FC<ReelProps> = (p) => {
+  const S = useTiming();
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const opacity = useSceneFade(S.benefit.dur);
   return (
     <DarkBg>
       <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "center", padding: 90, gap: 80 }}>
-        <KineticText text={p.benefitTitle} size={120} highlight={["auditoria"]} />
+        <KineticText text={p.benefitTitle} size={120} highlight={p.benefitHighlight} />
         <div style={{ display: "flex", flexDirection: "column", gap: 34, width: "100%" }}>
           {p.checklist.map((item, i) => {
             const s = spring({ frame: f - 20 - i * 12, fps, config: { damping: 13 } });
@@ -361,7 +404,8 @@ const Benefit: React.FC<Reel01Props> = (p) => {
 };
 
 // 5. CTA: fundo claro para a logo aparecer nas cores originais --------------
-const Cta: React.FC<Reel01Props> = (p) => {
+const Cta: React.FC<ReelProps> = (p) => {
+  const S = useTiming();
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const opacity = useSceneFade(S.cta.dur, 8, 1);
@@ -380,7 +424,7 @@ const Cta: React.FC<Reel01Props> = (p) => {
       }}
     >
       <LogoLockup size={440} draw />
-      <KineticText text={p.ctaTagline} size={60} weight={700} delay={48} stagger={3} color={theme.slate900} highlight={["WhatsApp"]} highlightColor={brand.green} />
+      <KineticText text={p.ctaTagline} size={60} weight={700} delay={48} stagger={3} color={theme.slate900} highlight={p.ctaHighlight} highlightColor={brand.green} />
       <div
         style={{
           transform: `scale(${btn * pulse})`,
@@ -409,7 +453,7 @@ const Sfx: React.FC<{ at: number; name: string; volume?: number }> = ({ at, name
 );
 
 // trilha abaixa enquanto a narração fala
-const musicVolume = (f: number) => {
+const musicVolume = (S: Timing, f: number) => {
   const BASE = 0.32;
   const DUCK = 0.12;
   let v = BASE;
@@ -419,23 +463,25 @@ const musicVolume = (f: number) => {
     const k = interpolate(f, [a - 6, a, b, b + 8], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
     v = Math.min(v, BASE - (BASE - DUCK) * k);
   }
-  const fade = interpolate(f, [0, 10, REEL01_DURATION - 30, REEL01_DURATION], [0, 1, 1, 0], {
+  const fade = interpolate(f, [0, 10, S.total - 30, S.total], [0, 1, 1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
   return v * fade;
 };
 
-const Soundtrack: React.FC = () => (
+const Soundtrack: React.FC<{ variant: string; strike: boolean; audioMsg: boolean }> = ({ variant, strike, audioMsg }) => {
+  const S = useTiming();
+  return (
   <>
-    <Audio src={staticFile("audio/music-reel01.mp3")} volume={musicVolume} />
+    <Audio src={staticFile(`audio/${variant}/music.mp3`)} volume={(f) => musicVolume(S, f)} />
     {ORDER.map((id) => (
       <Sequence key={id} from={S[id].from + S[id].voDelay} layout="none">
-        <Audio src={staticFile(`audio/vo-${id}.mp3`)} volume={1} />
+        <Audio src={staticFile(`audio/${variant}/vo-${id}.mp3`)} volume={1} />
       </Sequence>
     ))}
     {/* gancho: caderno riscado */}
-    <Sfx at={S.hook.from + 55} name="scratch" volume={0.6} />
+    {strike && <Sfx at={S.hook.from + 55} name="scratch" volume={0.6} />}
     {/* dor: post-its */}
     <Sfx at={S.problem.from} name="whoosh" volume={0.5} />
     {[0, 10, 20, 30].map((d) => (
@@ -443,9 +489,10 @@ const Soundtrack: React.FC = () => (
     ))}
     {/* chat */}
     <Sfx at={S.chat.from} name="whoosh" volume={0.6} />
-    {Array.from({ length: 16 }, (_, i) => 20 + i * 3).map((d) => (
-      <Sfx key={`c${d}`} at={S.chat.from + d} name="click" volume={0.35} />
-    ))}
+    {!audioMsg &&
+      Array.from({ length: 16 }, (_, i) => 20 + i * 3).map((d) => (
+        <Sfx key={`c${d}`} at={S.chat.from + d} name="click" volume={0.35} />
+      ))}
     <Sfx at={S.chat.from + 75} name="send" volume={0.6} />
     <Sfx at={S.chat.from + 115} name="receive" volume={0.6} />
     <Sfx at={S.chat.from + 148} name="whoosh" volume={0.6} />
@@ -459,16 +506,22 @@ const Soundtrack: React.FC = () => (
     <Sfx at={S.cta.from + 40} name="chime" volume={0.55} />
     <Sfx at={S.cta.from + 62} name="pop" volume={0.5} />
   </>
-);
+  );
+};
 
 // Composição ------------------------------------------------------------------
-export const Reel01: React.FC<Reel01Props> = (props) => (
-  <AbsoluteFill style={{ background: theme.slate900 }}>
-    <Sequence from={S.hook.from} durationInFrames={S.hook.dur}><Hook {...props} /></Sequence>
-    <Sequence from={S.problem.from} durationInFrames={S.problem.dur}><Problem {...props} /></Sequence>
-    <Sequence from={S.chat.from} durationInFrames={S.chat.dur}><Chat {...props} /></Sequence>
-    <Sequence from={S.benefit.from} durationInFrames={S.benefit.dur}><Benefit {...props} /></Sequence>
-    <Sequence from={S.cta.from} durationInFrames={S.cta.dur}><Cta {...props} /></Sequence>
-    <Soundtrack />
-  </AbsoluteFill>
-);
+export const Reel: React.FC<ReelProps> = (props) => {
+  const S = buildTiming(props.variant);
+  return (
+    <TimingCtx.Provider value={S}>
+      <AbsoluteFill style={{ background: theme.slate900 }}>
+        <Sequence from={S.hook.from} durationInFrames={S.hook.dur}><Hook {...props} /></Sequence>
+        <Sequence from={S.problem.from} durationInFrames={S.problem.dur}><Problem {...props} /></Sequence>
+        <Sequence from={S.chat.from} durationInFrames={S.chat.dur}><Chat {...props} /></Sequence>
+        <Sequence from={S.benefit.from} durationInFrames={S.benefit.dur}><Benefit {...props} /></Sequence>
+        <Sequence from={S.cta.from} durationInFrames={S.cta.dur}><Cta {...props} /></Sequence>
+        <Soundtrack variant={props.variant} strike={props.hookStrike} audioMsg={props.userMessageIsAudio} />
+      </AbsoluteFill>
+    </TimingCtx.Provider>
+  );
+};
