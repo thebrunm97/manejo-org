@@ -1,14 +1,17 @@
 import {
   AbsoluteFill,
   Easing,
+  Html5Audio as Audio,
   interpolate,
   Sequence,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import audioMeta from "../generated/reel01-audio.json";
 import { KineticText } from "../components/KineticText";
-import { Leaf, Wordmark } from "../components/Logo";
+import { brand, LogoIcon, LogoLockup } from "../components/Logo";
 import { Bubble, Phone } from "../components/Phone";
 import { theme } from "../theme";
 
@@ -48,14 +51,19 @@ export const reel01Default: Reel01Props = {
   ctaAction: "Teste grátis • link na bio",
 };
 
-const S = {
-  hook: { from: 0, dur: 110 },
-  problem: { from: 110, dur: 80 },
-  chat: { from: 190, dur: 240 },
-  benefit: { from: 430, dur: 100 },
-  cta: { from: 530, dur: 100 },
-};
-export const REEL01_DURATION = S.cta.from + S.cta.dur;
+// Duração de cada cena vem do tamanho da narração (scripts/gen_audio.py).
+type SceneId = "hook" | "problem" | "chat" | "benefit" | "cta";
+const ORDER: SceneId[] = ["hook", "problem", "chat", "benefit", "cta"];
+const S = {} as Record<SceneId, { from: number; dur: number; voDelay: number; voFrames: number }>;
+{
+  let acc = 0;
+  for (const id of ORDER) {
+    const m = audioMeta.scenes[id];
+    S[id] = { from: acc, dur: m.duration, voDelay: m.voDelay, voFrames: m.voFrames };
+    acc += m.duration;
+  }
+}
+export const REEL01_DURATION = audioMeta.totalFrames;
 
 // Fade de entrada/saída de cada cena
 const useSceneFade = (dur: number, inF = 8, outF = 8) => {
@@ -253,7 +261,7 @@ const Chat: React.FC<Reel01Props> = (p) => {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 26 }}>
             <div style={{ background: theme.accentSoft, borderRadius: 14, padding: 10, display: "flex" }}>
-              <Leaf size={40} color={theme.primary} />
+              <LogoIcon size={48} color={theme.primary} />
             </div>
             <div style={{ fontSize: 38, fontWeight: 800, color: theme.slate900 }}>Caderno de campo</div>
             <div
@@ -352,40 +360,106 @@ const Benefit: React.FC<Reel01Props> = (p) => {
   );
 };
 
-// 5. CTA ----------------------------------------------------------------------
+// 5. CTA: fundo claro para a logo aparecer nas cores originais --------------
 const Cta: React.FC<Reel01Props> = (p) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const opacity = useSceneFade(S.cta.dur, 8, 1);
-  const logo = spring({ frame: f, fps, config: { damping: 12 } });
-  const btn = spring({ frame: f - 30, fps, config: { damping: 12 } });
-  const pulse = 1 + Math.max(0, Math.sin((f - 45) / 7)) * 0.03 * (f > 45 ? 1 : 0);
+  const btn = spring({ frame: f - 62, fps, config: { damping: 12 } });
+  const pulse = f > 80 ? 1 + Math.max(0, Math.sin((f - 80) / 7)) * 0.03 : 1;
+  const bgShift = interpolate(f, [0, S.cta.dur], [0, 30]);
   return (
-    <DarkBg>
-      <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "center", gap: 70, padding: 90 }}>
-        <div style={{ transform: `scale(${logo})` }}>
-          <Wordmark size={110} />
-        </div>
-        <KineticText text={p.ctaTagline} size={64} weight={700} delay={12} stagger={3} highlight={["WhatsApp"]} />
-        <div
-          style={{
-            transform: `scale(${btn * pulse})`,
-            background: theme.primaryLight,
-            color: theme.primary950,
-            fontFamily: theme.font,
-            fontWeight: 800,
-            fontSize: 50,
-            borderRadius: 999,
-            padding: "34px 70px",
-            boxShadow: `0 20px 60px -10px ${theme.primaryLight}88`,
-          }}
-        >
-          {p.ctaAction}
-        </div>
-      </AbsoluteFill>
-    </DarkBg>
+    <AbsoluteFill
+      style={{
+        opacity,
+        background: `radial-gradient(circle at 50% ${35 + bgShift * 0.2}%, #ffffff 0%, ${theme.canvas} 45%, ${theme.accentSoft} 100%)`,
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 80,
+        padding: 90,
+      }}
+    >
+      <LogoLockup size={440} draw />
+      <KineticText text={p.ctaTagline} size={60} weight={700} delay={48} stagger={3} color={theme.slate900} highlight={["WhatsApp"]} highlightColor={brand.green} />
+      <div
+        style={{
+          transform: `scale(${btn * pulse})`,
+          background: brand.green,
+          color: theme.white,
+          fontFamily: theme.font,
+          fontWeight: 800,
+          fontSize: 50,
+          borderRadius: 999,
+          padding: "34px 70px",
+          boxShadow: `0 20px 60px -10px ${brand.green}88`,
+        }}
+      >
+        {p.ctaAction}
+      </div>
+    </AbsoluteFill>
   );
 };
+
+// Áudio ----------------------------------------------------------------------
+const sfx = (name: string) => staticFile(`audio/sfx-${name}.wav`);
+const Sfx: React.FC<{ at: number; name: string; volume?: number }> = ({ at, name, volume = 1 }) => (
+  <Sequence from={at} durationInFrames={90} layout="none">
+    <Audio src={sfx(name)} volume={volume} />
+  </Sequence>
+);
+
+// trilha abaixa enquanto a narração fala
+const musicVolume = (f: number) => {
+  const BASE = 0.32;
+  const DUCK = 0.12;
+  let v = BASE;
+  for (const id of ORDER) {
+    const a = S[id].from + S[id].voDelay;
+    const b = a + S[id].voFrames;
+    const k = interpolate(f, [a - 6, a, b, b + 8], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+    v = Math.min(v, BASE - (BASE - DUCK) * k);
+  }
+  const fade = interpolate(f, [0, 10, REEL01_DURATION - 30, REEL01_DURATION], [0, 1, 1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  return v * fade;
+};
+
+const Soundtrack: React.FC = () => (
+  <>
+    <Audio src={staticFile("audio/music-reel01.mp3")} volume={musicVolume} />
+    {ORDER.map((id) => (
+      <Sequence key={id} from={S[id].from + S[id].voDelay} layout="none">
+        <Audio src={staticFile(`audio/vo-${id}.mp3`)} volume={1} />
+      </Sequence>
+    ))}
+    {/* gancho: caderno riscado */}
+    <Sfx at={S.hook.from + 55} name="scratch" volume={0.6} />
+    {/* dor: post-its */}
+    <Sfx at={S.problem.from} name="whoosh" volume={0.5} />
+    {[0, 10, 20, 30].map((d) => (
+      <Sfx key={d} at={S.problem.from + d} name="pop" volume={0.55} />
+    ))}
+    {/* chat */}
+    <Sfx at={S.chat.from} name="whoosh" volume={0.6} />
+    {Array.from({ length: 16 }, (_, i) => 20 + i * 3).map((d) => (
+      <Sfx key={`c${d}`} at={S.chat.from + d} name="click" volume={0.35} />
+    ))}
+    <Sfx at={S.chat.from + 75} name="send" volume={0.6} />
+    <Sfx at={S.chat.from + 115} name="receive" volume={0.6} />
+    <Sfx at={S.chat.from + 148} name="whoosh" volume={0.6} />
+    {/* benefício */}
+    <Sfx at={S.benefit.from} name="whoosh" volume={0.5} />
+    {[0, 1, 2].map((i) => (
+      <Sfx key={`t${i}`} at={S.benefit.from + 28 + i * 12} name="tick" volume={0.6} />
+    ))}
+    {/* cta */}
+    <Sfx at={S.cta.from} name="whoosh" volume={0.5} />
+    <Sfx at={S.cta.from + 40} name="chime" volume={0.55} />
+    <Sfx at={S.cta.from + 62} name="pop" volume={0.5} />
+  </>
+);
 
 // Composição ------------------------------------------------------------------
 export const Reel01: React.FC<Reel01Props> = (props) => (
@@ -395,5 +469,6 @@ export const Reel01: React.FC<Reel01Props> = (props) => (
     <Sequence from={S.chat.from} durationInFrames={S.chat.dur}><Chat {...props} /></Sequence>
     <Sequence from={S.benefit.from} durationInFrames={S.benefit.dur}><Benefit {...props} /></Sequence>
     <Sequence from={S.cta.from} durationInFrames={S.cta.dur}><Cta {...props} /></Sequence>
+    <Soundtrack />
   </AbsoluteFill>
 );

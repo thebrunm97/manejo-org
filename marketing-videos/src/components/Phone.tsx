@@ -1,5 +1,5 @@
 import { theme } from "../theme";
-import { Leaf } from "./Logo";
+import { LogoIcon } from "./Logo";
 
 // Mockup simples de celular com o cabeçalho do chat do WhatsApp.
 export const Phone: React.FC<{ children: React.ReactNode; title: string; subtitle: string }> = ({
@@ -50,7 +50,7 @@ export const Phone: React.FC<{ children: React.ReactNode; title: string; subtitl
             justifyContent: "center",
           }}
         >
-          <Leaf size={44} color="white" />
+          <LogoIcon size={58} color="white" />
         </div>
         <div>
           <div style={{ fontSize: 34, fontWeight: 700 }}>{title}</div>
