@@ -111,6 +111,7 @@ const LoginPage: React.FC = () => {
                                     required
                                     type="email"
                                     id="email"
+                                    name="email"
                                     placeholder="seu@email.com"
                                     autoComplete="email"
                                     value={email}
@@ -131,6 +132,7 @@ const LoginPage: React.FC = () => {
                                     required
                                     type={showPassword ? "text" : "password"}
                                     id="password"
+                                    name="password"
                                     placeholder="••••••••"
                                     autoComplete="current-password"
                                     value={password}
