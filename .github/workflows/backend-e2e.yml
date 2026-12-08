@@ -37,4 +37,9 @@ jobs:
           # Mesmo modelo e versão da API que a produção usa (.env.prod).
           GEMINI_MODEL: gemini-3.1-flash-lite
           GEMINI_API_VERSION: v1beta
+          # Fallback da produção: quando o Gemini direto devolve 503/429, o
+          # bot escala para a OpenRouter. Sem isto o e2e não tinha fallback e
+          # caía junto com o Gemini. Chave própria do CI, com limite de gasto.
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_SECRET }}
+          OPENROUTER_MODEL: google/gemini-3.1-flash-lite
         run: go test -v -tags=e2e ./e2e/...
