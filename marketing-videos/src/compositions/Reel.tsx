@@ -158,7 +158,7 @@ const Problem: React.FC<ReelProps> = (p) => {
                 boxShadow: "0 30px 60px -20px rgba(0,0,0,0.6)",
               }}
             >
-              <span style={{ color: theme.danger }}>?</span> {t}
+              {t}
             </div>
           );
         })}

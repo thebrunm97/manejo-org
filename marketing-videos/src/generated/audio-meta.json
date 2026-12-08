@@ -39,19 +39,19 @@
     },
     "transicao": {
       "voice": "pf_dora",
-      "totalFrames": 877,
+      "totalFrames": 861,
       "scenes": {
         "hook": {
           "voDelay": 6,
-          "voFrames": 106,
-          "duration": 122,
-          "text": "Saindo do convencional… e sem saber o que pode usar na lavoura?"
+          "voFrames": 100,
+          "duration": 116,
+          "text": "Pensando em produzir orgânico… e não sabe por onde começar?"
         },
         "problem": {
           "voDelay": 4,
-          "voFrames": 117,
-          "duration": 131,
-          "text": "Produto permitido, o que anotar, a área convencional… é muita dúvida."
+          "voFrames": 107,
+          "duration": 121,
+          "text": "Produto permitido, o que anotar, por onde começar… é muita dúvida."
         },
         "chat": {
           "voDelay": 10,
