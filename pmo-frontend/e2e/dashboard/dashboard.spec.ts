@@ -1,29 +1,43 @@
 import { test, expect } from '@playwright/test';
+import {
+    authenticateTestUser,
+    signOutTestUser,
+    createTestPMO,
+    setActivePMO,
+    cleanupTestData,
+    loginViaBrowser,
+} from '../helpers/supabase-setup';
 
 test.describe('Dashboard (Visualização)', () => {
-    test.beforeEach(async ({ page }) => {
-        // Login programático ou via UI antes de cada teste
-        // Para simplificar, vamos via UI por enquanto (ideal seria via API/Session saving)
-        await page.goto('/login');
-        await page.fill('input[name="email"]', process.env.E2E_TEST_USER_EMAIL ?? '');
-        await page.fill('input[name="password"]', process.env.E2E_TEST_USER_PASSWORD ?? '');
-        await page.click('button[type="submit"]');
-        await expect(page).toHaveURL(/\/dashboard/);
+    let pmoId: number;
+    const nomePmo = `PMO Dashboard E2E ${Date.now()}`;
+
+    test.beforeAll(async () => {
+        await authenticateTestUser();
+        const pmo = await createTestPMO(nomePmo);
+        pmoId = pmo.id;
+        await setActivePMO(pmoId);
+    });
+
+    test.afterAll(async () => {
+        await cleanupTestData(pmoId);
+        await signOutTestUser();
     });
 
     test('deve renderizar os widgets principais', async ({ page }) => {
-        // Verificar cabeçalho com saudação
-        await expect(page.getByText(/Resumo da produção em/i)).toBeVisible();
+        await loginViaBrowser(page);
+        await expect(page).toHaveURL(/\/dashboard/);
 
-        // Verificar botões de ação
+        // Saudação conforme a hora do dia ("Bom dia, …", "Boa tarde, …", "Boa noite, …")
+        await expect(page.getByRole('heading', { level: 2, name: /^Bo[am] (dia|tarde|noite),/ })).toBeVisible();
+
         await expect(page.getByRole('button', { name: 'Gerenciar Planos' })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Novo Registro' })).toBeVisible();
 
-        // Verificar Card do Assistente Inteligente
-        await expect(page.getByText('Assistente de I.A.')).toBeVisible();
+        // Card do plano ativo
+        await expect(page.getByText('PLANO ATUAL')).toBeVisible();
+        await expect(page.getByRole('heading', { level: 3, name: nomePmo })).toBeVisible();
 
-        // Verificar se o Weather Widget renderizou (pode estar carregando, então wait)
-        // O WeatherWidget tem texto "LOCAL ATUAL"
-        await expect(page.getByText('LOCAL ATUAL')).toBeVisible({ timeout: 10000 });
+        await expect(page.getByRole('heading', { name: 'Assistente de I.A.' })).toBeVisible();
     });
 });

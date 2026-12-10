@@ -41,18 +41,27 @@ export function useManualRecordSave({
             const d = draft;
 
             if (activeTab === 'plantio') {
+                // As chaves são as do PlantioDraft (qtdPlantio, unidadePlantio,
+                // metodoPropagacao). Antes lia d.quantidade/d.unidade, que o
+                // formulário não preenche: todo plantio era gravado com
+                // quantidade 0, sem unidade e sem método. Os detalhes seguem o
+                // DetalhesPlantioSchema, que é o que a edição carrega de volta.
+                const qtd = parseFloat(d.qtdPlantio) || 0;
                 finalPayload = {
                     ...payloadBase,
                     tipo_atividade: ActivityType.PLANTIO,
                     produto: d.produto,
-                    quantidade_valor: parseFloat(d.quantidade) || 0,
-                    quantidade_unidade: d.unidade,
+                    quantidade_valor: qtd,
+                    quantidade_unidade: d.unidadePlantio,
                     valor_total: d.valor_total ?? undefined,
-                    detalhes_tecnicos: { 
-                        variedade: d.variedade, 
-                        lote_semente: d.loteSemente, 
-                        origem: d.origem 
-                    }
+                    detalhes_tecnicos: {
+                        metodo_propagacao: d.metodoPropagacao,
+                        qtd_utilizada: qtd,
+                        unidade_medida: d.unidadePlantio
+                    },
+                    houve_descartes: d.houveDescartes,
+                    qtd_descartes: d.houveDescartes ? (parseFloat(d.qtdDescartes) || 0) : undefined,
+                    unidade_descartes: d.houveDescartes ? d.unidadeDescartes : undefined
                 } as CadernoEntry;
             }
             else if (activeTab === 'manejo') {

@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { Page } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
 
 // Validações de segurança
 if (process.env.NODE_ENV === 'production') {
@@ -19,8 +19,56 @@ if (!testUserEmail || !testUserPassword) {
     throw new Error('Missing E2E_TEST_USER_EMAIL or E2E_TEST_USER_PASSWORD in .env.test');
 }
 
-// Cliente Supabase com anon key (respeitará RLS)
+// Cliente Supabase com anon key (respeitará RLS) — o mesmo acesso do app.
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+// Preparação e limpeza de dados com a service role do STAGING.
+//
+// O usuário autenticado não tem mais INSERT/UPDATE/DELETE direto em pmos,
+// talhoes, caderno_campo etc. (grants revogados; o app escreve via RPC), então
+// os helpers que montam o cenário de teste não conseguiam criar nada
+// ("permission denied for table pmos"). O navegador continua testando o app
+// com a anon key e RLS; só o setup/cleanup usa o cliente admin.
+const PROD_PROJECT_REF = 'hejewayflbuemnffrhae';
+if (supabaseUrl.includes(PROD_PROJECT_REF)) {
+    throw new Error('❌ E2E tests cannot run against the production Supabase project!');
+}
+
+const serviceKey = process.env.E2E_SUPABASE_SERVICE_KEY;
+if (!serviceKey) {
+    throw new Error('Missing E2E_SUPABASE_SERVICE_KEY in .env.test (service role do staging, só para setup/cleanup)');
+}
+
+const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+});
+
+let testUserId: string | null = null;
+let testPropriedadeId: number | null = null;
+
+async function requireTestUser(): Promise<{ userId: string; propriedadeId: number }> {
+    if (!testUserId) {
+        const { data } = await supabase.auth.getSession();
+        testUserId = data.session?.user?.id ?? null;
+    }
+    if (!testUserId) {
+        throw new Error('No authenticated user - call authenticateTestUser() first');
+    }
+    if (!testPropriedadeId) {
+        const { data, error } = await admin
+            .from('propriedades')
+            .select('id')
+            .eq('user_id', testUserId)
+            .order('id')
+            .limit(1)
+            .maybeSingle();
+        if (error || !data) {
+            throw new Error(`Test user has no propriedade: ${error?.message ?? 'not found'}`);
+        }
+        testPropriedadeId = data.id;
+    }
+    return { userId: testUserId, propriedadeId: testPropriedadeId! };
+}
 
 /**
  * Autentica como usuário de teste via SDK
@@ -122,22 +170,19 @@ export async function signOutTestUser() {
 }
 
 /**
- * Cria um PMO de teste
- * A tabela pmos usa RLS baseada em auth.uid()
+ * Cria um PMO de teste do usuário de teste (via admin: sem grant de INSERT).
  */
 export async function createTestPMO(nomePmo = 'PMO Teste E2E Playwright') {
-    const { data: session } = await supabase.auth.getSession();
+    const { userId, propriedadeId } = await requireTestUser();
 
-    if (!session.session?.user?.id) {
-        throw new Error('No authenticated user - call authenticateTestUser() first');
-    }
-
-    const { data, error } = await supabase
+    const { data, error } = await admin
         .from('pmos')
         .insert({
             nome_identificador: nomePmo,
             form_data: {},
             status: 'RASCUNHO',
+            user_id: userId,
+            propriedade_id: propriedadeId,
         })
         .select()
         .single();
@@ -151,53 +196,33 @@ export async function createTestPMO(nomePmo = 'PMO Teste E2E Playwright') {
 }
 
 /**
- * Define o PMO ativo no perfil do usuário
- * Usa upsert garantindo que o perfil exista
+ * Define o PMO ativo no perfil do usuário de teste.
  */
 export async function setActivePMO(pmoId: number) {
-    const { data: session } = await supabase.auth.getSession();
+    const { userId, propriedadeId } = await requireTestUser();
 
-    if (!session.session?.user?.id) {
-        throw new Error('No authenticated user');
-    }
-
-    // Tentar UPDATE primeiro (perfis geralmente são criados por trigger)
-    const { data, error } = await supabase
+    const { error } = await admin
         .from('profiles')
         .update({
             pmo_ativo_id: pmoId,
-            updated_at: new Date().toISOString()
+            propriedade_ativa_id: propriedadeId,
+            // Já respondido: senão o modal "Consentimento de gravação de
+            // sessão" abre em todo login e fica por cima do que o teste clica.
+            consentimento_replay_sessao: false,
+            updated_at: new Date().toISOString(),
         })
-        .eq('id', session.session.user.id) // Garantir que está atualizando o próprio usuário
-        .select();
+        .eq('id', userId);
 
     if (error) {
-        console.warn(`⚠️ Failed to set active PMO (Update failed): ${error.message}`);
-        // Se falhar o update, pode ser que o perfil não exista (falha no trigger)
-        // Tentamos insert apenas se for esse o caso, mas geralmente RLS bloqueia INSERT
-    } else if (data.length === 0) {
-        console.warn(`⚠️ Failed to set active PMO: Profile not found for user ${session.session.user.id}. Attempting to create profile...`);
-
-        const { error: insertError } = await supabase
-            .from('profiles')
-            .insert({
-                id: session.session.user.id,
-                pmo_ativo_id: pmoId,
-                updated_at: new Date().toISOString()
-            });
-
-        if (insertError) {
-            console.error(`❌ Failed to create profile: ${insertError.message}`);
-        } else {
-            console.log(`✅ Created profile and set active PMO: ${pmoId}`);
-        }
-    } else {
-        console.log(`✅ Set active PMO to: ${pmoId}`);
+        throw new Error(`Failed to set active PMO: ${error.message}`);
     }
+    console.log(`✅ Set active PMO to: ${pmoId}`);
 }
 
 /**
- * Limpa dados de teste do PMO especificado
+ * Limpa dados de teste do PMO especificado.
+ * Ordem pelas FKs: perfil → dependentes do caderno → caderno_campo → talhoes
+ * (canteiros em cascade) → pmo.
  */
 export async function cleanupTestData(pmoId: number) {
     if (!pmoId) {
@@ -205,80 +230,72 @@ export async function cleanupTestData(pmoId: number) {
         return;
     }
 
-    // 0. Desvincular PMO do perfil antes de deletar para evitar erro de FK
-    const { data: session } = await supabase.auth.getSession();
-    const testUserId = session.session?.user?.id;
-
     if (testUserId) {
-        const { error: profileError } = await supabase
+        const { error } = await admin
             .from('profiles')
             .update({ pmo_ativo_id: null })
-            .eq('id', testUserId);
-
-        if (profileError) {
-            console.warn(`⚠️ Failed to unlink PMO from profile: ${profileError.message}`);
-        } else {
-            console.log(`🔗 Unlinked PMO ${pmoId} from user ${testUserId}`);
-        }
+            .eq('id', testUserId)
+            .eq('pmo_ativo_id', pmoId);
+        if (error) console.warn(`⚠️ Failed to unlink PMO from profile: ${error.message}`);
     }
 
-    // 1. Deletar talhões (que deletam canteiros via cascade ou precisam ser limpos)
-    const { error: talhoesError } = await supabase
-        .from('talhoes')
-        .delete()
-        .eq('pmo_id', pmoId);
+    // Agora que os testes gravam de verdade (pelo gateway Go), surgem linhas
+    // que apontam para o registro ou para o PMO sem ON DELETE CASCADE.
+    // pmo_limpeza e caderno_campo_canteiros têm cascade e saem sozinhas.
+    const { data: registros } = await admin.from('caderno_campo').select('id').eq('pmo_id', pmoId);
+    const registroIds = (registros ?? []).map(r => r.id);
 
-    if (talhoesError) {
-        console.warn(`⚠️ Failed to delete talhoes: ${talhoesError.message}`);
+    const steps: Array<[string, () => PromiseLike<{ error: { message: string } | null }>]> = [
+        ['lotes_rastreabilidade', () => admin.from('lotes_rastreabilidade').delete().in('caderno_campo_id', registroIds)],
+        ['transacao_alocacoes', () => admin.from('transacao_alocacoes').delete().in('caderno_campo_id', registroIds)],
+        ['transacoes_financeiras', () => admin.from('transacoes_financeiras').delete().eq('pmo_id', pmoId)],
+        ['caderno_campo', () => admin.from('caderno_campo').delete().eq('pmo_id', pmoId)],
+        ['talhoes', () => admin.from('talhoes').delete().eq('pmo_id', pmoId)],
+        ['pmos', () => admin.from('pmos').delete().eq('id', pmoId)],
+    ];
+    for (const [tabela, run] of steps) {
+        const { error } = await run();
+        if (error) console.warn(`⚠️ Failed to delete ${tabela} of PMO ${pmoId}: ${error.message}`);
     }
+    console.log(`🗑️ Cleaned up test PMO: ${pmoId}`);
+}
 
-    // 2. Deletar registros do diário de campo
-    const { error: diarioError } = await supabase
+/**
+ * Registros do caderno com este produto, de QUALQUER usuário (lê com o admin).
+ * Para os testes de segurança verificarem que uma gravação forjada não caiu
+ * na conta de outro usuário, o que a leitura com RLS não conseguiria ver.
+ */
+export async function findRegistrosAdmin(produto: string) {
+    const { data, error } = await admin
         .from('caderno_campo')
-        .delete()
-        .eq('pmo_id', pmoId);
+        .select('id, user_id, pmo_id, produto')
+        .eq('produto', produto);
+    if (error) throw new Error(`Failed to read caderno_campo: ${error.message}`);
+    return data ?? [];
+}
 
-    if (diarioError) {
-        console.warn(`⚠️ Failed to delete caderno_campo records: ${diarioError.message}`);
-    }
-
-    // 2. Deletar o PMO
-    const { error: pmoError } = await supabase
-        .from('pmos')
-        .delete()
-        .eq('id', pmoId);
-
-    if (pmoError) {
-        console.warn(`⚠️ Failed to delete PMO: ${pmoError.message}`);
-    } else {
-        console.log(`🗑️ Cleaned up test PMO: ${pmoId}`);
-    }
+/** Limpezas do PMO com este item/área (lê com o admin). */
+export async function findLimpezasAdmin(pmoId: number, itemArea: string) {
+    const { data, error } = await admin
+        .from('pmo_limpeza')
+        .select('id, pmo_id, item_area, tipo_limpeza, responsavel')
+        .eq('pmo_id', pmoId)
+        .eq('item_area', itemArea);
+    if (error) throw new Error(`Failed to read pmo_limpeza: ${error.message}`);
+    return data ?? [];
 }
 
 /**
  * Cria um registro com unidade legada para testar fallback
  */
 export async function createLegacyRecord(pmoId: number) {
-    const { data, error } = await supabase
-        .from('caderno_campo')
-        .insert({
-            pmo_id: pmoId,
-            tipo_atividade: 'PLANTIO',
-            quantidade_unidade: 'saca',
-            quantidade_valor: 10,
-            produto: 'Tomate',
-            data_registro: new Date().toISOString(),
-            observacao_original: 'Registro legado para teste',
-        })
-        .select()
-        .single();
-
-    if (error) {
-        throw new Error(`Failed to create legacy record: ${error.message}`);
-    }
-
-    console.log(`✅ Created legacy record with unit "saca"`);
-    return data;
+    return createRecord(pmoId, {
+        tipo_atividade: 'PLANTIO',
+        produto: 'Tomate',
+        quantidade_unidade: 'saca',
+        quantidade_valor: 10,
+        observacao_original: 'Registro legado para teste',
+    });
 }
 
 /**
@@ -326,10 +343,13 @@ export async function createRecord(
         talhao_canteiro?: string;
     }
 ) {
-    const { data: record, error } = await supabase
+    const { userId, propriedadeId } = await requireTestUser();
+    const { data: record, error } = await admin
         .from('caderno_campo')
         .insert({
             pmo_id: pmoId,
+            user_id: userId,
+            propriedade_id: propriedadeId,
             tipo_atividade: data.tipo_atividade,
             produto: data.produto,
             quantidade_valor: data.quantidade_valor || 0,
@@ -354,19 +374,15 @@ export async function createRecord(
  * Cria infraestrutura de teste (Talhão e Canteiro) para um PMO
  */
 export async function createInfrastructure(pmoId: number, talhaoNome = 'Talhão E2E', canteiroNome = 'Canteiro E2E') {
-    const { data: session } = await supabase.auth.getSession();
-    const userId = session.session?.user?.id;
-
-    if (!userId) {
-        throw new Error('No authenticated user');
-    }
+    const { userId, propriedadeId } = await requireTestUser();
 
     // 1. Criar Talhão
-    const { data: talhao, error: talhaoError } = await supabase
+    const { data: talhao, error: talhaoError } = await admin
         .from('talhoes')
         .insert({
             pmo_id: pmoId,
             user_id: userId,
+            propriedade_id: propriedadeId,
             nome: talhaoNome,
             active: true,
             geometry: {
@@ -386,7 +402,7 @@ export async function createInfrastructure(pmoId: number, talhaoNome = 'Talhão 
     }
 
     // 2. Criar Canteiro
-    const { data: canteiro, error: canteiroError } = await supabase
+    const { data: canteiro, error: canteiroError } = await admin
         .from('canteiros')
         .insert({
             talhao_id: talhao.id,
@@ -402,4 +418,43 @@ export async function createInfrastructure(pmoId: number, talhaoNome = 'Talhão 
 
     console.log(`✅ Created infrastructure: ${talhaoNome} > ${canteiroNome}`);
     return { talhao, canteiro };
+}
+
+/** Atividades do seletor "Qual atividade você deseja registrar?" do diálogo. */
+export type Atividade =
+    | 'Plantio' | 'Manejo' | 'Colheita' | 'Vendas'
+    | 'Limpeza' | 'Composto' | 'Compras' | 'Outro';
+
+/**
+ * Abre o diálogo "Novo Registro" pelo botão do dashboard e, se `atividade` for
+ * dada, escolhe o cartão dela. Devolve o locator do diálogo.
+ *
+ * O diálogo não tem mais abas: primeiro mostra os cartões das atividades, e o
+ * título vira "Novo Registro > <Atividade>" (Composto abre "Compostagem").
+ */
+export async function openNovoRegistro(page: Page, atividade?: Atividade) {
+    await page.getByRole('button', { name: 'Novo Registro' }).first().click();
+    const seletor = page.getByRole('dialog', { name: 'Novo Registro', exact: true });
+    await expect(seletor.getByText('Qual atividade você deseja registrar?')).toBeVisible();
+    if (!atividade) return seletor;
+
+    await seletor.getByRole('button', { name: atividade, exact: true }).click();
+    const titulo = atividade === 'Composto' ? 'Compostagem' : atividade;
+    const form = page.getByRole('dialog', { name: `Novo Registro > ${titulo}` });
+    await expect(form).toBeVisible();
+    return form;
+}
+
+/**
+ * Marca locais no seletor "Selecionar Locais" a partir do campo de
+ * Talhões/Canteiros já visível no formulário.
+ */
+export async function selecionarLocais(page: Page, ...nomes: string[]) {
+    await page.getByText(/Toque para selecionar Talhões ou Canteiros/).click();
+    await expect(page.getByRole('heading', { name: 'Selecionar Locais' })).toBeVisible();
+    for (const nome of nomes) {
+        await page.getByRole('checkbox', { name: nome }).check();
+    }
+    await page.getByRole('button', { name: 'Confirmar' }).click();
+    await expect(page.getByRole('heading', { name: 'Selecionar Locais' })).toBeHidden();
 }

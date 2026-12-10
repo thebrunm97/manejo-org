@@ -1,37 +1,55 @@
 import { test, expect } from '@playwright/test';
+import {
+    authenticateTestUser,
+    createTestPMO,
+    setActivePMO,
+    cleanupTestData,
+    loginViaBrowser,
+    openNovoRegistro,
+    supabase,
+} from '../helpers/supabase-setup';
 
 test.describe('Fluxo do Módulo de Compostagem', () => {
-    test.beforeEach(async ({ page }) => {
-        // Assume user is already authenticated via setup or similar before this runs
-        await page.goto('/dashboard');
+    let pmoId: number;
+
+    test.beforeAll(async () => {
+        await authenticateTestUser();
+        const pmo = await createTestPMO('PMO Compostagem E2E');
+        pmoId = Number(pmo.id);
+        await setActivePMO(pmoId);
     });
 
-    test('Deve abrir o Modal de Registro e preencher uma Nova Pilha de Compostagem', async ({ page }) => {
-        // Click New Record floating action button
-        await page.click('button[aria-label="New Record"], button:has-text("Novo Reg")');
+    test.afterAll(async () => {
+        if (pmoId) await cleanupTestData(pmoId);
+    });
 
-        // Verify dialog opens
-        await expect(page.locator('h3:has-text("Novo Registro")')).toBeVisible();
+    test('Deve registrar a montagem de uma nova pilha de compostagem', async ({ page }) => {
+        await loginViaBrowser(page);
+        const pilha = `Pilha E2E ${Date.now()}`;
+        const form = await openNovoRegistro(page, 'Composto');
 
-        // Navigate to Compostagem Tab by role/label
-        await page.click('button[role="tab"]:has-text("COMPOSTO")');
+        await form.getByPlaceholder('Ex: Pilha 01').fill(pilha);
+        // Só "Nova Pilha" mostra o campo de ingredientes
+        await form.locator('select').first().selectOption('Nova Pilha');
+        await form.getByPlaceholder(/Esterco bovino/).fill('Restos orgânicos, palha, folhas secas');
+        await form.getByPlaceholder('Nome do responsável').fill('E2E Worker');
 
-        // Fill Data Hora is usually pre-filled, so we focus on the specific fields
-        await page.fill('input[placeholder="Ex: Pilha 01"]', 'Pilha de Teste Automático E2E');
+        await form.getByRole('button', { name: 'Salvar Registro' }).click();
+        await expect(page.getByText('Registro salvo com sucesso')).toBeVisible();
 
-        // Select "Nova Pilha"
-        await page.selectOption('select', 'Nova Pilha');
-
-        // Fill ingredients
-        await page.fill('textarea[placeholder*="Esterco bovino"]', 'Restos orgânicos, palha, folhas secas');
-
-        // Fill Reponsavel
-        await page.fill('input[placeholder="Nome do responsável"]', 'E2E Worker');
-
-        // Save
-        await page.click('button:has-text("Salvar Registro")');
-
-        // Verify Success Toast
-        await expect(page.locator('.Toastify__toast--success')).toContainText('Registro salvo com sucesso', { timeout: 10000 });
+        const { data, error } = await supabase
+            .from('caderno_campo')
+            .select('tipo_atividade, detalhes_tecnicos')
+            .eq('pmo_id', pmoId)
+            .eq('produto', `${pilha} (Nova Pilha)`)
+            .single();
+        expect(error).toBeNull();
+        expect(data!.tipo_atividade).toBe('Compostagem');
+        expect(data!.detalhes_tecnicos).toMatchObject({
+            acao: 'Nova Pilha',
+            n_pilha: pilha,
+            ingredientes: 'Restos orgânicos, palha, folhas secas',
+            responsavel: 'E2E Worker',
+        });
     });
 });

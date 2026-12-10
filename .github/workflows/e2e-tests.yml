@@ -12,7 +12,8 @@ jobs:
     # não suporta ("Playwright does not support chromium on ubuntu26.04-x64").
     # Voltar a ubuntu-latest quando o Playwright do pmo-frontend suportar 26.04.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # 20: além do Playwright, o job agora compila e sobe o backend Go.
+    timeout-minutes: 20
     
     defaults:
       run:
@@ -32,6 +33,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: pmo-bot-go/go.mod
+          cache-dependency-path: pmo-bot-go/go.sum
+
+      # O app grava pelo gateway do Go (/api/v1/rpc/*). O Playwright sobe o
+      # binário (playwright.config.ts, goGatewayServer) apontando para o staging.
+      - name: Build backend Go
+        working-directory: pmo-bot-go
+        run: go build -o "$RUNNER_TEMP/pmo-server" ./cmd/server
+
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
 
@@ -41,12 +54,18 @@ jobs:
           echo "VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}" >> .env.test
           echo "E2E_TEST_USER_EMAIL=${{ secrets.E2E_TEST_USER_EMAIL }}" >> .env.test
           echo "E2E_TEST_USER_PASSWORD=${{ secrets.E2E_TEST_USER_PASSWORD }}" >> .env.test
+          # Service role do staging (mesmo secret do e2e do backend): só para
+          # o setup/cleanup dos helpers, que não têm mais grant de escrita direta.
+          echo "E2E_SUPABASE_SERVICE_KEY=${{ secrets.SUPABASE_KEY }}" >> .env.test
+          echo "VITE_API_URL=http://localhost:8080" >> .env.test
+          echo "E2E_GO_SERVER_BIN=$RUNNER_TEMP/pmo-server" >> .env.test
 
       - name: Run E2E tests
         run: npm run test:e2e
 
       - name: Upload Playwright report
-        if: failure()
+        # cancelled(): o job estourava o timeout e o relatório nunca subia.
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -54,7 +73,8 @@ jobs:
           retention-days: 7
 
       - name: Upload test screenshots
-        if: failure()
+        # cancelled(): o job estourava o timeout e o relatório nunca subia.
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: test-screenshots
