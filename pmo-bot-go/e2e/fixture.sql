@@ -78,3 +78,39 @@ BEGIN
   UPDATE public.profiles SET pmo_ativo_id = 9998, propriedade_ativa_id = v_prop, plan_tier = 'pro' WHERE id = v_user;
 END
 $$;
+
+-- Usuário do e2e do FRONTEND (pmo-frontend/e2e, Playwright). Separado do
+-- 5511999999999 porque os dois e2e rodam ao mesmo tempo e o Playwright troca
+-- o pmo_ativo_id do perfil — com o mesmo usuário, o bot gravaria no PMO errado.
+-- Sem telefone (não fala com o bot). A senha não fica no repo: é definida à
+-- parte (hash bcrypt em auth.users.encrypted_password) e vai no secret
+-- E2E_TEST_USER_PASSWORD; o login por e-mail exige a linha em auth.identities
+-- e os campos de token preenchidos com '' (o Auth não aceita NULL neles).
+DO $$
+DECLARE
+  v_user uuid := '00000000-0000-4000-8000-00000000e2e2';
+  v_prop bigint;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  INSERT INTO auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+                          confirmation_token, recovery_token, email_change_token_new, email_change, email_change_token_current, phone_change, phone_change_token, reauthentication_token)
+  VALUES (v_user, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'e2e-frontend@manejo.test', '', now(), now(), now(),
+          '{"provider":"email","providers":["email"]}', '{}', '', '', '', '', '', '', '', '')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+  SELECT v_user::text, v_user, jsonb_build_object('sub', v_user::text, 'email', 'e2e-frontend@manejo.test', 'email_verified', true), 'email', now(), now()
+  WHERE NOT EXISTS (SELECT 1 FROM auth.identities WHERE user_id = v_user AND provider = 'email');
+
+  INSERT INTO public.profiles (id, nome) VALUES (v_user, 'Produtor E2E Frontend')
+  ON CONFLICT (id) DO UPDATE SET nome = EXCLUDED.nome;
+
+  SELECT id INTO v_prop FROM public.propriedades WHERE user_id = v_user ORDER BY id LIMIT 1;
+  IF v_prop IS NULL THEN
+    INSERT INTO public.propriedades (nome, user_id) VALUES ('Sítio E2E Frontend', v_user) RETURNING id INTO v_prop;
+  END IF;
+
+  UPDATE public.profiles SET propriedade_ativa_id = v_prop, plan_tier = 'pro' WHERE id = v_user;
+END
+$$;

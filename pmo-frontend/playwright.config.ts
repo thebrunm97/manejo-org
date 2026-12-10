@@ -10,6 +10,7 @@ const requiredEnvVars = [
     'VITE_SUPABASE_ANON_KEY',
     'E2E_TEST_USER_EMAIL',
     'E2E_TEST_USER_PASSWORD',
+    'E2E_SUPABASE_SERVICE_KEY',
 ];
 
 const missingVars = requiredEnvVars.filter(v => !process.env[v]);
