@@ -144,8 +144,8 @@ O custo relevante é fixo: a VPS, que já existe, e o Supabase Pro (US$ 25 por m
 
 | # | Item | Esforço |
 |---|---|---|
-| B1 | **Fechar o vazamento das views da fila:** revogar `anon` e `authenticated` e trocar para `security_invoker`, liberando só para admin | 1 a 2 h |
-| B2 | **Backup do banco:** contratar o Supabase Pro (backup diário de 7 dias) **ou** agendar `pg_dump` diário na VPS com cópia para fora dela. Nos dois casos, **fazer um teste de restauração** | 2 a 4 h |
+| B1 | **Fechar o vazamento das views da fila:** revogar `anon` e `authenticated` e trocar para `security_invoker`, liberando só para admin. ✅ *Feito em 2026-12-10, aplicado e verificado em produção* (migration `20261210120000_fecha_views_fila_para_anon.sql`): anônimo não lê mais as views; autenticado comum vê 0 linhas; admin continua vendo | feito |
+| B2 | **Backup do banco:** contratar o Supabase Pro (backup diário de 7 dias) **ou** agendar `pg_dump` diário na VPS com cópia para fora dela. Nos dois casos, **fazer um teste de restauração**. 🟡 *Escolhido o Google Drive (2026-12-10):* script `deploy/scripts/07-backup-supabase-drive.sh` pronto e testado localmente (dump cifrado, retenção de 30 dias, alerta no Telegram, `--test-restore`). Falta a configuração na VPS e o primeiro teste de restauração real, ver `deploy/backup/README.md` | ~0,5 h restante (na VPS) |
 | B3 | **Exportação consolidada por organização:** script SQL ou rota que gere CSV e JSON do caderno de campo, insumos e PMO dos 20 produtores. É preciso no fim do piloto, mas precisa estar prometido e testado antes de vender | 4 a 6 h |
 | B4 | **Montar e validar a organização do piloto:** criar a OPAC/OCS, vincular 20 propriedades, dar acesso de leitura à coordenação e marcar os produtores como `pro` (sem cota diária) | 2 a 3 h |
 | B5 | **LGPD mínima:** política de privacidade e termo de uso publicados, e aceite no primeiro contato do bot. O texto jurídico não está incluído no esforço | 2 a 4 h |
