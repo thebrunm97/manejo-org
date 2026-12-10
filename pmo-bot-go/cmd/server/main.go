@@ -610,6 +610,18 @@ func main() {
 	authHandler := api.NewAuthHandler(sbClient, authLimiter)
 	authGroup.POST("/exchange", authHandler.Exchange)
 
+	// --- Canal de alerta fora de banda (DT-53) ---
+	// Fora de banda porque o primeiro uso é avisar que o WhatsApp caiu — avisar
+	// pelo WhatsApp seria telefonar para dizer que o telefone não funciona.
+	// Criado antes do Harness porque o AI Worker também alerta por ele quando
+	// uma mensagem morre sem resposta ao produtor.
+	notificador, temCanal := notify.NewFromEnv()
+	if temCanal {
+		log.Println("📣 [Alerta] Notificação de incidentes ATIVA")
+	} else {
+		log.Println("⚠️  [Alerta] Nenhum canal configurado — quedas do WhatsApp só aparecerão no log (ver DT-53)")
+	}
+
 	// --- Harness de Produção (Feature Flag: HARNESS_ENABLED) ---
 	// HARNESS_ENABLED=true  → PostgreSQL queue + 3 Media Workers + 2 AI Workers
 	// HARNESS_ENABLED=false → comportamento legado (goroutines diretas, sem persistência)
@@ -728,6 +740,7 @@ func main() {
 				History:           historyManager,
 				GuardrailPipeline: guardrailPipeline,
 				MemoryCache:       memorySvc,
+				Notifier:          notificador,
 				RouterConfig: state.RouterConfig{
 					EnableFastRouter:       os.Getenv("ENABLE_FAST_ROUTER") == "true",
 					EnableFastRouterShadow: os.Getenv("ENABLE_FAST_ROUTER_SHADOW") == "true",
@@ -802,15 +815,8 @@ func main() {
 		log.Println("⚠️ [RabbitMQ] RABBITMQ_URL não definida — operando apenas com webhooks HTTP")
 	}
 
-	// --- Canal de alerta fora de banda (DT-53) ---
-	// Fora de banda porque o primeiro uso é avisar que o WhatsApp caiu — avisar
-	// pelo WhatsApp seria telefonar para dizer que o telefone não funciona.
-	notificador, temCanal := notify.NewFromEnv()
-	if temCanal {
-		log.Println("📣 [Alerta] Notificação de incidentes ATIVA")
-	} else {
-		log.Println("⚠️  [Alerta] Nenhum canal configurado — quedas do WhatsApp só aparecerão no log (ver DT-53)")
-	}
+	// O canal de alerta (DT-53) é criado mais acima, antes dos workers da
+	// fila, porque o AI Worker também o usa (mensagens que morrem sem resposta).
 	rastreador := selfheal.NewRastreador(cfg.EvoInstance, parseEnvInt("SELF_HEAL_DOWN_THRESHOLD", selfheal.LimiarPadrao))
 
 	// Prova, na subida, que o alerta consegue sair do container. Vale mais que

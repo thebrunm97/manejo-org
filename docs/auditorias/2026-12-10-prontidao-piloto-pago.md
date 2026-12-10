@@ -149,7 +149,7 @@ O custo relevante é fixo: a VPS, que já existe, e o Supabase Pro (US$ 25 por m
 | B3 | **Exportação consolidada por organização:** script SQL ou rota que gere CSV e JSON do caderno de campo, insumos e PMO dos 20 produtores. É preciso no fim do piloto, mas precisa estar prometido e testado antes de vender | 4 a 6 h |
 | B4 | **Montar e validar a organização do piloto:** criar a OPAC/OCS, vincular 20 propriedades, dar acesso de leitura à coordenação e marcar os produtores como `pro` (sem cota diária) | 2 a 3 h |
 | B5 | **LGPD mínima:** política de privacidade e termo de uso publicados, e aceite no primeiro contato do bot. O texto jurídico não está incluído no esforço | 2 a 4 h |
-| B6 | **Avisar o produtor quando o LLM falha em silêncio** (dead letter do AI worker) e corrigir o texto de "áudio expirado" | 1 a 2 h |
+| B6 | **Falha do LLM sem resposta ao produtor.** ✅ *Parte operacional feita em 2026-12-10:* o dead letter do AI worker agora dispara alerta no mesmo canal do Telegram/e-mail das quedas do WhatsApp (chave `ia_sem_resposta`, cooldown de 30 min). Falta, se desejado: avisar também o produtor e corrigir o texto de "áudio expirado" | 0,5 a 1 h restantes |
 | B7 | **Teste ponta a ponta e de carga:** 20 áudios reais simultâneos, medir latência, consumo da Groq e efeito no Piper; investigar o consumo do RabbitMQ | 2 a 3 h |
 | B8 | **Verificações rápidas na VPS:** certificado HTTPS, `/metrics` com token, `ufw`/SSH só com chave, firewall da Hostinger liberando só 22, 80 e 443 | 0,5 a 1 h |
 | | **Total** | **~16 a 24 h** |

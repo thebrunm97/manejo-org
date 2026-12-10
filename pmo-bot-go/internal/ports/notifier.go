@@ -31,6 +31,9 @@ const (
 	// Chave própria e distinta de ChaveWhatsAppCaiu: são pings de rotina, não
 	// incidentes, e não devem competir pelo mesmo cooldown/dedup de uma queda.
 	ChavePingUptime = "ping_uptime"
+	// ChaveIASemResposta: um job esgotou as tentativas na camada de IA sem que
+	// o produtor recebesse resposta (LLM fora, erro de orquestração etc.).
+	ChaveIASemResposta = "ia_sem_resposta"
 )
 
 // Alerta é uma notificação destinada a um humano, por um canal que não seja o
