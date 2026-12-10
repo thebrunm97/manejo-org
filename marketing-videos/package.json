@@ -1,0 +1,24 @@
+{
+  "name": "manejoorg-marketing-videos",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Reels e posts do ManejoORG gerados com código (Remotion)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "audio": "python3 scripts/gen_audio.py",
+    "render": "scripts/render.sh",
+    "still": "remotion still src/index.ts"
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.2.8",
+    "@remotion/cli": "4.0.549",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}
