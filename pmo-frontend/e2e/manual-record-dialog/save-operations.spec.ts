@@ -6,15 +6,14 @@ import {
     setActivePMO,
     cleanupTestData,
     loginViaBrowser,
-    waitForRecordInDatabase
+    openNovoRegistro,
 } from '../helpers/supabase-setup';
 
-test.describe('ManualRecordDialog - Salvamento', () => {
-    let userId: string;
+test.describe('ManualRecordDialog - Formulários', () => {
     let pmoId: number;
 
     test.beforeAll(async () => {
-        userId = await authenticateTestUser();
+        await authenticateTestUser();
         const pmo = await createTestPMO('PMO Teste - Salvamento');
         pmoId = pmo.id;
         await setActivePMO(pmoId);
@@ -29,53 +28,24 @@ test.describe('ManualRecordDialog - Salvamento', () => {
         await loginViaBrowser(page);
     });
 
-    test('deve abrir diálogo e mostrar botão Salvar Registro', async ({ page }) => {
-        await page.waitForLoadState('networkidle');
-
-        // Abrir diálogo
-        await page.locator('button:has-text("Novo Registro")').click();
-        await page.waitForTimeout(500);
-
-        // Verificar que botão de salvar existe
-        await expect(page.locator('button:has-text("Salvar Registro")')).toBeVisible();
+    test('o seletor de atividade não tem botão de salvar', async ({ page }) => {
+        const dialog = await openNovoRegistro(page);
+        await expect(dialog.getByRole('button', { name: 'Salvar Registro' })).toHaveCount(0);
     });
 
-    test('deve mostrar seção de detalhes do PLANTIO', async ({ page }) => {
-        await page.waitForLoadState('networkidle');
-
-        // Abrir diálogo
-        await page.locator('button:has-text("Novo Registro")').click();
-        await page.waitForTimeout(500);
-
-        // Verificar seção Plantio
-        await expect(page.locator('text=Detalhes do Plantio')).toBeVisible();
+    test('PLANTIO: mostra detalhes e o botão Salvar Registro', async ({ page }) => {
+        const form = await openNovoRegistro(page, 'Plantio');
+        await expect(form.getByRole('heading', { name: 'Detalhes do Plantio' })).toBeVisible();
+        await expect(form.getByRole('button', { name: 'Salvar Registro' })).toBeVisible();
     });
 
-    test('deve navegar para aba MANEJO', async ({ page }) => {
-        await page.waitForLoadState('networkidle');
-
-        await page.getByRole('button', { name: "Novo Registro" }).click();
-        await page.waitForTimeout(500);
-
-        // Ir para aba Manejo
-        await page.getByRole('tab', { name: /Manejo/i }).click();
-        await page.waitForTimeout(300);
-
-        // Verificar conteúdo
-        await expect(page.locator('text=Operação de Manejo')).toBeVisible();
+    test('MANEJO: mostra a operação de manejo', async ({ page }) => {
+        const form = await openNovoRegistro(page, 'Manejo');
+        await expect(form.getByRole('heading', { name: 'Operação de Manejo' })).toBeVisible();
     });
 
-    test('deve navegar para aba COLHEITA', async ({ page }) => {
-        await page.waitForLoadState('networkidle');
-
-        await page.getByRole('button', { name: "Novo Registro" }).click();
-        await page.waitForTimeout(500);
-
-        // Ir para aba Colheita
-        await page.getByRole('tab', { name: /Colheita/i }).click();
-        await page.waitForTimeout(300);
-
-        // Verificar conteúdo
-        await expect(page.locator('text=Rastreabilidade da Colheita')).toBeVisible();
+    test('COLHEITA: mostra a rastreabilidade', async ({ page }) => {
+        const form = await openNovoRegistro(page, 'Colheita');
+        await expect(form.getByRole('heading', { name: 'Rastreabilidade da Colheita' })).toBeVisible();
     });
 });

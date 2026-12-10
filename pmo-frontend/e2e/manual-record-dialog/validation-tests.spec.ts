@@ -5,15 +5,15 @@ import {
     createTestPMO,
     setActivePMO,
     cleanupTestData,
-    loginViaBrowser
+    loginViaBrowser,
+    openNovoRegistro,
 } from '../helpers/supabase-setup';
 
 test.describe('ManualRecordDialog - Validações', () => {
-    let userId: string;
     let pmoId: number;
 
     test.beforeAll(async () => {
-        userId = await authenticateTestUser();
+        await authenticateTestUser();
         const pmo = await createTestPMO('PMO Teste - Validações');
         pmoId = pmo.id;
         await setActivePMO(pmoId);
@@ -26,57 +26,38 @@ test.describe('ManualRecordDialog - Validações', () => {
 
     test.beforeEach(async ({ page }) => {
         await loginViaBrowser(page);
-        await page.waitForLoadState('networkidle');
-        await page.getByRole('button', { name: "Novo Registro" }).click();
-        await page.waitForTimeout(500);
     });
 
-    test('PLANTIO: deve exigir campos obrigatórios', async ({ page }) => {
-        // Já está na aba Plantio por padrão
-        await expect(page.locator('text=Detalhes do Plantio')).toBeVisible();
+    test('PLANTIO: não salva sem cultura e sem local', async ({ page }) => {
+        const form = await openNovoRegistro(page, 'Plantio');
+        await form.getByLabel('Cultura/Produto').fill('');
+        await form.getByRole('button', { name: 'Salvar Registro' }).click();
 
-        // Limpar campo de cultura e tentar salvar
-        const culturaInput = page.getByLabel(/Cultura|Produto/);
-        await culturaInput.fill('');
-
-        // Tentar salvar sem preencher campos obrigatórios
-        await page.getByRole('button', { name: "Salvar Registro" }).click();
-
-        // Verificar que há erros de validação (o dialog não fecha)
-        const dialog = page.locator('[role="dialog"]');
-        await expect(dialog).toBeVisible();
+        await expect(page.getByText('Verifique os campos obrigatórios.')).toBeVisible();
+        await expect(form.getByText('Local é obrigatório')).toBeVisible();
+        // O diálogo continua aberto
+        await expect(form).toBeVisible();
     });
 
-    test('MANEJO: campos específicos aparecem ao selecionar subtipo', async ({ page }) => {
-        // Ir para aba Manejo
-        await page.getByRole('tab', { name: /Manejo/i }).click();
-        await page.waitForTimeout(300);
+    test('MANEJO: campos da operação mudam com o tipo de operação', async ({ page }) => {
+        const form = await openNovoRegistro(page, 'Manejo');
+        const tipo = form.getByLabel('Tipo de Operação');
+        await expect(tipo).toBeVisible();
+        await expect(form.getByLabel('Atividade Realizada')).toBeVisible();
 
-        await expect(page.locator('text=Operação de Manejo')).toBeVisible();
-
-        // Verificar que label de Tipo de Operação existe via getByLabel
-        await expect(page.getByLabel('Tipo de Operação')).toBeVisible();
+        await tipo.selectOption({ label: 'Aplicação de Insumos' });
+        await expect(form.getByLabel('Insumo Utilizado')).toBeVisible();
+        await expect(form.getByLabel('Dosagem')).toBeVisible();
     });
 
-    test('COLHEITA: campos de rastreabilidade visíveis', async ({ page }) => {
-        // Ir para aba Colheita
-        await page.getByRole('tab', { name: /Colheita/i }).click();
-        await page.waitForTimeout(300);
-
-        await expect(page.locator('text=Rastreabilidade da Colheita')).toBeVisible();
-
-        // Verificar campo de LOTE
-        await expect(page.getByLabel(/LOTE/i)).toBeVisible();
+    test('COLHEITA: lote é gerado automaticamente', async ({ page }) => {
+        const form = await openNovoRegistro(page, 'Colheita');
+        await expect(form.getByLabel(/LOTE/)).toHaveValue(/^LOTE-\d+/);
     });
 
-    test('OUTRO: dropdown de Subtipo está visível', async ({ page }) => {
-        // Ir para aba Outro
-        await page.getByRole('tab', { name: /Outro/i }).click();
-        await page.waitForTimeout(300);
-
-        await expect(page.locator('text=Tipo de Registro Outro')).toBeVisible();
-
-        // Verificar usando label
-        await expect(page.getByLabel('Subtipo')).toBeVisible();
+    test('OUTRO: mostra a descrição da atividade geral', async ({ page }) => {
+        const form = await openNovoRegistro(page, 'Outro');
+        await expect(form.getByRole('heading', { name: 'Atividade Geral de Manejo' })).toBeVisible();
+        await expect(form.getByPlaceholder('Ex: Manutenção de cercas, Limpeza de canais...')).toBeVisible();
     });
 });

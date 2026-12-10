@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { Page } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
 
 // Validações de segurança
 if (process.env.NODE_ENV === 'production') {
@@ -206,6 +206,9 @@ export async function setActivePMO(pmoId: number) {
         .update({
             pmo_ativo_id: pmoId,
             propriedade_ativa_id: propriedadeId,
+            // Já respondido: senão o modal "Consentimento de gravação de
+            // sessão" abre em todo login e fica por cima do que o teste clica.
+            consentimento_replay_sessao: false,
             updated_at: new Date().toISOString(),
         })
         .eq('id', userId);
@@ -218,7 +221,8 @@ export async function setActivePMO(pmoId: number) {
 
 /**
  * Limpa dados de teste do PMO especificado.
- * Ordem pelas FKs: perfil → caderno_campo → talhoes (canteiros em cascade) → pmo.
+ * Ordem pelas FKs: perfil → dependentes do caderno → caderno_campo → talhoes
+ * (canteiros em cascade) → pmo.
  */
 export async function cleanupTestData(pmoId: number) {
     if (!pmoId) {
@@ -235,7 +239,16 @@ export async function cleanupTestData(pmoId: number) {
         if (error) console.warn(`⚠️ Failed to unlink PMO from profile: ${error.message}`);
     }
 
+    // Agora que os testes gravam de verdade (pelo gateway Go), surgem linhas
+    // que apontam para o registro ou para o PMO sem ON DELETE CASCADE.
+    // pmo_limpeza e caderno_campo_canteiros têm cascade e saem sozinhas.
+    const { data: registros } = await admin.from('caderno_campo').select('id').eq('pmo_id', pmoId);
+    const registroIds = (registros ?? []).map(r => r.id);
+
     const steps: Array<[string, () => PromiseLike<{ error: { message: string } | null }>]> = [
+        ['lotes_rastreabilidade', () => admin.from('lotes_rastreabilidade').delete().in('caderno_campo_id', registroIds)],
+        ['transacao_alocacoes', () => admin.from('transacao_alocacoes').delete().in('caderno_campo_id', registroIds)],
+        ['transacoes_financeiras', () => admin.from('transacoes_financeiras').delete().eq('pmo_id', pmoId)],
         ['caderno_campo', () => admin.from('caderno_campo').delete().eq('pmo_id', pmoId)],
         ['talhoes', () => admin.from('talhoes').delete().eq('pmo_id', pmoId)],
         ['pmos', () => admin.from('pmos').delete().eq('id', pmoId)],
@@ -245,6 +258,31 @@ export async function cleanupTestData(pmoId: number) {
         if (error) console.warn(`⚠️ Failed to delete ${tabela} of PMO ${pmoId}: ${error.message}`);
     }
     console.log(`🗑️ Cleaned up test PMO: ${pmoId}`);
+}
+
+/**
+ * Registros do caderno com este produto, de QUALQUER usuário (lê com o admin).
+ * Para os testes de segurança verificarem que uma gravação forjada não caiu
+ * na conta de outro usuário, o que a leitura com RLS não conseguiria ver.
+ */
+export async function findRegistrosAdmin(produto: string) {
+    const { data, error } = await admin
+        .from('caderno_campo')
+        .select('id, user_id, pmo_id, produto')
+        .eq('produto', produto);
+    if (error) throw new Error(`Failed to read caderno_campo: ${error.message}`);
+    return data ?? [];
+}
+
+/** Limpezas do PMO com este item/área (lê com o admin). */
+export async function findLimpezasAdmin(pmoId: number, itemArea: string) {
+    const { data, error } = await admin
+        .from('pmo_limpeza')
+        .select('id, pmo_id, item_area, tipo_limpeza, responsavel')
+        .eq('pmo_id', pmoId)
+        .eq('item_area', itemArea);
+    if (error) throw new Error(`Failed to read pmo_limpeza: ${error.message}`);
+    return data ?? [];
 }
 
 /**
@@ -380,4 +418,43 @@ export async function createInfrastructure(pmoId: number, talhaoNome = 'Talhão 
 
     console.log(`✅ Created infrastructure: ${talhaoNome} > ${canteiroNome}`);
     return { talhao, canteiro };
+}
+
+/** Atividades do seletor "Qual atividade você deseja registrar?" do diálogo. */
+export type Atividade =
+    | 'Plantio' | 'Manejo' | 'Colheita' | 'Vendas'
+    | 'Limpeza' | 'Composto' | 'Compras' | 'Outro';
+
+/**
+ * Abre o diálogo "Novo Registro" pelo botão do dashboard e, se `atividade` for
+ * dada, escolhe o cartão dela. Devolve o locator do diálogo.
+ *
+ * O diálogo não tem mais abas: primeiro mostra os cartões das atividades, e o
+ * título vira "Novo Registro > <Atividade>" (Composto abre "Compostagem").
+ */
+export async function openNovoRegistro(page: Page, atividade?: Atividade) {
+    await page.getByRole('button', { name: 'Novo Registro' }).first().click();
+    const seletor = page.getByRole('dialog', { name: 'Novo Registro', exact: true });
+    await expect(seletor.getByText('Qual atividade você deseja registrar?')).toBeVisible();
+    if (!atividade) return seletor;
+
+    await seletor.getByRole('button', { name: atividade, exact: true }).click();
+    const titulo = atividade === 'Composto' ? 'Compostagem' : atividade;
+    const form = page.getByRole('dialog', { name: `Novo Registro > ${titulo}` });
+    await expect(form).toBeVisible();
+    return form;
+}
+
+/**
+ * Marca locais no seletor "Selecionar Locais" a partir do campo de
+ * Talhões/Canteiros já visível no formulário.
+ */
+export async function selecionarLocais(page: Page, ...nomes: string[]) {
+    await page.getByText(/Toque para selecionar Talhões ou Canteiros/).click();
+    await expect(page.getByRole('heading', { name: 'Selecionar Locais' })).toBeVisible();
+    for (const nome of nomes) {
+        await page.getByRole('checkbox', { name: nome }).check();
+    }
+    await page.getByRole('button', { name: 'Confirmar' }).click();
+    await expect(page.getByRole('heading', { name: 'Selecionar Locais' })).toBeHidden();
 }

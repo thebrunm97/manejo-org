@@ -6,14 +6,16 @@ import {
     cleanupTestData,
     setActivePMO,
     createInfrastructure,
-    waitForRecordInDatabase
+    openNovoRegistro,
+    selecionarLocais,
+    findLimpezasAdmin,
+    supabase,
 } from '../helpers/supabase-setup';
 
 test.describe('ManualRecordDialog - Fluxo de Submissão', () => {
     let pmoId: number;
 
     test.beforeAll(async () => {
-        // Setup inicial dos dados no Supabase
         await authenticateTestUser();
         const pmo = await createTestPMO('PMO Submissão E2E');
         pmoId = Number(pmo.id);
@@ -22,97 +24,59 @@ test.describe('ManualRecordDialog - Fluxo de Submissão', () => {
     });
 
     test.afterAll(async () => {
-        // Cleanup para não poluir o banco
-        if (pmoId) {
-            await cleanupTestData(pmoId);
-        }
+        if (pmoId) await cleanupTestData(pmoId);
+    });
+
+    test.beforeEach(async ({ page }) => {
+        await loginViaBrowser(page);
     });
 
     test('deve preencher e salvar um registro de PLANTIO com sucesso', async ({ page }) => {
-        test.setTimeout(60000);
-        await loginViaBrowser(page);
+        const produto = `Alface E2E ${Date.now()}`;
+        const form = await openNovoRegistro(page, 'Plantio');
 
-        // 1. Abrir diálogo (Aguardar dashboard carregar - pode haver skeleton)
-        const openButton = page.locator('button:has-text("Novo Registro")');
-        await expect(openButton).toBeVisible({ timeout: 15000 });
-        await openButton.click();
+        await form.getByLabel('Cultura/Produto').fill(produto);
+        await selecionarLocais(page, 'Canteiro A');
+        await expect(form.getByText('Gleba 1 > Canteiro A')).toBeVisible();
 
-        // Verificar se diálogo abriu
-        await expect(page.getByRole('heading', { name: "Novo Registro" })).toBeVisible();
+        await form.getByLabel('Método').selectOption({ label: 'Semente (Semeadura)' });
+        await form.getByLabel('Quantidade').fill('100');
+        await form.getByLabel('Unidade').selectOption('kg');
+        await form.getByLabel('Observações Adicionais').fill('Teste automatizado de submissão');
 
-        // 2. Garantir que estamos na aba PLANTIO (padrão)
-        const tabPlantio = page.getByRole('tab', { name: "Plantio" });
-        // Se houver múltiplas abas, a ativa deve estar visível
-        await expect(tabPlantio).toBeVisible();
+        await form.getByRole('button', { name: 'Salvar Registro' }).click();
+        await expect(page.getByText('Registro salvo com sucesso')).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
 
-        // 3. Preencher Produto
-        const produtoInput = page.getByLabel(/Cultura|Produto/);
-        const testProduto = `Alface E2E ${Date.now()}`;
-        await produtoInput.fill(testProduto);
-
-        // 4. Preencher Quantidade e Unidade
-        const qtdInput = page.locator('#qtd-plantio');
-        await qtdInput.fill('100');
-
-        const unidadeSelect = page.getByLabel('Unid.', { exact: true }).first();
-        await unidadeSelect.selectOption('unid');
-
-        // 5. Selecionar Localização
-        const localizacaoButton = page.locator('text=Clique para selecionar Talhões ou Canteiros...');
-        await localizacaoButton.click();
-
-        // Diálogo de Locais
-        await expect(page.locator('h3:has-text("Selecionar Locais")')).toBeVisible();
-
-        // Clicar no canteiro (Gleba 1 > Canteiro A)
-        // O checkbox tem o nome do canteiro
-        const canteiroCheckbox = page.locator('span:has-text("Canteiro A")').first();
-        await canteiroCheckbox.click();
-
-        const confirmLocaisButton = page.locator('button:has-text("Confirmar")');
-        await confirmLocaisButton.click();
-
-        // Verificar se a seleção aparece (o botão de locais contém o nome do local selecionado)
-        await expect(page.locator('span:has-text("Canteiro A")')).toBeVisible();
-
-        // 6. Observações Adicionais
-        const obsTextarea = page.getByLabel('Observações Adicionais');
-        await obsTextarea.fill('Teste automatizado de submissão');
-
-        // 7. Salvar
-        const saveButton = page.locator('button:has-text("Salvar Registro")');
-        await saveButton.click();
-
-        // 8. Verificar feedback (Toast)
-        // O toast agora tem um texto específico e emoji
-        await expect(page.locator('text=sucesso').first()).toBeVisible({ timeout: 15000 });
-
-        // 9. Verificar no Banco de Dados (Supabase)
-        const found = await waitForRecordInDatabase(pmoId, testProduto);
-        expect(found).toBe(true);
+        // O que foi preenchido tem de chegar ao banco (antes o plantio era
+        // gravado com quantidade 0, sem unidade e sem método).
+        const { data, error } = await supabase
+            .from('caderno_campo')
+            .select('quantidade_valor, quantidade_unidade, detalhes_tecnicos, talhao_canteiro')
+            .eq('pmo_id', pmoId)
+            .eq('produto', produto)
+            .single();
+        expect(error).toBeNull();
+        expect(Number(data!.quantidade_valor)).toBe(100);
+        expect(data!.quantidade_unidade).toBe('kg');
+        expect(data!.detalhes_tecnicos).toMatchObject({ metodo_propagacao: 'Semente' });
+        expect(data!.talhao_canteiro).toContain('Canteiro A');
     });
 
     test('deve preencher e salvar um registro de LIMPEZA com sucesso', async ({ page }) => {
-        test.setTimeout(60000);
-        await loginViaBrowser(page);
+        const item = `Paredes do Galpão ${Date.now()}`;
+        const form = await openNovoRegistro(page, 'Limpeza');
 
-        // 1. Abrir diálogo
-        await page.locator('button:has-text("Novo Registro")').click();
+        await form.getByLabel('Item ou Área Higienizada').fill(item);
+        await form.getByLabel('Tipo de Limpeza').selectOption('Desinfecção');
+        await form.getByLabel('Responsável').fill('QA Specialist');
+        await form.getByLabel('Dosagem').fill('N/A');
 
-        // 2. Ir para aba LIMPEZA
-        await page.getByRole('tab', { name: "Limpeza" }).click();
+        await form.getByRole('button', { name: 'Salvar Registro' }).click();
+        await expect(page.getByText('Registro salvo com sucesso')).toBeVisible();
 
-        // 3. Preencher Campos de Limpeza
-        await page.getByLabel('Item ou Área Higienizada').fill('Paredes do Galpão');
-        await page.getByLabel('Tipo de Limpeza').selectOption('Desinfecção');
-        await page.getByLabel('Responsável (Assinatura)').fill('QA Specialist');
-        await page.getByLabel('Dosagem').fill('N/A');
-
-        // 4. Salvar
-        const saveButton = page.locator('button:has-text("Salvar Registro")');
-        await saveButton.click();
-
-        // 5. Verificar feedback
-        await expect(page.locator('text=salvo').first()).toBeVisible({ timeout: 20000 });
+        const limpezas = await findLimpezasAdmin(pmoId, item);
+        expect(limpezas).toHaveLength(1);
+        expect(limpezas[0]).toMatchObject({ tipo_limpeza: 'Desinfecção', responsavel: 'QA Specialist' });
     });
 });

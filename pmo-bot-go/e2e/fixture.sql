@@ -111,6 +111,8 @@ BEGIN
     INSERT INTO public.propriedades (nome, user_id) VALUES ('Sítio E2E Frontend', v_user) RETURNING id INTO v_prop;
   END IF;
 
-  UPDATE public.profiles SET propriedade_ativa_id = v_prop, plan_tier = 'pro' WHERE id = v_user;
+  -- consentimento_replay_sessao = false: sem isso o modal de consentimento
+  -- de gravação abre em todo login do Playwright, por cima do dashboard.
+  UPDATE public.profiles SET propriedade_ativa_id = v_prop, plan_tier = 'pro', consentimento_replay_sessao = false WHERE id = v_user;
 END
 $$;
