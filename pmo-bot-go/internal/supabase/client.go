@@ -69,6 +69,11 @@ type Profile struct {
 	// escolheu, e o código trata como "automatico" (espelha a entrada).
 	// Interpretar com ports.ParseResponsePreference.
 	PreferenciaResposta string `json:"preferencia_resposta,omitempty"`
+
+	// TermosVersaoAceita é a versão dos Termos de Uso/Política de Privacidade
+	// que o produtor aceitou por último (LGPD, auditoria B5). Vazio: nunca
+	// aceitou. A prova do aceite fica em consentimentos.
+	TermosVersaoAceita string `json:"termos_versao_aceita,omitempty"`
 }
 
 type Talhao struct {

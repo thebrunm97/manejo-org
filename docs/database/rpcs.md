@@ -96,6 +96,18 @@ Exportação consolidada de todas as propriedades de uma organização (auditori
   select public.rpc_exportar_organizacao(7);
   ```
 
+## 2.3. RPCs de LGPD
+
+### `registrar_consentimento`
+Registra o aceite ou a recusa dos Termos de Uso e da Política de Privacidade (auditoria do piloto, B5).
+- **Argumentos:** `p_versao text`, `p_canal text` (`whatsapp`|`web`), `p_aceito boolean`,
+  `p_evidencia jsonb` (ex.: `message_id`, `texto`, `raw_payload_id`), `p_user_id uuid` (só service_role).
+- **Acesso:** usuário logado registra só para si (`auth.uid()`); o bot (service_role) informa
+  `p_user_id`; `anon` não executa.
+- **Ação:** insere em `consentimentos` (só inserção, prova do aceite); com `p_aceito = true`,
+  atualiza `profiles.termos_versao_aceita` e `termos_aceitos_em`, que o bot consulta a cada mensagem.
+- **Retorno:** `{ success, consentimento_id }`.
+
 ---
 
 ## 3. RPCs de Inteligência (IA)

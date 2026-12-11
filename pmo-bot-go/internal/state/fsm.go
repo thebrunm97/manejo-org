@@ -149,6 +149,15 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		}
 	}
 
+	// 0.0 Aceite dos Termos e da Política de Privacidade (LGPD, auditoria B5).
+	// Antes de qualquer processamento: enquanto o produtor não aceita, o áudio
+	// não vai para transcrição e o texto não chega ao LLM. Ver termos.go.
+	if profileParaGuard != nil && sbClient != nil {
+		if res, tratado := handleAceiteTermos(carregarTermosConfig(), msg, phone, profileParaGuard, sbClient, wpClient); tratado {
+			return res
+		}
+	}
+
 	if profileParaGuard != nil && !msg.IsAudio && !msg.IsImage && msg.Body != "" {
 		cleanBody := strings.ToUpper(strings.TrimSpace(msg.Body))
 		greetings := map[string]bool{

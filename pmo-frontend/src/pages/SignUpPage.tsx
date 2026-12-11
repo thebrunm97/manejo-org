@@ -260,6 +260,13 @@ const SignUpPage: React.FC = () => {
                             {loading ? <Loader2 className="animate-spin" size={20} /> : 'Cadastrar'}
                         </button>
 
+                        <p className="text-xs text-slate-500 text-center leading-relaxed">
+                            Ao cadastrar, você concorda com os{' '}
+                            <a href="/termos" target="_blank" rel="noopener noreferrer" className="underline text-agro-floresta">Termos de Uso</a>{' '}
+                            e a{' '}
+                            <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="underline text-agro-floresta">Política de Privacidade</a>.
+                        </p>
+
                         {/* Login Link */}
                         <div className="pt-6 text-center">
                             <p className="text-sm font-medium text-slate-500">
