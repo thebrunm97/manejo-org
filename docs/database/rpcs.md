@@ -55,6 +55,29 @@ Finaliza o cadastro do produtor no fluxo web (PWA).
 
 ---
 
+## 2.2. RPCs de Organização (OPAC/OCS/cooperativa)
+
+### `rpc_exportar_organizacao`
+Exportação consolidada de todas as propriedades de uma organização (auditoria do piloto, B3).
+- **Argumentos:** `p_organizacao_id bigint`.
+- **Acesso:** gestor da organização (propriedade própria vinculada com `role = 'gestor'` em
+  `organizacao_membros`) ou admin da plataforma. Os outros recebem erro `42501`; `anon` nem executa.
+- **Retorno:** JSONB `{ formato, versao, gerado_em, organizacao, propriedades, pmos, talhoes,
+  pmo_insumos, pmo_manejo, caderno_campo }`. Cada linha traz `propriedade_id` para ligar as listas.
+- **Escopo:** propriedades de `organizacao_membros`; PMOs com `propriedade_id` delas, mais os PMOs
+  legados com `propriedade_id` nulo cujo dono tem **uma única** propriedade (com mais de uma, o PMO
+  fica de fora por ser ambíguo); caderno, talhões, insumos e manejos desses PMOs/propriedades.
+  O caderno vai inteiro, inclusive registros `CANCELADO`. Ficam de fora o telefone do produtor e
+  campos internos (`audio_url`, `raw_payload_id`, `idempotency_key`).
+- **Uso:** botão "Exportar dados" do painel `/coop/organizacao/:slug/dashboard`, que gera um `.zip`
+  com `dados.json` e um CSV por lista (`coopExportService.ts`). Por SQL, como admin:
+  ```sql
+  select set_config('request.jwt.claims', json_build_object('sub', '<uuid do admin>')::text, true);
+  select public.rpc_exportar_organizacao(7);
+  ```
+
+---
+
 ## 3. RPCs de Inteligência (IA)
 
 ### `match_farm_documents`
