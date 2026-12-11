@@ -5,7 +5,12 @@
     "restrictedMessage": "Only managers of this organization can view the Control Tower.",
     "errorLoading": "Could not load data.",
     "goBack": "Go Back",
-    "coopProfile": "Co-op Profile"
+    "coopProfile": "Co-op Profile",
+    "exportData": "Export data",
+    "exporting": "Exporting...",
+    "exportHint": "Downloads a .zip with the field log, plans, plots and inputs of every property (CSV and JSON)",
+    "exportSuccess": "Export ready: {{resumo}}",
+    "exportError": "Could not export the data. Please try again."
   },
   "stats": {
     "totalMembers": "Total Members",
