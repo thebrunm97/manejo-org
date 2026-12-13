@@ -14,6 +14,39 @@
 --      (bot) a lia. O painel admin (QueueDashboardTab) depende da view monitor
 --      e de SELECT direto na tabela — que já voltava vazio. Adiciona leitura
 --      apenas para admins, via is_admin(), o mesmo critério usado no caderno.
+--
+-- As duas views foram criadas fora de supabase/migrations
+-- (pmo-bot-go/migrations/004_message_queue.sql). Sem o CREATE abaixo, o banco
+-- montado só com as migrations (shadow do `db diff` no deploy) não as tem e o
+-- ALTER falha. A definição é a de produção; em produção o CREATE OR REPLACE
+-- não muda nada.
+
+CREATE OR REPLACE VIEW public.message_queue_dead_letter AS
+SELECT id,
+    msg_id,
+    from_phone,
+    status,
+    attempt_count,
+    max_attempts,
+    error_msg,
+    created_at,
+    processed_at,
+    EXTRACT(epoch FROM processed_at - created_at)::integer AS processing_seconds,
+    raw_payload ->> 'Body'::text AS message_preview
+FROM public.message_queue
+WHERE status = 'failed'::text
+ORDER BY created_at DESC;
+
+CREATE OR REPLACE VIEW public.message_queue_monitor AS
+SELECT status,
+    count(*) AS total,
+    avg(attempt_count)::numeric(4,1) AS avg_attempts,
+    min(created_at) AS oldest_job,
+    max(created_at) AS newest_job
+FROM public.message_queue
+WHERE created_at > (now() - '24:00:00'::interval)
+GROUP BY status
+ORDER BY status;
 
 ALTER VIEW public.message_queue_dead_letter SET (security_invoker = true);
 ALTER VIEW public.message_queue_monitor SET (security_invoker = true);
