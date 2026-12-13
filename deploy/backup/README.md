@@ -125,7 +125,15 @@ uma vez por mês.
        --decrypt --output pmo.dump pmo-AAAAMMDDTHHMMZ.dump.gpg
    ```
 2. Restaure num projeto Supabase **novo** (não por cima do de produção), com
-   a string de conexão dele:
+   a string de conexão dele. **Antes**, crie no projeto novo as extensões que
+   em produção ficam no schema `public` (o dump não leva o `create extension`;
+   sem elas, `farm_documents` e as outras tabelas com coluna `vector` não são
+   criadas):
+   ```sql
+   create extension if not exists vector schema public;
+   create extension if not exists unaccent schema public;
+   ```
+   Depois:
    ```bash
    pg_restore --no-owner --no-privileges -d "<URL_DO_PROJETO_NOVO>" --schema=public pmo.dump
    ```
@@ -134,6 +142,18 @@ uma vez por mês.
    subir. Faça isso acompanhado; não é um passo para automatizar.
 3. Aponte `SUPABASE_URL`/chaves do `.env.prod` e do frontend para o projeto
    novo.
+
+## Teste real na VPS (2026-12-13)
+
+Backup de produção gerado na VPS (14 s, 12 MB cifrado), mas enviado a um
+destino local temporário em vez do Drive, que ainda não estava autorizado
+(`CONFIG_FILE`, `RCLONE_CONFIG_DIR` e `STATE_DIR` apontando para `/tmp`, com
+`RCLONE_REMOTE=':local:/config/rclone/destino'`). O `--test-restore` restaurou
+com as mesmas contagens de produção: profiles 22, pmos 239, caderno_campo 244,
+propriedades 16, auth.users 22 e farm_documents 1687. O primeiro teste mostrou
+que as tabelas com `vector` não voltavam (extensão em `public` em produção);
+corrigido no script e no passo de restauração acima. **Falta autorizar o
+Google Drive (passo 4) e instalar o cron.**
 
 ## Teste local feito antes do commit
 
