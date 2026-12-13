@@ -633,7 +633,13 @@ func pedirConfirmacao(
 	// WhatsApp do produtor pela Evolution — o envio "dá certo", mas chega uma
 	// mensagem com "É só tocar em SIM ou NÃO" e nada para tocar (visto em
 	// produção em 2026-10-09).
-	sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, resumo+"\n\nResponda *SIM* ou *NÃO*.", respondWithAudio)
+	// Com a trava de termos ligada, o SIM do cadastro vale como aceite (e é
+	// registrado em finalizarCadastro) — por isso o aviso vem junto.
+	pergunta := resumo + "\n\nResponda *SIM* ou *NÃO*."
+	if cfg := carregarTermosConfig(); cfg.Exigir {
+		pergunta += "\n\n" + cfg.avisoAceiteNoCadastro(phone)
+	}
+	sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, pergunta, respondWithAudio)
 
 	return ProcessResult{Success: true, Reason: reason}
 }
@@ -683,6 +689,16 @@ func finalizarCadastro(
 	}
 
 	historyManager.ClearFSMState(phone)
+
+	// O SIM da confirmação veio junto do aviso dos termos (pedirConfirmacao).
+	// Se a gravação falhar, a trava de handleAceiteTermos pede o aceite de
+	// novo na próxima mensagem: nada fica sem consentimento registrado.
+	if cfg := carregarTermosConfig(); cfg.Exigir {
+		if errAceite := sbClient.RegistrarConsentimento(usuario.ID, cfg.Versao, true,
+			evidenciaAceite(msg, msg.Body, "confirmacao_cadastro_whatsapp")); errAceite != nil {
+			log.Printf("⚠️ [Onboarding] Aceite dos termos não registrado para %s: %v", usuario.ID, errAceite)
+		}
+	}
 
 	// Moçambique: em vez do link do formulário web (dados caros, e o mapa de
 	// lá é pensado para o Brasil), pergunta já o distrito e a província —

@@ -855,8 +855,8 @@ const LandingPage: React.FC = () => {
                             <ul className="space-y-4 text-agro-creme/70">
                                 <li><a href="#" className="hover:text-agro-ouro transition-colors">Sobre Nós</a></li>
                                 <li><a href="#" className="hover:text-agro-ouro transition-colors">Contato e Suporte</a></li>
-                                <li><a href="#" className="hover:text-agro-ouro transition-colors">Termos de Serviço</a></li>
-                                <li><a href="#" className="hover:text-agro-ouro transition-colors">Política de Privacidade</a></li>
+                                <li><a href="/termos" className="hover:text-agro-ouro transition-colors">Termos de Uso</a></li>
+                                <li><a href="/privacidade" className="hover:text-agro-ouro transition-colors">Política de Privacidade</a></li>
                             </ul>
                         </div>
                     </div>
