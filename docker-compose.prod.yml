@@ -231,6 +231,8 @@ services:
       - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+      # Watermark de memória absoluto (ver o comentário no arquivo).
+      - ./deploy/rabbitmq/20-pmo.conf:/etc/rabbitmq/conf.d/20-pmo.conf:ro
     deploy:
       resources:
         limits:
@@ -240,11 +242,19 @@ services:
           cpus: '0.05'
           memory: 64M
     healthcheck:
-      test: rabbitmq-diagnostics -q ping
-      interval: 10s
+      # `rabbitmq-diagnostics ping` sobe uma VM Erlang a cada execução: a cada
+      # 10 s ocupava o limite de 0,5 CPU por 1 a 2 s (~13% de CPU médio com a
+      # fila parada). O listener AMQP só abre depois que o broker termina de
+      # subir, então testar a porta basta e custa praticamente zero.
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 5672"]
+      interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      # Com 0,5 CPU o broker leva ~1 min para subir. Durante o start_period o
+      # teste roda a cada 5 s, para os dependentes (service_healthy) não
+      # esperarem um intervalo inteiro de 30 s além do necessário.
+      start_period: 90s
+      start_interval: 5s
     networks:
       - pmo_prod_net
 
