@@ -5,7 +5,12 @@
     "restrictedMessage": "Solo los gestores de esta organización pueden ver la Torre de Control.",
     "errorLoading": "No se pudieron cargar los datos.",
     "goBack": "Volver",
-    "coopProfile": "Perfil de la Cooperativa"
+    "coopProfile": "Perfil de la Cooperativa",
+    "exportData": "Exportar datos",
+    "exporting": "Exportando...",
+    "exportHint": "Descarga un .zip con el cuaderno de campo, planes, parcelas e insumos de todas las propiedades (CSV y JSON)",
+    "exportSuccess": "Exportación lista: {{resumo}}",
+    "exportError": "No fue posible exportar los datos. Inténtelo de nuevo."
   },
   "stats": {
     "totalMembers": "Total de Miembros",

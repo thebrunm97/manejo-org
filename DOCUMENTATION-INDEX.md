@@ -74,6 +74,7 @@ Mapa central de todos os arquivos de documentação do projeto. Gerado em 06/09/
 |---|---|
 | [**onboarding.md**](./docs/guides/onboarding.md) | Primeiros passos para novos desenvolvedores. |
 | [**new-agent.md**](./docs/guides/new-agent.md) | Como adicionar novos agentes de IA. |
+| [**montar-organizacao-piloto.md**](./docs/guides/montar-organizacao-piloto.md) | Montar a organização de um piloto (OPAC/OCS): vincular produtores por telefone, coordenação e plano `pro`. |
 | [**git-atomic-commits.md**](./docs/guides/git-atomic-commits.md) | Convenção de commits atômicos. |
 | [**gpu-ocr-troubleshooting.md**](./docs/guides/gpu-ocr-troubleshooting.md) | Troubleshooting de OCR em GPU. |
 | [**rag-ingestion-lessons-learned.md**](./docs/guides/rag-ingestion-lessons-learned.md) | Lições aprendidas na ingestão RAG. |

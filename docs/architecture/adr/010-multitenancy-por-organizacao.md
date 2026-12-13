@@ -231,3 +231,21 @@ o contexto de tenant da sessão), [ADR-002](./002-fat-database.md),
 [`pmo-bot-go/docs/MULTITENANCY.md`](../../../pmo-bot-go/docs/MULTITENANCY.md),
 [`pmo-bot-go/docs/debitos_tecnicos.md`](../../../pmo-bot-go/docs/debitos_tecnicos.md)
 (DT-18, DT-46, DT-62, DT-65, DT-66).
+
+## Implementação parcial (2026-12-11)
+
+A peça 1 (membresia da pessoa) entrou numa versão mínima, para o piloto pago
+(auditoria `docs/auditorias/2026-12-10-prontidao-piloto-pago.md`, B4), na
+migration `20261211150000_organizacao_usuarios_gestor.sql`:
+
+- `organizacao_usuarios (organizacao_id, user_id, papel, criado_por, criado_em)`,
+  só com o papel `gestor`. A coordenação de uma OPAC/OCS passa a gerir a
+  organização sem possuir propriedade.
+- `is_gestor_organizacao(org)` concentra a regra (admin, gestor por usuário ou
+  o gestor legado por propriedade) e é usada pelo painel, pela exportação, pelo
+  RLS de `organizacoes`/`organizacao_membros` e pelo frontend.
+- `organizacao_membros` continua sendo o vínculo propriedade ↔ organização; a
+  migração dele para o modelo deste ADR não foi feita.
+
+O resto do ADR (concessões, coluna de tenant, bot com JWT por usuário) segue
+apenas proposto; o status continua "Proposto".

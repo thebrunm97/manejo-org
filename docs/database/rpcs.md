@@ -55,6 +55,49 @@ Finaliza o cadastro do produtor no fluxo web (PWA).
 
 ---
 
+## 2.2. RPCs de Organização (OPAC/OCS/cooperativa)
+
+### `is_gestor_organizacao`
+Diz se o usuário logado é gestor da organização: admin, coordenação vinculada em
+`organizacao_usuarios` (ADR-010, peça 1) ou gestor legado por propriedade em
+`organizacao_membros`. É a regra única usada por `get_coop_dashboard_stats`,
+`rpc_exportar_organizacao`, o RLS de `organizacoes`/`organizacao_membros` e o frontend.
+- **Argumentos:** `p_organizacao_id bigint`. **Retorno:** `boolean`.
+
+### `rpc_admin_configurar_organizacao`
+Monta uma organização de piloto a partir de telefones de produtores e e-mails da coordenação.
+Só `service_role` (SQL Editor/MCP); nenhum usuário do app executa.
+- **Argumentos:** `p_nome`, `p_tipo`, `p_slug`, `p_cnpj`, `p_telefones_produtores text[]`,
+  `p_emails_gestores text[]`, `p_marcar_pro` (padrão `true`), `p_aplicar` (padrão `false` = simulação).
+- **Ação:** cria a organização pelo slug se não existir; para cada telefone acha o perfil
+  (`normalize_phone`) e a propriedade (a ativa, ou a única) e vincula como `membro`; marca o
+  produtor vinculado como `pro`; adiciona a coordenação em `organizacao_usuarios`.
+  Idempotente; nunca desvincula nem rebaixa plano.
+- **Retorno:** `{ aplicado, organizacao, resumo, produtores[{telefone (4 últimos dígitos), status,
+  nome, propriedade_id, plano}], gestores[{email, status}] }`.
+- **Roteiro:** [`docs/guides/montar-organizacao-piloto.md`](../guides/montar-organizacao-piloto.md).
+
+### `rpc_exportar_organizacao`
+Exportação consolidada de todas as propriedades de uma organização (auditoria do piloto, B3).
+- **Argumentos:** `p_organizacao_id bigint`.
+- **Acesso:** `is_gestor_organizacao` (coordenação em `organizacao_usuarios`, gestor por
+  propriedade ou admin). Os outros recebem erro `42501`; `anon` nem executa.
+- **Retorno:** JSONB `{ formato, versao, gerado_em, organizacao, propriedades, pmos, talhoes,
+  pmo_insumos, pmo_manejo, caderno_campo }`. Cada linha traz `propriedade_id` para ligar as listas.
+- **Escopo:** propriedades de `organizacao_membros`; PMOs com `propriedade_id` delas, mais os PMOs
+  legados com `propriedade_id` nulo cujo dono tem **uma única** propriedade (com mais de uma, o PMO
+  fica de fora por ser ambíguo); caderno, talhões, insumos e manejos desses PMOs/propriedades.
+  O caderno vai inteiro, inclusive registros `CANCELADO`. Ficam de fora o telefone do produtor e
+  campos internos (`audio_url`, `raw_payload_id`, `idempotency_key`).
+- **Uso:** botão "Exportar dados" do painel `/coop/organizacao/:slug/dashboard`, que gera um `.zip`
+  com `dados.json` e um CSV por lista (`coopExportService.ts`). Por SQL, como admin:
+  ```sql
+  select set_config('request.jwt.claims', json_build_object('sub', '<uuid do admin>')::text, true);
+  select public.rpc_exportar_organizacao(7);
+  ```
+
+---
+
 ## 3. RPCs de Inteligência (IA)
 
 ### `match_farm_documents`
