@@ -133,7 +133,12 @@ if [ "${1:-}" = "--test-restore" ]; then
       create role supabase_admin nologin; create role supabase_auth_admin nologin; create role supabase_storage_admin nologin;
     exception when duplicate_object then null; end \$\$;
     create schema if not exists extensions;
-    create extension if not exists vector schema extensions;
+    -- Em produção, vector e unaccent ficam no schema public (o resto em
+    -- extensions). O dump com --schema=public não leva o CREATE EXTENSION, então
+    -- elas precisam existir antes, no mesmo schema; sem isso farm_documents,
+    -- knowledge_chunks e pmo_memory_cache (colunas vector) não são restauradas.
+    create extension if not exists vector schema public;
+    create extension if not exists unaccent schema public;
     create extension if not exists pgcrypto schema extensions;
     create extension if not exists \"uuid-ossp\" schema extensions;"
 
@@ -149,7 +154,8 @@ if [ "${1:-}" = "--test-restore" ]; then
     union all select 'pmos='||count(*) from public.pmos
     union all select 'caderno_campo='||count(*) from public.caderno_campo
     union all select 'propriedades='||count(*) from public.propriedades
-    union all select 'auth.users='||count(*) from auth.users;" | tr '\n' ' ')"
+    union all select 'auth.users='||count(*) from auth.users
+    union all select 'farm_documents='||count(*) from public.farm_documents;" | tr '\n' ' ')"
   log "teste de restauração de $ultimo: $contagens(avisos do pg_restore: $erros; detalhes em $STATE_DIR/ultimo-restore.log)"
   echo "Compare com produção (SQL Editor do Supabase): mesmas tabelas, mesmas contagens."
   exit 0
