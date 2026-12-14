@@ -28,6 +28,8 @@ const OnboardingPage: React.FC = () => {
   const [selectedCrops, setSelectedCrops] = useState<string[]>([]);
   const [selectedModality, setSelectedModality] = useState<string | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<{lat: number, lng: number} | null>(null);
+  // DT-76: sem isto a propriedade era gravada como "Sítio / Fazenda" para todo mundo.
+  const [nomePropriedade, setNomePropriedade] = useState("");
   
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -193,7 +195,8 @@ const OnboardingPage: React.FC = () => {
         p_culturas_interesse: selectedCrops,
         p_latitude: selectedLocation?.lat,
         p_longitude: selectedLocation?.lng,
-        p_modalidade_producao: modalidadeEnum
+        p_modalidade_producao: modalidadeEnum,
+        p_nome_propriedade: nomePropriedade.trim() || null
       });
 
       if (rpcErr) throw new Error("Falha ao salvar dados de onboarding: " + rpcErr.message);
@@ -409,6 +412,21 @@ const OnboardingPage: React.FC = () => {
               </div>
               <h1 className="text-3xl font-bold tracking-tight mb-2">Onde fica a propriedade?</h1>
               <p className="text-slate-500 mb-6">Busque pela sua cidade ou arraste o mapa e clique para marcar a localização da propriedade. Esse passo é opcional — você pode pular e registrar depois.</p>
+
+              <div className="w-full mb-6">
+                <label htmlFor="nome-propriedade" className="block text-sm font-semibold text-slate-700 mb-2">
+                  Nome da propriedade <span className="font-normal text-slate-400">(opcional)</span>
+                </label>
+                <input
+                  id="nome-propriedade"
+                  type="text"
+                  maxLength={120}
+                  placeholder="Ex.: Sítio Boa Vista"
+                  className="w-full px-4 py-3 rounded-[8px] border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-slate-700 bg-slate-50 transition-colors"
+                  value={nomePropriedade}
+                  onChange={(e) => setNomePropriedade(e.target.value)}
+                />
+              </div>
               
               <div className="w-full mb-6">
                 <form onSubmit={handleSearch} className="relative flex items-center">
