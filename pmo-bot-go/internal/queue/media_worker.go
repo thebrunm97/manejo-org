@@ -14,6 +14,7 @@ package queue
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -137,8 +138,7 @@ func (w *MediaWorker) tick(ctx context.Context, workerID string) (bool, error) {
 		// reenviar ou escrever. O texto e deliberadamente sem jargao — "erro
 		// 500" nao significa nada para quem esta no campo.
 		if IsDeadLetter(job.AttemptCount+1) && w.cfg.WhatsApp != nil {
-			aviso := "Não consegui ouvir esse áudio — ele pode ter expirado no WhatsApp. " +
-				"Pode gravar de novo ou me escrever o que precisa registrar?"
+			aviso := avisoFalhaMidia(processErr)
 			if errAviso := w.cfg.WhatsApp.Send(context.Background(), ports.OutboundEnvelope{To: job.FromPhone, Type: ports.OutboundTypeText, Text: aviso}); errAviso != nil {
 				log.Printf("⚠️ [MediaWorker-%s] Job %s morreu e o aviso ao produtor tambem falhou: %v",
 					workerID, job.ID, errAviso)
@@ -170,6 +170,46 @@ func (w *MediaWorker) tick(ctx context.Context, workerID string) (bool, error) {
 }
 
 var ErrUnsupportedMediaType = fmt.Errorf("unsupported media type")
+
+// Avisos ao produtor quando um job de mídia vira dead letter. Antes era sempre
+// "o áudio pode ter expirado", inclusive quando a falha era da Groq, de uma
+// imagem ou de um tipo de mensagem que o bot não lê — o que mandava o produtor
+// regravar um áudio que estava bom.
+const (
+	AvisoAudioNaoBaixou = "Não consegui baixar esse áudio, ele pode ter expirado no WhatsApp. " +
+		"Pode gravar de novo ou me escrever o que precisa registrar?"
+	AvisoAudioNaoEntendido = "Recebi seu áudio, mas não consegui entender o que foi dito. " +
+		"Pode gravar de novo, mais perto do celular, ou me escrever o que precisa registrar?"
+	AvisoAudioFalhaTecnica = "Recebi seu áudio, mas tive um problema técnico para ouvir agora. " +
+		"Pode mandar de novo daqui a alguns minutos, ou me escrever o que precisa registrar?"
+	AvisoImagemFalhou = "Não consegui abrir essa imagem. " +
+		"Pode mandar de novo ou me escrever o que ela mostra?"
+	AvisoTipoNaoSuportado = "Ainda não consigo ler esse tipo de mensagem. " +
+		"Pode me mandar em texto ou em áudio?"
+)
+
+// avisoFalhaMidia escolhe o aviso pela causa da falha. Os prefixos são os que
+// processAudio e processImage usam nos erros; qualquer outro caso cai no aviso
+// de falha técnica, que não culpa o produtor nem o arquivo.
+func avisoFalhaMidia(err error) string {
+	if errors.Is(err, ErrUnsupportedMediaType) {
+		return AvisoTipoNaoSuportado
+	}
+	msg := ""
+	if err != nil {
+		msg = err.Error()
+	}
+	switch {
+	case strings.HasPrefix(msg, "audio download failed"):
+		return AvisoAudioNaoBaixou
+	case strings.HasPrefix(msg, "audio_transcription_empty"):
+		return AvisoAudioNaoEntendido
+	case strings.HasPrefix(msg, "image_download_failed"), strings.HasPrefix(msg, "image_description_failed"):
+		return AvisoImagemFalhou
+	default:
+		return AvisoAudioFalhaTecnica
+	}
+}
 
 // processMedia extrai texto da mensagem. Retorna (bodyText, respondWithAudio, error).
 // Para mensagens de texto puro, retorna o body diretamente sem I/O extra.
