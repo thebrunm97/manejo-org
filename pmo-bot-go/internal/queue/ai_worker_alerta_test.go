@@ -2,6 +2,7 @@ package queue
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -96,5 +97,81 @@ func TestMascararTelefone(t *testing.T) {
 		if obtido := mascararTelefone(entrada); obtido != esperado {
 			t.Errorf("mascararTelefone(%q) = %q, queria %q", entrada, obtido, esperado)
 		}
+	}
+}
+
+// canalFake registra o que o AI Worker tenta mandar ao produtor.
+type canalFake struct {
+	enviados []ports.OutboundEnvelope
+	falhar   bool
+}
+
+func (c *canalFake) Send(_ context.Context, env ports.OutboundEnvelope) error {
+	if c.falhar {
+		return errors.New("whatsapp fora do ar")
+	}
+	c.enviados = append(c.enviados, env)
+	return nil
+}
+
+func (c *canalFake) SendTyping(context.Context, ports.ChannelType, string) error { return nil }
+
+func (c *canalFake) DownloadMedia(context.Context, string, []byte) ([]byte, string, error) {
+	return nil, "", nil
+}
+
+func TestAIWorker_DeadLetterAvisaProdutor(t *testing.T) {
+	n := novoNotificadorFake()
+	w := workerComFilaFake(t, n)
+	canal := &canalFake{}
+	w.cfg.WhatsApp = canal
+
+	job := &Job{ID: "job-9", FromPhone: "5534999991234", AttemptCount: MaxRetryAttempts - 1}
+	w.finalizeJob(job, ports.IncomingEnvelope{}, false, "orchestrator_failed", 10)
+
+	if len(canal.enviados) != 1 {
+		t.Fatalf("queria 1 aviso ao produtor, saíram %d", len(canal.enviados))
+	}
+	if env := canal.enviados[0]; env.To != "5534999991234" || env.Text != AvisoIASemResposta {
+		t.Errorf("aviso errado: %+v", env)
+	}
+	select {
+	case a := <-n.recebidos:
+		if !strings.Contains(a.Corpo, "recebeu só o aviso") {
+			t.Errorf("alerta não diz que o produtor foi avisado:\n%s", a.Corpo)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("nenhum alerta disparado")
+	}
+}
+
+func TestAIWorker_AvisoQueFalhaApareceNoAlerta(t *testing.T) {
+	n := novoNotificadorFake()
+	w := workerComFilaFake(t, n)
+	w.cfg.WhatsApp = &canalFake{falhar: true}
+
+	w.finalizeJob(&Job{ID: "job-8", FromPhone: "5534999991234", AttemptCount: MaxRetryAttempts - 1},
+		ports.IncomingEnvelope{}, false, "orchestrator_failed", 10)
+
+	select {
+	case a := <-n.recebidos:
+		if !strings.Contains(a.Corpo, "não recebeu nada") {
+			t.Errorf("alerta não diz que o produtor ficou sem nada:\n%s", a.Corpo)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("nenhum alerta disparado")
+	}
+}
+
+func TestAIWorker_RetentativaPendenteNaoAvisaProdutor(t *testing.T) {
+	w := workerComFilaFake(t, nil)
+	canal := &canalFake{}
+	w.cfg.WhatsApp = canal
+
+	w.finalizeJob(&Job{ID: "job-7", FromPhone: "5534999991234", AttemptCount: 0},
+		ports.IncomingEnvelope{}, false, "orchestrator_failed", 10)
+
+	if len(canal.enviados) != 0 {
+		t.Fatalf("avisou o produtor antes da última tentativa: %+v", canal.enviados)
 	}
 }
