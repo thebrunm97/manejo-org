@@ -879,6 +879,36 @@ func (s *Server) InitializeTools() {
 
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
+			Name:        "atualizar_propriedade",
+			Description: "Muda o nome e/ou a localizacao (cidade e estado; em Mocambique, distrito e provincia) da propriedade ativa do produtor, inclusive quando ja estao cadastrados. Use quando o produtor pedir para trocar o nome da propriedade ou disser que a localizacao cadastrada esta errada ou mudou. Envie so o que ele quer mudar. A primeira chamada NAO grava: devolve o resumo da mudanca para voce perguntar ao produtor; so depois do sim dele chame de novo com os mesmos dados e confirmed=true. Para cadastrar uma propriedade NOVA use cadastrar_propriedade.",
+			Parameters: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"nome": map[string]interface{}{
+						"type":        "string",
+						"description": "Novo nome da propriedade (ex: Sitio Boa Vista). Omita se nao for mudar.",
+					},
+					"cidade": map[string]interface{}{
+						"type":        "string",
+						"description": "Novo municipio (em Mocambique, o DISTRITO). Envie junto com uf. Omita se nao for mudar.",
+					},
+					"uf": map[string]interface{}{
+						"type":        "string",
+						"description": "Sigla do estado com 2 letras (em Mocambique, a PROVINCIA). Envie junto com cidade.",
+					},
+					"confirmed": map[string]interface{}{
+						"type":        "boolean",
+						"description": "true SOMENTE depois que o produtor confirmou a mudanca mostrada na chamada anterior.",
+					},
+				},
+			},
+		},
+		Category: CategoryDBWrite,
+		Handler:  s.handleAtualizarPropriedade,
+	})
+
+	s.RegisterTool(Tool{
+		Definition: llm.FerramentaAgnostica{
 			Name:        "cadastrar_propriedade",
 			Description: "Cadastra uma nova propriedade rural (fazenda/sítio) e cria automaticamente o PMO inicial para ela. Seleciona a nova propriedade como ativa para o produtor.",
 			Parameters: map[string]interface{}{

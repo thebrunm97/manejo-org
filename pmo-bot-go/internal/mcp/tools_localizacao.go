@@ -53,31 +53,15 @@ func (s *Server) handleSalvarLocalizacaoPropriedade(ctx context.Context, args ma
 		}, nil
 	}
 
-	pais := "BR"
-	if prov, ok := zae.ProvinciaISO(uf); ok {
-		pais, uf = "MZ", prov
-		if msg := s.validarDistrito(cidade, prov); msg != "" {
-			return pedir(msg), nil
-		}
-	} else {
-		uf = strings.ToUpper(uf)
-		if !ufsBrasil[uf] {
-			return pedir(fmt.Sprintf("%q não é uma UF do Brasil nem uma província de Moçambique. Peça ao produtor o estado com a sigla (ex.: MG) ou a província.", uf)), nil
-		}
-		if s.zarc != nil {
-			// ResolverMunicipio devolve "" sem erro quando não acha o município.
-			geo, err := s.zarc.ResolverMunicipio(ctx, cidade, uf)
-			if err != nil {
-				log.Printf("⚠️ [MCP] DT-130: falha ao validar município %q/%s no ZARC: %v", cidade, uf, err)
-				return map[string]interface{}{
-					"status":  "error",
-					"message": "Não consegui conferir o município agora. Use a cidade informada só nesta consulta (no campo cidade_informada) e não diga ao produtor que ela foi salva.",
-				}, nil
-			}
-			if geo == "" {
-				return pedir(fmt.Sprintf("Não encontrei o município %q em %s. Peça ao produtor para confirmar o nome da cidade e o estado.", cidade, uf)), nil
-			}
-		}
+	uf, pais, pedido, falhou := s.validarLocal(ctx, cidade, uf)
+	if falhou {
+		return map[string]interface{}{
+			"status":  "error",
+			"message": "Não consegui conferir o município agora. Use a cidade informada só nesta consulta (no campo cidade_informada) e não diga ao produtor que ela foi salva.",
+		}, nil
+	}
+	if pedido != "" {
+		return pedir(pedido), nil
 	}
 
 	salvo, atual, err := s.supabase.SalvarLocalizacaoSeVazia(ctx, tenant.PropriedadeID, cidade, uf, pais)
@@ -92,7 +76,7 @@ func (s *Server) handleSalvarLocalizacaoPropriedade(ctx context.Context, args ma
 		return map[string]interface{}{
 			"status": "ja_cadastrada",
 			"message": fmt.Sprintf(
-				"A propriedade já tem localização cadastrada (%s, %s) e eu não altero isso pela conversa. Se o produtor disse que ela está errada, oriente-o a corrigir no painel; se ele só perguntou sobre outro lugar, use cidade_informada na consulta.",
+				"A propriedade já tem localização cadastrada (%s, %s) . Se o produtor disse que ela está errada ou que mudou, use atualizar_propriedade (que confirma a mudança com ele antes de gravar); se ele só perguntou sobre outro lugar, use cidade_informada na consulta.",
 				atual.Cidade, atual.UF),
 		}, nil
 	}
@@ -102,6 +86,31 @@ func (s *Server) handleSalvarLocalizacaoPropriedade(ctx context.Context, args ma
 		"status":  "success",
 		"message": fmt.Sprintf("Localização da propriedade salva: %s, %s. Avise o produtor em poucas palavras que não vai precisar informar de novo e refaça agora a consulta que ele pediu, sem cidade_informada.", cidade, uf),
 	}, nil
+}
+
+// validarLocal normaliza e valida cidade/UF (Brasil) ou distrito/província
+// (Moçambique). Devolve a UF normalizada e o país; pedido != "" é a mensagem a
+// repassar ao produtor; falhou indica erro ao consultar o ZARC.
+func (s *Server) validarLocal(ctx context.Context, cidade, uf string) (ufNorm, pais, pedido string, falhou bool) {
+	if prov, ok := zae.ProvinciaISO(uf); ok {
+		return prov, "MZ", s.validarDistrito(cidade, prov), false
+	}
+	uf = strings.ToUpper(uf)
+	if !ufsBrasil[uf] {
+		return uf, "BR", fmt.Sprintf("%q não é uma UF do Brasil nem uma província de Moçambique. Peça ao produtor o estado com a sigla (ex.: MG) ou a província.", uf), false
+	}
+	if s.zarc != nil {
+		// ResolverMunicipio devolve "" sem erro quando não acha o município.
+		geo, err := s.zarc.ResolverMunicipio(ctx, cidade, uf)
+		if err != nil {
+			log.Printf("⚠️ [MCP] falha ao validar município %q/%s no ZARC: %v", cidade, uf, err)
+			return uf, "BR", "", true
+		}
+		if geo == "" {
+			return uf, "BR", fmt.Sprintf("Não encontrei o município %q em %s. Peça ao produtor para confirmar o nome da cidade e o estado.", cidade, uf), false
+		}
+	}
+	return uf, "BR", "", false
 }
 
 // validarDistrito confere o distrito na tabela de zonas de Moçambique e devolve
