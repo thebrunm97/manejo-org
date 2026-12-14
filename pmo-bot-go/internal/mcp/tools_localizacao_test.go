@@ -19,6 +19,7 @@ import (
 // com a localização atual e guarda o corpo de cada PATCH.
 type propriedadeFake struct {
 	mu      sync.Mutex
+	nome    string
 	cidade  string
 	uf      string
 	patches []map[string]string
@@ -43,7 +44,7 @@ func (p *propriedadeFake) cliente(t *testing.T) *supabase.Client {
 		defer p.mu.Unlock()
 		switch r.Method {
 		case http.MethodGet:
-			_ = json.NewEncoder(w).Encode([]map[string]string{{"cidade": p.cidade, "uf": p.uf, "pais": "BR"}})
+			_ = json.NewEncoder(w).Encode([]map[string]string{{"nome": p.nome, "cidade": p.cidade, "uf": p.uf, "pais": "BR"}})
 		case http.MethodPatch:
 			corpo, _ := io.ReadAll(r.Body)
 			var m map[string]string

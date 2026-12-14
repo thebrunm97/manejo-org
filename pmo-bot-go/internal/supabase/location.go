@@ -59,6 +59,7 @@ func (c *Client) GetPropriedadeLocation(propriedadeID int64) (string, error) {
 // ISO 3166-2:MZ (ver internal/zae.Provincias) — as mesmas colunas, sem
 // migração de schema além de propriedades.pais.
 type LocalizacaoPropriedade struct {
+	Nome   string
 	Cidade string
 	UF     string
 	Pais   string // ISO 3166-1 alfa-2; "BR" quando a coluna não existe ou está vazia
@@ -80,6 +81,7 @@ func (c *Client) GetPropriedadeLocalizacao(propriedadeID int64) (LocalizacaoProp
 	}
 
 	var results []struct {
+		Nome   string `json:"nome"`
 		Cidade string `json:"cidade"`
 		UF     string `json:"uf"`
 		Pais   string `json:"pais"`
@@ -96,7 +98,7 @@ func (c *Client) GetPropriedadeLocalizacao(propriedadeID int64) (LocalizacaoProp
 	if pais == "" {
 		pais = "BR"
 	}
-	return LocalizacaoPropriedade{Cidade: p.Cidade, UF: p.UF, Pais: pais}, nil
+	return LocalizacaoPropriedade{Nome: p.Nome, Cidade: p.Cidade, UF: p.UF, Pais: pais}, nil
 }
 
 // DefinirPaisPropriedade grava o país (ISO 3166-1 alfa-2) da propriedade.
@@ -131,4 +133,17 @@ func (c *Client) SalvarLocalizacaoSeVazia(ctx context.Context, propriedadeID int
 		return false, atual, err
 	}
 	return true, LocalizacaoPropriedade{Cidade: cidade, UF: uf, Pais: pais}, nil
+}
+
+// AtualizarPropriedade grava nome e/ou localização da propriedade. Só manda as
+// chaves presentes em campos ("nome", "cidade", "uf", "pais"); a ferramenta do
+// chat que chama isto já confirmou a mudança com o produtor.
+func (c *Client) AtualizarPropriedade(ctx context.Context, propriedadeID int64, campos map[string]string) error {
+	if len(campos) == 0 {
+		return nil
+	}
+	reqURL := fmt.Sprintf("%s/rest/v1/propriedades?id=eq.%d", c.config.URL, propriedadeID)
+	payload, _ := json.Marshal(campos)
+	_, err := c.doRequestWithContext(ctx, http.MethodPatch, reqURL, payload)
+	return err
 }
