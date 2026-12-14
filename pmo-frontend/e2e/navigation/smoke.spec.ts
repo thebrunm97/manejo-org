@@ -1,37 +1,53 @@
 import { test, expect } from '@playwright/test';
+import {
+    authenticateTestUser,
+    signOutTestUser,
+    createTestPMO,
+    setActivePMO,
+    cleanupTestData,
+    loginViaBrowser,
+    openNovoRegistro,
+} from '../helpers/supabase-setup';
 
 test.describe('Navegação (Smoke Test)', () => {
+    let pmoId: number;
+
+    test.beforeAll(async () => {
+        await authenticateTestUser();
+        const pmo = await createTestPMO('PMO Smoke E2E');
+        pmoId = pmo.id;
+        await setActivePMO(pmoId);
+    });
+
+    test.afterAll(async () => {
+        await cleanupTestData(pmoId);
+        await signOutTestUser();
+    });
+
     test.beforeEach(async ({ page }) => {
-        await page.goto('/login');
-        await page.fill('input[name="email"]', process.env.E2E_TEST_USER_EMAIL ?? '');
-        await page.fill('input[name="password"]', process.env.E2E_TEST_USER_PASSWORD ?? '');
-        await page.click('button[type="submit"]');
-        await expect(page).toHaveURL(/\/dashboard/);
+        await loginViaBrowser(page);
     });
 
     test('deve navegar para a lista de planos', async ({ page }) => {
-        await page.click('text=Gerenciar Planos');
+        await page.getByRole('button', { name: 'Gerenciar Planos' }).click();
         await expect(page).toHaveURL(/\/planos/);
-        await expect(page.getByText('Planos de Manejo')).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Gerenciar Planos' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'PMO Smoke E2E' })).toBeVisible();
     });
 
     test('deve navegar para o caderno de campo', async ({ page }) => {
-        // Navegar via URL direta ou menu (se houver menu visivel)
-        // O Dashboard tem um Card "Plano Atual" com botão "Ver". Vamos tentar usar ele se existir.
-        // Ou navegar direto:
-        await page.goto('/caderno');
+        await page.getByRole('button', { name: 'Caderno de Campo' }).click();
         await expect(page).toHaveURL(/\/caderno/);
-        await expect(page.getByText('Diário de Campo')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Diário de Campo' })).toBeVisible();
     });
 
     test('deve abrir o diálogo de novo registro', async ({ page }) => {
-        await page.click('text=Novo Registro');
-        await expect(page.getByRole('dialog')).toBeVisible();
-        await expect(page.getByText('Novo Registro de Atividade')).toBeVisible();
+        await openNovoRegistro(page);
     });
 
     test('deve navegar para a página de culturas', async ({ page }) => {
-        await page.goto('/culturas');
-        await expect(page.getByText('Minhas Culturas')).toBeVisible();
+        await page.getByRole('button', { name: 'Minhas Culturas' }).click();
+        await expect(page).toHaveURL(/\/culturas/);
+        await expect(page.getByRole('heading', { name: 'Gestão de Culturas' })).toBeVisible();
     });
 });

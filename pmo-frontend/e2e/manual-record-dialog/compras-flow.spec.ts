@@ -1,14 +1,15 @@
 import { test, expect } from '@playwright/test';
 import {
     authenticateTestUser,
-    loginViaBrowser,
     createTestPMO,
-    cleanupTestData,
     setActivePMO,
-    waitForRecordInDatabase
+    cleanupTestData,
+    loginViaBrowser,
+    openNovoRegistro,
+    supabase,
 } from '../helpers/supabase-setup';
 
-test.describe('ManualRecordDialog - ComprasTab Flow', () => {
+test.describe('ManualRecordDialog - Compras', () => {
     let pmoId: number;
 
     test.beforeAll(async () => {
@@ -19,40 +20,36 @@ test.describe('ManualRecordDialog - ComprasTab Flow', () => {
     });
 
     test.afterAll(async () => {
-        if (pmoId) {
-            await cleanupTestData(pmoId);
-        }
+        if (pmoId) await cleanupTestData(pmoId);
     });
 
     test('deve preencher e salvar um registro de COMPRAS com sucesso', async ({ page }) => {
-        test.setTimeout(60000);
         await loginViaBrowser(page);
+        const produto = `Fertilizante E2E ${Date.now()}`;
+        const form = await openNovoRegistro(page, 'Compras');
 
-        // 1. Abrir diálogo
-        await page.locator('button:has-text("Novo Registro")').click();
+        await form.getByLabel('Produto Adquirido').fill(produto);
+        await form.getByLabel('Fornecedor / Loja').fill('Agropecuária São João');
+        await form.getByLabel('NF / Recibo (Opcional)').fill('NF 123456');
+        await form.getByLabel('Quantidade Adquirida').fill('50');
+        await form.getByLabel('Unidade').selectOption('kg');
 
-        // 2. Ir para aba COMPRAS
-        await page.getByRole('tab', { name: "COMPRAS" }).click();
+        await form.getByRole('button', { name: 'Salvar Registro' }).click();
+        await expect(page.getByText('Registro salvo com sucesso')).toBeVisible();
 
-        // 3. Preencher Campos de Compras
-        const testProduto = `Fertilizante E2E ${Date.now()}`;
-        await page.getByLabel('Produto Adquirido').fill(testProduto);
-        
-        await page.getByLabel('Fornecedor / Loja').fill('Agropecuária São João');
-        await page.getByLabel('NF / Recibo (Opcional)').fill('NF 123456');
-        
-        await page.getByLabel('Quantidade Adquirida').fill('50');
-        await page.getByLabel('Unidade').selectOption('kg');
-
-        // 4. Salvar
-        const saveButton = page.locator('button:has-text("Salvar Registro")');
-        await saveButton.click();
-
-        // 5. Verificar feedback (Toast)
-        await expect(page.locator('text=salvo').first()).toBeVisible({ timeout: 20000 });
-        
-        // 6. Verificar no Banco de Dados (Supabase)
-        const found = await waitForRecordInDatabase(pmoId, testProduto);
-        expect(found).toBe(true);
+        const { data, error } = await supabase
+            .from('caderno_campo')
+            .select('tipo_atividade, quantidade_valor, quantidade_unidade, fornecedor, nota_fiscal')
+            .eq('pmo_id', pmoId)
+            .eq('produto', produto)
+            .single();
+        expect(error).toBeNull();
+        expect(data).toMatchObject({
+            tipo_atividade: 'Insumo',
+            quantidade_unidade: 'kg',
+            fornecedor: 'Agropecuária São João',
+            nota_fiscal: 'NF 123456',
+        });
+        expect(Number(data!.quantidade_valor)).toBe(50);
     });
 });

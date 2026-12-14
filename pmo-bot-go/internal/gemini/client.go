@@ -13,6 +13,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	openai "github.com/sashabaranov/go-openai"
@@ -60,6 +61,17 @@ const (
 	// Revisar com telemetria de ttft_ms (emitida em todo event=llm_provider_call)
 	// antes de apertar mais — mesmo método já usado no DT-33/DT-41.
 	ttftStallTimeout = 12 * time.Second
+
+	// primaryCooldown — circuit breaker do modelo primário.
+	//
+	// Incidente de 2026-12-04 a 2026-12-07: o gemini-3.1-flash-lite passou dias
+	// devolvendo 503 "high demand". Como uma única mensagem faz várias chamadas
+	// ao LLM (router, triador, orquestrador em até 3 turnos) e CADA uma repetia
+	// o ciclo 3 tentativas + backoff antes de escalar, a resposta chegava em
+	// ~41s (medido). Depois que o primário esgota as tentativas por sobrecarga
+	// ou stall, as chamadas seguintes vão direto ao fallback durante esta
+	// janela; passada a janela, o primário volta a ser tentado normalmente.
+	primaryCooldown = 2 * time.Minute
 )
 
 // FallbackReason classifica POR QUE houve escalada.
@@ -119,6 +131,25 @@ type Client struct {
 	Client              *genai.Client
 	OpenAI              *openai.Client
 	OpenRouterTransport *openRouterTransport
+
+	// primaryCooldownUntil guarda (UnixNano) até quando o primário fica
+	// pulado após sobrecarga/stall. Zero = primário liberado. Ver primaryCooldown.
+	primaryCooldownUntil atomic.Int64
+}
+
+// hasFallback indica se existe algum provedor de escalada configurado.
+func (c *Client) hasFallback() bool {
+	return c.Config.FallbackModel != "" || c.OpenAI != nil
+}
+
+// primaryInCooldown informa se o primário deve ser pulado agora.
+func (c *Client) primaryInCooldown(now time.Time) bool {
+	return now.UnixNano() < c.primaryCooldownUntil.Load()
+}
+
+// tripPrimaryCooldown abre o circuit breaker do primário por primaryCooldown.
+func (c *Client) tripPrimaryCooldown(now time.Time) {
+	c.primaryCooldownUntil.Store(now.Add(primaryCooldown).UnixNano())
 }
 
 // NewClient initializes the Gemini and/or OpenRouter clients.
@@ -414,6 +445,29 @@ func (c *Client) AskSimple(ctx context.Context, question string, systemInstructi
 	}
 
 	op := func(modelName string) (any, error) {
+		// Mesmo padrão de GenerateContent: o primário respeita o prazo do
+		// chamador; a escalada ganha orçamento próprio (o prazo do triador, de
+		// 10s, normalmente já venceu quando o primário termina de falhar).
+		attemptCtx, cancel := newAttemptContext(ctx, modelName == c.Config.Model)
+		defer cancel()
+
+		// Bug de 2026-12-07: o fallback do OpenRouter caía aqui com o nome do
+		// modelo do OpenRouter ("google/gemini-3.1-flash-lite") e era enviado
+		// ao endpoint do Google → 404. Modelos que não são do Google vão para
+		// o cliente do OpenRouter.
+		if modelName != c.Config.Model && modelName != c.Config.FallbackModel {
+			resp, err := c.CallOpenRouter(attemptCtx, systemInstruction, []llm.MensagemAgnostica{
+				{Role: llm.PapelUser, Content: question},
+			}, nil, nil)
+			if err != nil {
+				return nil, err
+			}
+			if strings.TrimSpace(resp.Texto) == "" {
+				return nil, fmt.Errorf("empty response from openrouter")
+			}
+			return resp.Texto, nil
+		}
+
 		config := &genai.GenerateContentConfig{
 			SystemInstruction: &genai.Content{
 				Parts: []*genai.Part{{Text: systemInstruction}},
@@ -422,14 +476,20 @@ func (c *Client) AskSimple(ctx context.Context, question string, systemInstructi
 		}
 
 		log.Printf("📡 [GEMINI SDK] Chamada simples (%s) para o oráculo.", modelName)
-		resp, err := c.Client.Models.GenerateContent(ctx, modelName, genai.Text(question), config)
+		resp, err := c.Client.Models.GenerateContent(attemptCtx, modelName, genai.Text(question), config)
 		if err != nil {
 			return nil, err
 		}
 		if len(resp.Candidates) == 0 || len(resp.Candidates[0].Content.Parts) == 0 {
 			return nil, fmt.Errorf("empty response from gemini")
 		}
-		return resp, nil
+		var text string
+		for _, part := range resp.Candidates[0].Content.Parts {
+			if part.Text != "" {
+				text += part.Text
+			}
+		}
+		return text, nil
 	}
 
 	res, modelUsed, err := c.withFallback(op)
@@ -437,14 +497,10 @@ func (c *Client) AskSimple(ctx context.Context, question string, systemInstructi
 		return "", "", err
 	}
 
-	resp := res.(*genai.GenerateContentResponse)
-	var result string
-	for _, part := range resp.Candidates[0].Content.Parts {
-		if part.Text != "" {
-			result += part.Text
-		}
+	result, ok := res.(string)
+	if !ok {
+		return "", modelUsed, fmt.Errorf("AskSimple: tipo de resposta inesperado %T", res)
 	}
-
 	return result, modelUsed, nil
 }
 
@@ -520,9 +576,17 @@ func (c *Client) withFallback(fn func(model string) (any, error)) (any, string, 
 		retryDelay  = 2 * time.Second
 	)
 
+	// 0. Circuit breaker: primário sobrecarregado há pouco → nem tenta.
+	skipPrimary := c.hasFallback() && c.primaryInCooldown(time.Now())
+	if skipPrimary {
+		log.Printf("⏭️ [GEMINI] Primário (%s) em pausa após sobrecarga recente — indo direto ao fallback.", c.Config.Model)
+	}
+
 	// 1. Try Primary Model with retry on overload errors
 	var primaryErr error
-	for attempt := 1; attempt <= maxAttempts; attempt++ {
+	attempts := 0
+	for attempt := 1; !skipPrimary && attempt <= maxAttempts; attempt++ {
+		attempts = attempt
 		resp, err := fn(c.Config.Model)
 		if err == nil {
 			return resp, c.Config.Model, nil
@@ -553,11 +617,20 @@ func (c *Client) withFallback(fn func(model string) (any, error)) (any, string, 
 		}
 	}
 
+	// Sobrecarga esgotada ou stall: abre o circuit breaker para que as próximas
+	// chamadas (inclusive as da mesma mensagem) não paguem o ciclo de novo.
+	if !skipPrimary && c.hasFallback() && (isOverloadedError(primaryErr) || isStallError(primaryErr)) {
+		c.tripPrimaryCooldown(time.Now())
+	}
+
 	// Linha agregável: permite responder "os timeouts são do modelo, da rede ou
 	// do nosso prompt?" contando por motivo, em vez de ler log a log.
-	primaryReason := classifyFallbackReason(primaryErr)
+	primaryReason := FallbackReason("cooldown")
+	if !skipPrimary {
+		primaryReason = classifyFallbackReason(primaryErr)
+	}
 	log.Printf("telemetry event=llm_fallback motivo_do_fallback=%s modelo_primario=%s tentativas=%d",
-		primaryReason, c.Config.Model, maxAttempts)
+		primaryReason, c.Config.Model, attempts)
 
 	// 2. Escalate to Fallback Model (paid tier) only after primary is exhausted or non-retryable error
 	if c.Config.FallbackModel != "" {

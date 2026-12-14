@@ -2,6 +2,8 @@ package queue
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -38,5 +40,26 @@ func TestMediaWorker_ProcessAudio_WrongMediaType(t *testing.T) {
 		// We'll need to modify the implementation to return ErrUnsupportedMediaType
 		// Let's assert against the new expected error.
 		t.Errorf("expected 'unsupported media type', got %v", err)
+	}
+}
+
+func TestAvisoFalhaMidia(t *testing.T) {
+	casos := []struct {
+		nome string
+		err  error
+		quer string
+	}{
+		{"download do áudio", fmt.Errorf("audio download failed: %w", errors.New("status 500")), AvisoAudioNaoBaixou},
+		{"transcrição vazia", errors.New("audio_transcription_empty"), AvisoAudioNaoEntendido},
+		{"groq fora do ar", fmt.Errorf("audio_transcription_failed: %w", errors.New("429")), AvisoAudioFalhaTecnica},
+		{"imagem não baixou", fmt.Errorf("image_download_failed: %w", errors.New("x")), AvisoImagemFalhou},
+		{"imagem não descrita", fmt.Errorf("image_description_failed: %w", errors.New("x")), AvisoImagemFalhou},
+		{"tipo não suportado", ErrUnsupportedMediaType, AvisoTipoNaoSuportado},
+		{"erro desconhecido", errors.New("qualquer coisa"), AvisoAudioFalhaTecnica},
+	}
+	for _, c := range casos {
+		if obtido := avisoFalhaMidia(c.err); obtido != c.quer {
+			t.Errorf("%s: aviso = %q, queria %q", c.nome, obtido, c.quer)
+		}
 	}
 }

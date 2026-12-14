@@ -179,9 +179,9 @@ func (s *Server) localizacaoParaZarc(args map[string]interface{}, tenant TenantC
 		return cidade, uf, "BR", nil
 	}
 
-	msgSemLocal := "Localização não encontrada no cadastro. Pergunte ao produtor a cidade e o estado da propriedade (em Moçambique: distrito e província)."
+	msgSemLocal := "Localização não encontrada no cadastro. Pergunte ao produtor a cidade e o estado da propriedade (em Moçambique: distrito e província)." + instrucaoSalvarLocal
 	if ddiMocambique(tenant.Telefone) {
-		msgSemLocal = "A machamba ainda não tem localização no cadastro. Pergunte ao produtor o distrito e a província (ex.: Boane, Maputo)."
+		msgSemLocal = "A machamba ainda não tem localização no cadastro. Pergunte ao produtor o distrito e a província (ex.: Boane, Maputo)." + instrucaoSalvarLocal
 	}
 	if s.supabase == nil || tenant.PropriedadeID == 0 {
 		return pedir(msgSemLocal)
@@ -205,13 +205,13 @@ func (s *Server) localizacaoParaZarc(args map[string]interface{}, tenant TenantC
 	if pais == "MZ" {
 		prov, okProv := zae.ProvinciaISO(loc.UF)
 		if strings.TrimSpace(loc.Cidade) == "" || !okProv {
-			return pedir("A machamba está cadastrada sem distrito ou província. Pergunte ao produtor o distrito e a província.")
+			return pedir("A machamba está cadastrada sem distrito ou província. Pergunte ao produtor o distrito e a província." + instrucaoSalvarLocal)
 		}
 		return loc.Cidade, prov, "MZ", nil
 	}
 
 	if strings.TrimSpace(loc.Cidade) == "" || strings.TrimSpace(loc.UF) == "" {
-		return pedir("A propriedade está cadastrada sem a cidade ou o estado. Peça ao produtor a cidade e o estado.")
+		return pedir("A propriedade está cadastrada sem a cidade ou o estado. Peça ao produtor a cidade e o estado." + instrucaoSalvarLocal)
 	}
 	return loc.Cidade, strings.ToUpper(strings.TrimSpace(loc.UF)), pais, nil
 }

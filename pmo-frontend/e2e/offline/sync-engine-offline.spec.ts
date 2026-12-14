@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { loginViaBrowser, authenticateTestUser, createTestPMO, setActivePMO, cleanupTestData } from '../helpers/supabase-setup';
+import {
+    loginViaBrowser,
+    authenticateTestUser,
+    createTestPMO,
+    setActivePMO,
+    cleanupTestData,
+    openNovoRegistro,
+    findLimpezasAdmin,
+} from '../helpers/supabase-setup';
 
 test.describe('Sync Engine - Offline Persistence & Airplane Mode', () => {
     let pmoId: number;
@@ -16,40 +24,29 @@ test.describe('Sync Engine - Offline Persistence & Airplane Mode', () => {
     });
 
     test('deve salvar registro de LIMPEZA offline e sincronizar ao voltar online', async ({ page, context }) => {
-        test.setTimeout(90000);
         await loginViaBrowser(page);
+        const item = `Galpão de Insumos ${Date.now()}`;
 
-        // 1. Entrar em modo offline
         await context.setOffline(true);
-        console.log('📡 Browser is now OFFLINE');
 
-        // 2. Abrir ManualRecordDialog e ir para aba Limpeza
-        await page.locator('button:has-text("Novo Registro")').click();
-        await page.getByRole('tab', { name: 'LIMPEZA' }).click();
+        const form = await openNovoRegistro(page, 'Limpeza');
+        await form.getByLabel('Item ou Área Higienizada').fill(item);
+        await form.getByLabel('Tipo de Limpeza').selectOption('Úmida / Lavagem');
+        await form.getByLabel('Responsável').fill('QA Tester');
+        await form.getByRole('button', { name: 'Salvar Registro' }).click();
 
-        // 3. Preencher formulário de Limpeza
-        await page.getByLabel('Item ou Área Higienizada').fill('Galpão de Insumos');
-        await page.getByLabel('Tipo de Limpeza').selectOption('Úmida / Lavagem');
-        await page.getByLabel('Responsável (Assinatura)').fill('QA Tester');
-        
-        // 4. Salvar (deve mostrar Toast de Offline)
-        const saveButton = page.locator('button:has-text("Salvar Registro")');
-        await saveButton.click();
+        // Fica na fila local (IndexedDB) e nada chega ao banco
+        await expect(page.getByText('Salvo OFFLINE!')).toBeVisible();
+        expect(await findLimpezasAdmin(pmoId, item)).toHaveLength(0);
 
-        // 5. Validar Toast de "Salvo OFFLINE"
-        await expect(page.locator('text=Salvo OFFLINE')).toBeVisible({ timeout: 10000 });
-
-        // 6. Tentar fechar a aba (deve disparar beforeunload se o sync estivesse ativo, 
-        // mas o sync pendente não bloqueia a aba a menos que esteja no LOOP de upload).
-        // Como estamos offline, isSyncingRef.current deve ser false após o erro de rede ou check de onLine.
-        
-        // 7. Voltar Online
+        // Ao voltar a rede, o SyncEngine (evento 'online') envia a fila.
+        // Não há toast de sincronização: o sinal é a resposta da RPC.
+        const sincronizou = page.waitForResponse(
+            r => r.url().includes('/rpc/create_limpeza_registro') && r.request().method() === 'POST',
+        );
         await context.setOffline(false);
-        console.log('🌐 Browser is now ONLINE');
+        expect((await sincronizou).ok()).toBe(true);
 
-        // 8. Aguardar Toast de Sucesso da Sincronização
-        // O SyncEngine roda no window 'online' event
-        // 5. Verificar feedback
-        await expect(page.locator('text=salvo').first()).toBeVisible({ timeout: 20000 });
+        await expect.poll(async () => (await findLimpezasAdmin(pmoId, item)).length).toBe(1);
     });
 });

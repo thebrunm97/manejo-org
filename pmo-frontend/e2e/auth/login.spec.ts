@@ -10,7 +10,7 @@ test.describe('Autenticação', () => {
         const password = process.env.E2E_TEST_USER_PASSWORD;
 
         if (!email || !password) {
-            test.skip('Variáveis de ambiente E2E_TEST_USER_EMAIL ou E2E_TEST_USER_PASSWORD não definidas');
+            test.skip(true, 'Variáveis de ambiente E2E_TEST_USER_EMAIL ou E2E_TEST_USER_PASSWORD não definidas');
             return;
         }
 

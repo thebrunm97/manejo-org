@@ -77,7 +77,7 @@ type FactoryConfig struct {
 //	ACTIVE_LLM_PROVIDER  — "gemini" (default), "openrouter", "groq", "openai"
 //	ACTIVE_LLM_MODEL     — model override (provider-specific format)
 //	GEMINI_API_KEY        — required for gemini
-//	GEMINI_MODEL          — primary Gemini model (default: gemini-2.0-flash)
+//	GEMINI_MODEL          — primary Gemini model (default: gemini-3.1-flash-lite)
 //	GEMINI_FALLBACK_MODEL — fallback Gemini model
 //	OPENROUTER_API_KEY    — required for openrouter
 //	OPENROUTER_MODEL      — OpenRouter model (default: google/gemini-2.0-flash-001)

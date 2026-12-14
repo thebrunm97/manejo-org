@@ -296,7 +296,7 @@ func SetupLLMProvider(t *testing.T) llm.LLMProvider {
 		// escalar para a OpenRouter, como em produção.
 		geminiModel := factoryCfg.GeminiModel
 		if geminiModel == "" {
-			geminiModel = "gemini-2.0-flash"
+			geminiModel = "gemini-3.1-flash-lite"
 		}
 		geminiVersion := os.Getenv("GEMINI_API_VERSION")
 		if geminiVersion == "" {

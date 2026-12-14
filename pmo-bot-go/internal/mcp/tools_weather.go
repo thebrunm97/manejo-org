@@ -24,10 +24,10 @@ func (s *Server) handleConsultarPrevisaoTempo(ctx context.Context, args map[stri
 	pais := s.paisDoTenant(tenant)
 	pedirLocal := map[string]interface{}{
 		"status":  "requires_user_input",
-		"message": "Localização não encontrada no banco de dados. Instrua o usuário educadamente a informar para qual cidade e estado ele deseja a previsão do tempo.",
+		"message": "Localização da propriedade não encontrada no cadastro. Pergunte ao produtor, com educação, em que cidade e estado fica a propriedade." + instrucaoSalvarLocal,
 	}
 	if pais == "MZ" {
-		pedirLocal["message"] = "Localização da machamba não encontrada. Peça ao produtor, com educação, o distrito e a província (ex.: Boane, Maputo) para a previsão do tempo."
+		pedirLocal["message"] = "Localização da machamba não encontrada. Peça ao produtor, com educação, o distrito e a província (ex.: Boane, Maputo) para a previsão do tempo." + instrucaoSalvarLocal
 	}
 
 	// Extrair cidade_informada (Opcional, se o usuário pediu especificamente)

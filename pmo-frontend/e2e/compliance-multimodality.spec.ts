@@ -54,7 +54,10 @@ test.describe('E2E Compliance & Multimodality Guardrails', () => {
                     role: "user",
                     plan_tier: "free",
                     propriedade_ativa_id: 9999,
-                    telefone: null
+                    telefone: null,
+                    // Já respondido: senão o modal de consentimento de gravação
+                    // abre por cima do dashboard e bloqueia os cliques.
+                    consentimento_replay_sessao: false
                 };
                 await route.fulfill({
                     status: 200,
@@ -119,7 +122,10 @@ test.describe('E2E Compliance & Multimodality Guardrails', () => {
                     role: "user",
                     plan_tier: "free",
                     propriedade_ativa_id: 8888,
-                    telefone: null
+                    telefone: null,
+                    // Já respondido: senão o modal de consentimento de gravação
+                    // abre por cima do dashboard e bloqueia os cliques.
+                    consentimento_replay_sessao: false
                 };
                 await route.fulfill({
                     status: 200,

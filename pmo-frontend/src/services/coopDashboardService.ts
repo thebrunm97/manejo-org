@@ -42,38 +42,16 @@ export const getDashboardStats = async (orgId: number) => {
 };
 
 /**
- * Verifica se o usuário atual é gestor de uma organização específica.
- * Útil para controle de menu dinâmico.
+ * Verifica se o usuário atual é gestor de uma organização: coordenação
+ * vinculada por usuário (organizacao_usuarios), gestor por propriedade ou
+ * admin. A regra fica no banco (is_gestor_organizacao), a mesma usada pelo
+ * painel e pela exportação.
  */
-export const checkIfGestor = async (orgId?: number) => {
-    try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return false;
-
-        const { data: props, error: propsError } = await supabase
-            .from('propriedades')
-            .select('id')
-            .eq('user_id', user.id);
-        
-        if (propsError || !props || props.length === 0) return false;
-        
-        const propIds = props.map(p => p.id);
-        
-        let query = supabase
-            .from('organizacao_membros')
-            .select('role')
-            .in('propriedade_id', propIds)
-            .eq('role', 'gestor');
-        
-        if (orgId) {
-            query = query.eq('organizacao_id', orgId);
-        }
-
-        const { data, error } = await query;
-        if (error) throw error;
-
-        return data.length > 0;
-    } catch (err) {
+export const checkIfGestor = async (orgId: number): Promise<boolean> => {
+    const { data, error } = await supabase.rpc('is_gestor_organizacao', { p_organizacao_id: orgId });
+    if (error) {
+        console.error('[coopDashboardService] checkIfGestor:', error.message);
         return false;
     }
-}
+    return data === true;
+};

@@ -149,6 +149,15 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		}
 	}
 
+	// 0.0 Aceite dos Termos e da Política de Privacidade (LGPD, auditoria B5).
+	// Antes de qualquer processamento: enquanto o produtor não aceita, o áudio
+	// não vai para transcrição e o texto não chega ao LLM. Ver termos.go.
+	if profileParaGuard != nil && sbClient != nil {
+		if res, tratado := handleAceiteTermos(carregarTermosConfig(), msg, phone, profileParaGuard, sbClient, wpClient); tratado {
+			return res
+		}
+	}
+
 	if profileParaGuard != nil && !msg.IsAudio && !msg.IsImage && msg.Body != "" {
 		cleanBody := strings.ToUpper(strings.TrimSpace(msg.Body))
 		greetings := map[string]bool{
@@ -663,6 +672,7 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	// 5. Sequential Processing of Intents
 	var finalResponses []string
 	var lastRes ProcessResult = ProcessResult{Success: true}
+	intentsAnswered := 0
 
 	for idxIntent, intent := range unifiedRes.Intents {
 		log.Printf("📑 [FSM-LOOP] Processando Intenção %d/%d: %s", idxIntent+1, len(unifiedRes.Intents), intent)
@@ -752,6 +762,15 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 		if !res.Success {
 			log.Printf("⚠️ [FSM] Intenção %s falhou. Motivo: %s", intent, res.Reason)
 			break
+		}
+		intentsAnswered++
+	}
+
+	// Nenhuma intenção foi atendida porque o LLM falhou: o produtor só recebe o
+	// aviso de erro, então devolve os créditos descontados no passo 6.
+	if sbClient != nil && profile != nil && authQuota && intentsAnswered == 0 && (lastRes.Reason == "orchestrator_failed" || len(finalResponses) == 0) && lastRes.Reason != "hitl_pending" {
+		if err := sbClient.RefundQuota(profile.ID, profile.PmoAtivoID, respondWithAudio); err != nil {
+			log.Printf("⚠️ [FSM] Falha ao estornar quota (user=%s): %v", profile.ID, err)
 		}
 	}
 

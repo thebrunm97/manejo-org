@@ -31,6 +31,8 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const LiveChatMonitor = lazy(() => import('./pages/admin/LiveChatMonitor'));
 const PropertyProfilePage = lazy(() => import('./pages/PropertyProfilePage'));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage'));
+const TermosPage = lazy(() => import('./pages/legal/TermosPage'));
+const PrivacidadePage = lazy(() => import('./pages/legal/PrivacidadePage'));
 const TraceabilityPage = lazy(() => import('./pages/public/TraceabilityPage'));
 const PublicTraceabilityPage = lazy(() => import('./pages/PublicTraceabilityPage'));
 const OrganizacoesPage = lazy(() => import('./pages/coop/OrganizacoesPage'));
@@ -79,6 +81,8 @@ const App: React.FC = () => {
                 <Route path="/mockup-landing" element={<Navigate to="/home" replace />} />
                 <Route path="/agronomy-mockup" element={<Navigate to="/home" replace />} />
                 <Route path="/changelog" element={<ChangelogPage />} />
+                <Route path="/termos" element={<TermosPage />} />
+                <Route path="/privacidade" element={<PrivacidadePage />} />
                 <Route path="/trace/:codigoLote" element={<TraceabilityPage />} />
                 <Route path="/t/:id" element={<PublicTraceabilityPage />} />
 

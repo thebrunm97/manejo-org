@@ -25,6 +25,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/history"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
+	"github.com/thebrunm97/pmo-bot-go/internal/notify"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/state"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
@@ -49,6 +50,13 @@ type AIWorkerConfig struct {
 	// If nil, guardrails are disabled (legacy/test mode).
 	// Create via guardrails.NewDefaultPipeline() for production defaults.
 	GuardrailPipeline *guardrails.Pipeline
+
+	// Notifier é o canal de alerta fora de banda (Telegram/e-mail, DT-53) — o
+	// mesmo que avisa quando o WhatsApp cai. Usado quando um job esgota as
+	// tentativas sem que o produtor tenha recebido resposta alguma: sem isto a
+	// mensagem morria em silêncio, invisível tanto para o produtor quanto para
+	// a operação. Nil desliga o alerta (testes/ambiente local).
+	Notifier ports.Notifier
 }
 
 // AIWorker processa a camada de raciocínio e entrega de resposta.
@@ -316,10 +324,99 @@ func (w *AIWorker) finalizeJob(
 		}
 		log.Printf("❌ [AIWorker] Job %s falhou em %dms (razão: %s)", job.ID, latencyMs, reason)
 
+		// Mesma regra de dead letter do MarkFailed: esta era a última tentativa.
+		// Só chega aqui quem NÃO recebeu nenhuma mensagem (o caminho "já
+		// respondido" encerra antes, sem retentativa), então o produtor ficou
+		// sem resposta — avisar a operação é a única forma de alguém agir.
+		if IsDeadLetter(job.AttemptCount + 1) {
+			avisado := w.avisarProdutorSemResposta(job, msg)
+			notify.Disparar(context.Background(), w.cfg.Notifier, alertaIASemResposta(job, reason, latencyMs, avisado))
+		}
+
 		if msg.RawPayloadID != "" {
 			if err := w.cfg.Supabase.UpdateRawPayloadStatus(dbCtx, msg.RawPayloadID, "FAILED", reason); err != nil {
 				log.Printf("⚠️  [AIWorker] Falha ao atualizar status do raw_payload %s para FAILED: %v", msg.RawPayloadID, err)
 			}
 		}
 	}
+}
+
+// AvisoIASemResposta é o que o produtor recebe quando a camada de IA desiste
+// da mensagem dele sem ter mandado nada. Sem isto ele ficava em silêncio, sem
+// saber se o bot estava lento, fora do ar ou se o registro tinha sido feito.
+// Não promete que a mensagem será processada depois: o reprocessamento pelo
+// painel é manual e pode não acontecer.
+const AvisoIASemResposta = "Desculpe, tive um problema e não consegui responder sua última mensagem. " +
+	"A equipe já foi avisada. Pode mandar de novo daqui a alguns minutos?"
+
+// avisarProdutorSemResposta manda o AvisoIASemResposta e informa se ele saiu.
+// Falha no envio só vai para o log: o alerta à operação sai de qualquer jeito.
+func (w *AIWorker) avisarProdutorSemResposta(job *Job, msg ports.IncomingEnvelope) bool {
+	if w.cfg.WhatsApp == nil {
+		return false
+	}
+	destino := job.FromPhone
+	if destino == "" {
+		destino = msg.From
+	}
+	if destino == "" {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := w.cfg.WhatsApp.Send(ctx, ports.OutboundEnvelope{To: destino, Type: ports.OutboundTypeText, Text: AvisoIASemResposta}); err != nil {
+		log.Printf("⚠️ [AIWorker] Job %s morreu sem resposta e o aviso ao produtor também falhou: %v", job.ID, err)
+		return false
+	}
+	log.Printf("📨 [AIWorker] Job %s em dead letter, produtor avisado", job.ID)
+	return true
+}
+
+// alertaIASemResposta monta o alerta de um job que morreu na camada de IA sem
+// resposta ao produtor. Função pura para ser testável sem Supabase nem rede.
+//
+// Uma única chave de deduplicação para todos os jobs: se o LLM cair, todas as
+// mensagens morrem juntas e o cooldown do notificador (30 min por chave)
+// impede uma enxurrada de alertas iguais — o primeiro já diz o que fazer.
+//
+// O telefone vai mascarado (LGPD): o alerta sai para um canal externo, e os
+// últimos dígitos bastam para a operação achar a conversa; o job_id localiza o
+// resto no banco.
+func alertaIASemResposta(job *Job, reason string, latencyMs int64, produtorAvisado bool) ports.Alerta {
+	if reason == "" {
+		reason = "desconhecida"
+	}
+	situacao := "o produtor não recebeu nada (o aviso de falha também não saiu)"
+	if produtorAvisado {
+		situacao = "o produtor recebeu só o aviso de falha, pedindo para mandar de novo"
+	}
+	return ports.Alerta{
+		Chave:      ports.ChaveIASemResposta,
+		Severidade: ports.SeveridadeCritico,
+		Titulo:     "Mensagem de produtor ficou sem resposta (IA)",
+		Corpo: fmt.Sprintf(
+			"A camada de IA falhou %d vezes e desistiu; %s.\n"+
+				"Motivo: %s\n"+
+				"Produtor: %s\n"+
+				"Job: %s (última tentativa em %dms)\n"+
+				"Reprocessar: painel admin, aba da fila (botão de reiniciar o job).\n"+
+				"Se vierem vários em seguida, verifique o LLM (chaves, cota e status do provedor).",
+			MaxRetryAttempts, situacao, reason, mascararTelefone(job.FromPhone), job.ID, latencyMs,
+		),
+		Em: time.Now(),
+	}
+}
+
+// mascararTelefone mantém só os 4 últimos dígitos: "5534999991234" → "•••1234".
+func mascararTelefone(telefone string) string {
+	digitos := make([]rune, 0, len(telefone))
+	for _, r := range telefone {
+		if r >= '0' && r <= '9' {
+			digitos = append(digitos, r)
+		}
+	}
+	if len(digitos) <= 4 {
+		return "•••"
+	}
+	return "•••" + string(digitos[len(digitos)-4:])
 }

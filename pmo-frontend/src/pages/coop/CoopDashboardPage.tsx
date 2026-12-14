@@ -9,8 +9,11 @@ import {
     AlertCircle, 
     MapPin, 
     Activity,
-    Sprout
+    Sprout,
+    Download
 } from 'lucide-react';
+import { toast } from 'react-toastify';
+import { exportarOrganizacao } from '../../services/coopExportService';
 import { 
     BarChart, 
     Bar, 
@@ -37,6 +40,19 @@ const CoopDashboardPage: React.FC = () => {
     const { stats, loading: statsLoading, error, isGestor } = useCoopDashboard(orgId);
     const { goBack } = useAppNavigation();
     const [orgLoading, setOrgLoading] = React.useState(true);
+    const [exportando, setExportando] = React.useState(false);
+
+    const handleExportar = async () => {
+        if (!orgId || exportando) return;
+        setExportando(true);
+        const res = await exportarOrganizacao(orgId);
+        setExportando(false);
+        if (res.success) {
+            toast.success(t('overview.exportSuccess', { resumo: res.resumo }));
+        } else {
+            toast.error(t('overview.exportError'));
+        }
+    };
 
     React.useEffect(() => {
         if (!slug) return;
@@ -113,9 +129,20 @@ const CoopDashboardPage: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3 bg-white border border-slate-200 px-4 py-2 rounded-2xl shadow-sm">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Dados Atualizados</span>
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-3 bg-white border border-slate-200 px-4 py-2 rounded-2xl shadow-sm">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none">Dados Atualizados</span>
+                    </div>
+                    <button
+                        onClick={handleExportar}
+                        disabled={exportando}
+                        title={t('overview.exportHint')}
+                        className="flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-2xl bg-emerald-600 text-white text-sm font-bold shadow-sm hover:bg-emerald-700 disabled:opacity-60 transition-colors"
+                    >
+                        {exportando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                        {exportando ? t('overview.exporting') : t('overview.exportData')}
+                    </button>
                 </div>
             </div>
 

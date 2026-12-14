@@ -1,0 +1,24 @@
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
+import { Composition } from "remotion";
+import { buildTiming, Reel, type ReelProps } from "./compositions/Reel";
+import cfg from "./variants.json";
+
+// Uma composição por público: Reel-certificacao, Reel-transicao, Reel-agroecologico
+export const Root: React.FC = () => (
+  <>
+    {Object.entries(cfg.variants).map(([id, v]) => (
+      <Composition
+        key={id}
+        id={`Reel-${id}`}
+        component={Reel}
+        durationInFrames={buildTiming(id).total}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ variant: id, ...cfg.common.props, ...v.props } as ReelProps}
+      />
+    ))}
+  </>
+);
