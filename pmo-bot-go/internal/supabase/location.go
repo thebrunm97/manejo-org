@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 )
 
 // GetPropriedadeLocation devolve a localização da propriedade como "Cidade,UF".
@@ -104,4 +105,30 @@ func (c *Client) DefinirPaisPropriedade(ctx context.Context, propriedadeID int64
 	payload, _ := json.Marshal(map[string]string{"pais": pais})
 	_, err := c.doRequestWithContext(ctx, http.MethodPatch, reqURL, payload)
 	return err
+}
+
+// SalvarLocalizacaoSeVazia grava cidade, UF e país na propriedade SÓ quando
+// ela ainda não tem cidade ou UF (DT-130). Devolve salvo=false, sem erro,
+// quando já havia localização: o bot nunca sobrescreve um cadastro existente
+// a partir da conversa — corrigir fica com o painel, onde o produtor vê o que
+// está mudando.
+//
+// Lê antes e grava depois, em vez de um PATCH condicional: cada propriedade
+// tem um único produtor conversando, então a corrida entre a leitura e a
+// escrita não tem quem a provoque.
+func (c *Client) SalvarLocalizacaoSeVazia(ctx context.Context, propriedadeID int64, cidade, uf, pais string) (salvo bool, atual LocalizacaoPropriedade, err error) {
+	atual, err = c.GetPropriedadeLocalizacao(propriedadeID)
+	if err != nil {
+		return false, atual, err
+	}
+	if strings.TrimSpace(atual.Cidade) != "" && strings.TrimSpace(atual.UF) != "" {
+		return false, atual, nil
+	}
+
+	reqURL := fmt.Sprintf("%s/rest/v1/propriedades?id=eq.%d", c.config.URL, propriedadeID)
+	payload, _ := json.Marshal(map[string]string{"cidade": cidade, "uf": uf, "pais": pais})
+	if _, err = c.doRequestWithContext(ctx, http.MethodPatch, reqURL, payload); err != nil {
+		return false, atual, err
+	}
+	return true, LocalizacaoPropriedade{Cidade: cidade, UF: uf, Pais: pais}, nil
 }

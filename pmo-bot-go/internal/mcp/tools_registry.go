@@ -856,6 +856,29 @@ func (s *Server) InitializeTools() {
 
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
+			Name:        "salvar_localizacao_propriedade",
+			Description: "Grava a cidade e o estado (em Mocambique, distrito e provincia) da propriedade ativa do produtor quando o cadastro ainda nao tem essa informacao, para nao precisar perguntar de novo. Use SOMENTE quando o produtor responder onde fica a propriedade dele, depois que consultar_previsao_tempo ou consultar_janela_plantio disserem que falta a localizacao. NUNCA use quando ele so perguntar sobre outra cidade. Nao altera uma localizacao ja cadastrada.",
+			Parameters: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"cidade": map[string]interface{}{
+						"type":        "string",
+						"description": "Municipio da propriedade (ex: Uberlandia). Em Mocambique, o DISTRITO (ex: Boane).",
+					},
+					"uf": map[string]interface{}{
+						"type":        "string",
+						"description": "Sigla do estado com 2 letras (ex: MG). Em Mocambique, a PROVINCIA (ex: Maputo, Gaza).",
+					},
+				},
+				"required": []string{"cidade", "uf"},
+			},
+		},
+		Category: CategoryDBWrite,
+		Handler:  s.handleSalvarLocalizacaoPropriedade,
+	})
+
+	s.RegisterTool(Tool{
+		Definition: llm.FerramentaAgnostica{
 			Name:        "cadastrar_propriedade",
 			Description: "Cadastra uma nova propriedade rural (fazenda/sítio) e cria automaticamente o PMO inicial para ela. Seleciona a nova propriedade como ativa para o produtor.",
 			Parameters: map[string]interface{}{
