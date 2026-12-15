@@ -26,7 +26,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23.x'
+          go-version-file: pmo-bot-go/go.mod
           cache-dependency-path: pmo-bot-go/go.sum
 
       - name: Run E2E Tests

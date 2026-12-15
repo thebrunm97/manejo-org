@@ -94,6 +94,24 @@ func TeardownE2E(t *testing.T, _ *supabase.Client) {
 	}
 }
 
+// garantirPMOAtivo aponta o produtor do fixture para o TestPMOID. O bot grava
+// no PMO ativo do perfil; se outra coisa o trocou no staging (aconteceu em
+// 2026-12-13, PMO 21), o bot registra certo, mas o teste procura no PMO errado
+// e falha como se nada tivesse sido gravado.
+func garantirPMOAtivo(t *testing.T) {
+	t.Helper()
+	alvo := fmt.Sprintf("profiles?telefone=eq.%s", TestPhone)
+	resp := restRequest(t, http.MethodPatch, alvo, []byte(fmt.Sprintf(`{"pmo_ativo_id":%d}`, TestPMOID)))
+	defer resp.Body.Close()
+	corpo, _ := io.ReadAll(resp.Body)
+	var perfis []struct {
+		PMOAtivoID int64 `json:"pmo_ativo_id"`
+	}
+	if err := json.Unmarshal(corpo, &perfis); resp.StatusCode >= 400 || err != nil || len(perfis) != 1 || perfis[0].PMOAtivoID != TestPMOID {
+		t.Fatalf("fixture inválido: não consegui ativar o PMO %d (status %d): %s; rode e2e/fixture.sql no staging", TestPMOID, resp.StatusCode, corpo)
+	}
+}
+
 func restRequest(t *testing.T, method, pathAndQuery string, body []byte) *http.Response {
 	t.Helper()
 	url := os.Getenv("SUPABASE_URL")
@@ -190,6 +208,7 @@ type botE2E struct {
 func novoBotE2E(t *testing.T, client *supabase.Client) *botE2E {
 	t.Helper()
 	_ = config.LoadConfig() // carrega .env, se houver
+	garantirPMOAtivo(t)
 
 	mock := &MockMessageSender{}
 	llmProvider := SetupLLMProvider(t)
