@@ -1,9 +1,14 @@
+// Package rabbitmq recebe pela fila as mesmas mensagens que a Evolution entrega
+// pelo webhook. A fila guarda as mensagens enquanto o bot está fora do ar; a
+// duplicata do caso normal é descartada pelo dedup do webhook.Handler.
 package rabbitmq
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -11,163 +16,174 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 )
 
+// FilaMensagens é a fila em que a Evolution publica cada mensagem recebida
+// quando AMQP_GLOBAL_ENABLED=true e AMQP_SPECIFIC_EVENTS=Message (o nome é o do
+// evento, em minúsculas).
+const FilaMensagens = "message"
+
+const (
+	// timeoutHandler limita quanto tempo o handler pode levar por mensagem —
+	// sem isso, um handler pendurado trava o consumer inteiro, já que as
+	// entregas são processadas uma de cada vez.
+	timeoutHandler = 60 * time.Second
+	prefetch       = 5
+)
+
+// Variáveis, e não constantes, só para os testes não esperarem de verdade.
+var (
+	esperaInicial = time.Second
+	esperaMaxima  = 30 * time.Second
+)
+
+// argsFila tem de ser igual ao que a Evolution declara
+// (evolution-go-source/pkg/events/rabbitmq/rabbitmq_producer.go): o broker
+// recusa uma segunda declaração da mesma fila com argumentos diferentes.
+var argsFila = amqp.Table{
+	"x-queue-type": "quorum",
+	"x-ha-policy":  "all",
+}
+
+// Handler recebe a mensagem já interpretada e o corpo original.
+type Handler func(context.Context, *ports.IncomingEnvelope, []byte) error
+
 type Consumer struct {
 	url      string
-	conn     *amqp.Connection
-	ch       *amqp.Channel
-	handler  func(context.Context, *ports.IncomingEnvelope, []byte) error
-	exchange string
-	queue    string
+	fila     string
+	handler  Handler
+	cancelar context.CancelFunc
+	fim      chan struct{}
 }
 
-func NewConsumer(url, exchange, queue string) *Consumer {
-	return &Consumer{
-		url:      url,
-		exchange: exchange,
-		queue:    queue,
-	}
+func NewConsumer(url, fila string) *Consumer {
+	return &Consumer{url: url, fila: fila, fim: make(chan struct{})}
 }
 
-func (c *Consumer) Connect() error {
-// ... unchanged until Consume
-	var err error
-	for i := 0; i < 5; i++ {
-		c.conn, err = amqp.Dial(c.url)
-		if err == nil {
-			break
-		}
-		log.Printf("⚠️ [RabbitMQ] Falha ao conectar: %v. Tentando novamente...", err)
-		time.Sleep(2 * time.Second)
-	}
-	if err != nil {
-		return fmt.Errorf("failed to connect to rabbitmq: %w", err)
-	}
-
-	c.ch, err = c.conn.Channel()
-	if err != nil {
-		return fmt.Errorf("failed to open channel: %w", err)
-	}
-
-	err = c.ch.ExchangeDeclare(
-		c.exchange,
-		"topic", // type
-		true,    // durable
-		false,   // auto-deleted
-		false,   // internal
-		false,   // no-wait
-		nil,     // arguments
-	)
-	if err != nil {
-		return fmt.Errorf("failed to declare exchange: %w", err)
-	}
-
-	q, err := c.ch.QueueDeclare(
-		c.queue,
-		true,  // durable
-		false, // delete when unused
-		false, // exclusive
-		false, // no-wait
-		nil,   // arguments
-	)
-	if err != nil {
-		return fmt.Errorf("failed to declare queue: %w", err)
-	}
-
-	// Evolution API publishes global events with routing keys like: messages.upsert, messages.update
-	// Note: We use # to match everything under messages.upsert.
-	err = c.ch.QueueBind(
-		q.Name,
-		"messages.upsert.#",
-		c.exchange,
-		false,
-		nil,
-	)
-	if err != nil {
-		return fmt.Errorf("failed to bind queue: %w", err)
-	}
-
-	return nil
-}
-
-func (c *Consumer) Consume(handler func(context.Context, *ports.IncomingEnvelope, []byte) error) error {
+// Start consome em segundo plano até Close, reconectando para sempre. Não
+// bloqueia nem falha: sem broker o bot continua recebendo pelo webhook.
+func (c *Consumer) Start(handler Handler) {
 	c.handler = handler
-
-	msgs, err := c.ch.Consume(
-		c.queue,
-		"pmo-bot-go-consumer",
-		false, // auto-ack
-		false, // exclusive
-		false, // no-local
-		false, // no-wait
-		nil,   // args
-	)
-	if err != nil {
-		return fmt.Errorf("failed to register a consumer: %w", err)
-	}
-
-	log.Println("✅ [RabbitMQ] Consumidor registrado. Aguardando mensagens...")
-
+	ctx, cancelar := context.WithCancel(context.Background())
+	c.cancelar = cancelar
 	go func() {
-		for d := range msgs {
-			// DT-121: recover por mensagem, não por loop inteiro — um pânico
-			// aqui sem isolamento derrubaria o processo inteiro (goroutine
-			// não tratada), e recover só interrompe o loop `for d := range
-			// msgs` se ficar do lado de fora dele; isolando por mensagem, o
-			// consumer segue vivo e processando a próxima.
-			func(delivery amqp.Delivery) {
-				defer func() {
-					if r := recover(); r != nil {
-						log.Printf("⚠️ [RabbitMQ] Pânico recuperado ao processar entrega: %v", r)
-						delivery.Reject(false)
-					}
-				}()
-				c.processDelivery(delivery)
-			}(d)
+		defer close(c.fim)
+		c.manterConectado(ctx)
+	}()
+}
+
+// Close para de receber, espera a mensagem em andamento e fecha a conexão. As
+// entregas não confirmadas voltam para a fila.
+func (c *Consumer) Close() {
+	if c.cancelar == nil {
+		return
+	}
+	c.cancelar()
+	<-c.fim
+}
+
+func (c *Consumer) manterConectado(ctx context.Context) {
+	espera := esperaInicial
+	for ctx.Err() == nil {
+		conectou, err := c.sessao(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		if conectou {
+			espera = esperaInicial
+		}
+		log.Printf("⚠️ [RabbitMQ] Sem conexão com a fila: %v. Nova tentativa em %s (o webhook HTTP continua ativo)", semSenha(err), espera)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(espera):
+		}
+		espera = min(espera*2, esperaMaxima)
+	}
+}
+
+// sessao abre uma conexão e consome até ela cair ou ctx ser cancelado.
+func (c *Consumer) sessao(ctx context.Context) (conectou bool, err error) {
+	conn, err := amqp.DialConfig(c.url, amqp.Config{
+		Heartbeat:  30 * time.Second,
+		Locale:     "en_US",
+		Properties: amqp.Table{"connection_name": "pmo-bot-go"},
+	})
+	if err != nil {
+		return false, err
+	}
+	defer conn.Close()
+
+	ch, err := conn.Channel()
+	if err != nil {
+		return false, fmt.Errorf("abrir canal: %w", err)
+	}
+	if err := ch.Qos(prefetch, 0, false); err != nil {
+		return false, fmt.Errorf("definir prefetch: %w", err)
+	}
+	// Declara também daqui: no primeiro boot a fila pode ainda não existir.
+	if _, err := ch.QueueDeclare(c.fila, true, false, false, false, argsFila); err != nil {
+		return false, fmt.Errorf("declarar fila %s: %w", c.fila, err)
+	}
+	entregas, err := ch.Consume(c.fila, "pmo-bot-go", false, false, false, false, nil)
+	if err != nil {
+		return false, fmt.Errorf("consumir fila %s: %w", c.fila, err)
+	}
+	log.Printf("✅ [RabbitMQ] Consumindo a fila %q", c.fila)
+
+	for {
+		// Com o cancelamento e uma entrega prontos ao mesmo tempo, o select
+		// sorteia; esta checagem garante que a parada vence.
+		if ctx.Err() != nil {
+			return true, ctx.Err()
+		}
+		select {
+		case <-ctx.Done():
+			return true, ctx.Err()
+		case d, aberto := <-entregas:
+			if !aberto {
+				return true, errors.New("conexão encerrada pelo broker")
+			}
+			c.processar(d)
+		}
+	}
+}
+
+// processar trata uma entrega. O recover é por mensagem (DT-121): um pânico
+// descarta só aquela mensagem, e o consumer segue para a próxima.
+func (c *Consumer) processar(d amqp.Delivery) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("⚠️ [RabbitMQ] Pânico recuperado ao processar entrega: %v", r)
+			_ = d.Reject(false)
 		}
 	}()
 
-	return nil
-}
-
-// timeoutHandler limita quanto tempo o handler pode levar por mensagem —
-// sem isso, um handler pendurado (LLM, rede) trava o consumer inteiro
-// indefinidamente, já que as entregas são processadas uma de cada vez.
-const timeoutHandler = 60 * time.Second
-
-func (c *Consumer) processDelivery(d amqp.Delivery) {
-	// Payload from Evolution is a JSON matching the webhook format
 	payload, err := evolution.ParseWebhook(d.Body)
 	if err != nil {
 		log.Printf("⚠️ [RabbitMQ] Falha no ParseWebhook: %v", err)
-		d.Reject(false) // discard invalid message
+		_ = d.Reject(false)
 		return
 	}
-
-	if payload == nil {
-		d.Ack(false) // Not an upsert or something we care about
-		return
+	if payload != nil { // nil: eco do próprio bot, grupo ou Status
+		// Não deriva do contexto de parada: a mensagem em andamento termina.
+		ctx, cancel := context.WithTimeout(context.Background(), timeoutHandler)
+		defer cancel()
+		if err := c.handler(ctx, payload, d.Body); err != nil {
+			log.Printf("⚠️ [RabbitMQ] Erro no processamento, mensagem descartada: %v", err)
+			_ = d.Reject(false)
+			return
+		}
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), timeoutHandler)
-	defer cancel()
-	err = c.handler(ctx, payload, d.Body)
-
-	if err != nil {
-		// If error, requeue or drop based on error type. For now, drop to avoid loop.
-		log.Printf("⚠️ [RabbitMQ] Erro no processamento: %v", err)
-		d.Reject(false)
-		return
+	if err := d.Ack(false); err != nil {
+		log.Printf("⚠️ [RabbitMQ] Falha ao confirmar entrega (será reentregue e descartada pelo dedup): %v", err)
 	}
-
-	// Acknowledge after handler puts it into HarnessQueue or processes it.
-	d.Ack(false)
 }
 
-func (c *Consumer) Close() {
-	if c.ch != nil {
-		c.ch.Close()
+// semSenha evita que o erro leve a URL de conexão, com a senha, para o log:
+// url.Error (devolvido quando a URL é inválida) a inclui por inteiro.
+func semSenha(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return fmt.Errorf("RABBITMQ_URL inválida: %w", ue.Err)
 	}
-	if c.conn != nil {
-		c.conn.Close()
-	}
+	return err
 }

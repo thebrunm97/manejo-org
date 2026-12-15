@@ -3,8 +3,8 @@
 Plano escrito em 2026-12-15. Duas janelas separadas, para saber qual mudança
 causou um eventual problema.
 
-**Situação:** 50 pacotes a atualizar (Docker 29.8 → 29.10, containerd 2.3 → 2.4,
-systemd), kernel 6.8.0-155 instalado e esperando reinício, RabbitMQ 3.13 sem suporte.
+**Situação:** janela 1 feita em 2026-12-15 (52 pacotes, kernel 6.8.0-155, reinício às
+20:03 UTC, tudo validado). Faltam a ativação do RabbitMQ e a atualização do Redis e do Caddy.
 
 ## O que já foi conferido
 
@@ -73,20 +73,53 @@ Se der errado:
 Restaurar o snapshot volta a VPS inteira no tempo. Os dados dos produtores ficam
 no Supabase e não são afetados.
 
-## Janela 2: RabbitMQ, Redis e Caddy
+## Ativação do RabbitMQ 4.4
 
-Só depois da janela 1 estável por alguns dias.
+A partir daqui a Evolution entrega cada mensagem recebida por dois caminhos: o webhook
+e a fila `message`. Bot fora do ar: a fila guarda as mensagens, e o bot processa na volta
+as do mesmo dia com até 6 h. Broker fora do ar: o webhook continua entregando. O bot
+descarta a duplicata.
 
-1. Confirmar na documentação do RabbitMQ o caminho de 3.13 até a 4.x escolhida.
-2. Ensaiar em container descartável com uma cópia do volume e o `20-pmo.conf`.
-3. Em produção, com a fila vazia (`list_queues`; hoje 0 mensagens, 1 fila clássica):
-   `rabbitmqctl enable_feature_flag all`, parar o broker, copiar o volume, trocar a
-   imagem no compose e recriar **só** o `rabbitmq`.
-4. Reiniciar o Evolution e conferir a conexão e o consumidor da `pmo_bot_events`.
-5. Atualizar Redis (8.10.5) e Caddy (2.11.9), um de cada vez.
+O volume é novo (`rabbitmq4_data`): a fila antiga nunca recebeu mensagem, não há o que
+migrar. Volume novo cria o usuário de novo, então a senha é trocada junto.
 
-Volta: imagem 3.13 com a cópia do volume. Um volume já aberto pela 4.x não deve
-ser usado de novo pela 3.13.
+Depois do merge e do deploy automático do bot. O WhatsApp cai por alguns segundos:
+
+```bash
+cd ~/manejo-org-app-clean
+C="docker compose --env-file .env.prod -f docker-compose.prod.yml"
+$PWD/deploy/scripts/08-vigia-containers.sh --remove-cron
+
+# Senha nova, sem mostrar na tela. Hexadecimal: ela entra numa URL.
+(umask 077; cp .env.prod ~/backups/env.prod-$(date +%F))
+NOVA=$(openssl rand -hex 24) perl -pi -e 's/^RABBITMQ_PASSWORD=.*/RABBITMQ_PASSWORD=$ENV{NOVA}/' .env.prod
+
+$C up -d --no-deps rabbitmq             # esperar ficar (healthy), ~1 min
+$C up -d --no-deps evolution-go
+$C up -d --no-deps pmo-bot-go
+
+$PWD/deploy/scripts/08-vigia-containers.sh --install-cron
+```
+
+Validação:
+
+```bash
+docker exec pmo-prod-stack-rabbitmq-1 rabbitmqctl -q list_queues name messages consumers  # message 0 1
+docker exec pmo-prod-stack-rabbitmq-1 rabbitmqctl -q list_operator_policies               # limites
+docker logs --since 10m pmo-prod-stack-evolution-go-1 2>&1 | grep -i "Connected to Whatsapp"
+```
+
+Mandar uma mensagem real: o log do bot mostra a chegada por um canal e, logo depois,
+`[DEDUP]` pelo outro. Para provar a fila: parar o bot, mandar uma mensagem, esperar
+3 minutos (o webhook desiste depois de ~2) e ligar o bot. A resposta tem de chegar.
+
+Se der errado: `docker stop pmo-prod-stack-rabbitmq-1`. Bot e Evolution seguem só com o
+webhook, como era antes. Depois de alguns dias estável, remover o volume antigo:
+`docker volume rm pmo-prod-stack_rabbitmq_data`.
+
+## Janela 2: Redis e Caddy
+
+Atualizar Redis (8.10.5) e Caddy (2.11.9), um de cada vez.
 
 A atualização do Evolution Go para a 0.7.3 é um trabalho à parte; ver
 `docs/auditorias/2026-12-15-versoes-e-dependencias.md`.

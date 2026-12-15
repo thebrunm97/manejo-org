@@ -202,6 +202,7 @@
 
 | Data | Alteração |
 |------|-----------|
+| 2026-12-15 | **RabbitMQ ligado de verdade (código pronto, ativação manual em `deploy/MANUTENCAO-VPS.md`).** Estava no ar sem transportar nenhuma mensagem: a Evolution não lia as variáveis do compose e o bot escutava uma exchange em que ninguém publica. Agora cada mensagem chega pelo webhook e pela fila `message`, com uma entrada única no bot (`internal/webhook/admissao.go`) que descarta a duplicata; consumidor reconecta para sempre; mensagens do mesmo dia com até 6 h são processadas em vez de descartadas. |
 | 2026-12-15 | **DT-129 concluído** (ver Concluído) e **levantamento de versões** em `docs/auditorias/2026-12-15-versoes-e-dependencias.md`. |
 | 2026-12-14 | **DT-76 concluído: nome da propriedade no cadastro pelo site.** Ver a linha do DT-76 em Concluído. |
 | 2026-12-14 | **DT-117 fechado como obsoleto.** A deduplicação de registro já existe (fila, idempotência e confirmação em 2 h); ver a linha do DT-117 em Concluído. |

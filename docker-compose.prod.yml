@@ -161,9 +161,14 @@ services:
       WHATSAPP_VERSION_MINOR: "3000"
       WHATSAPP_VERSION_PATCH: "1050728964"
       AMQP_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/"
-      RABBITMQ_ENABLED: "true"
-      RABBITMQ_GLOBAL_ENABLED: "true"
-      AMQP_SPECIFIC_EVENTS: "messages.upsert,messages.update"
+      # Publica cada mensagem recebida também na fila "message", em paralelo com
+      # o webhook: a fila guarda as mensagens enquanto o pmo-bot-go está fora, e
+      # o webhook cobre quando o RabbitMQ está fora. O bot descarta a duplicata.
+      #
+      # Só "Message", com esta grafia (é o nome do evento no código da
+      # Evolution): qualquer outro evento criaria uma fila que ninguém consome.
+      AMQP_GLOBAL_ENABLED: "true"
+      AMQP_SPECIFIC_EVENTS: "Message"
     ports:
       - "127.0.0.1:8082:8082"
     volumes:
@@ -218,7 +223,11 @@ services:
 
   # Serviço de Mensageria (RabbitMQ)
   rabbitmq:
-    image: rabbitmq:3.13-management-alpine
+    image: rabbitmq:4.4.2-management-alpine
+    # Fixo porque o RabbitMQ grava os dados numa pasta com o nome do nó, que
+    # vem do hostname. Sem isto cada container novo ganha um hostname aleatório
+    # e começa vazio, abandonando as mensagens que estavam na fila.
+    hostname: rabbitmq
     restart: unless-stopped
     ports:
       # Só localhost: nada externo precisa falar AMQP/management diretamente;
@@ -230,8 +239,10 @@ services:
       - RABBITMQ_DEFAULT_USER=${RABBITMQ_USER}
       - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
     volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-      # Watermark de memória absoluto (ver o comentário no arquivo).
+      # Volume novo na passagem para a 4.x. O rabbitmq_data (3.13) ficou sem uso:
+      # a fila antiga nunca recebeu mensagem, não havia o que migrar.
+      - rabbitmq4_data:/var/lib/rabbitmq
+      # Limites de memória, disco e filas (ver os comentários no arquivo).
       - ./deploy/rabbitmq/20-pmo.conf:/etc/rabbitmq/conf.d/20-pmo.conf:ro
     deploy:
       resources:
@@ -310,7 +321,7 @@ networks:
 
 volumes:
   redis_data:
-  rabbitmq_data:
+  rabbitmq4_data:
   caddy_data:
   caddy_config:
   # Cache das vozes do Piper baixadas do HuggingFace — evita rebaixar a cada

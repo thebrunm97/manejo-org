@@ -66,4 +66,5 @@ Sentry 11) ficam para depois: exigem migração e não são urgentes.
 2. Bot: `go.mod` em 1.27, Alpine atual, bibliotecas menores; Node 24 no CI e no Dockerfile.
 3. VPS: pacotes e reinício, em horário combinado (alguns minutos fora do ar).
 4. Evolution 0.7.3, com cópia da sessão e plano de volta.
-5. RabbitMQ 4.x, com a fila vazia. Redis e Caddy junto.
+5. RabbitMQ 4.4.2: no compose, com a fila ligada de verdade; ativação em `deploy/MANUTENCAO-VPS.md`.
+   Redis e Caddy depois.
