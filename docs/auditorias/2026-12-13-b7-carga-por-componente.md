@@ -77,5 +77,5 @@ GROQ_API_KEY=$(docker exec pmo-prod-stack-pmo-bot-go-1 printenv GROQ_API_KEY) \
 | 1 | **Subir o teto da chave do OpenRouter** (por exemplo, para US$ 10) | painel do OpenRouter | o que for gasto; o uso normal estimado é de US$ 5 a 10 por mês no total |
 | 2 | **Ativar o faturamento no projeto do Gemini** (plano pago, Tier 1): cota por minuto bem maior e dados fora do treino da Google | Google AI Studio / Cloud | por uso; já estimado na auditoria em ~US$ 2 a 3 por mês |
 | 3 | Depois do item 2, subir `AIWorkers` de 2 para 4 ou 6 | código (`cmd/server/main.go`) | nenhum; o bot espera a rede, não CPU. Medir o limite de 0,5 CPU do container depois |
-| 4 | Fazer o cliente da Groq respeitar o `retry-after` do 429 em vez de tentar em 200 ms | código (`internal/groq/audio.go`) | baixo; prioridade baixa |
+| 4 | ✅ Feito em 2026-12-15: o cliente da Groq respeita o `retry-after` do 429 quando a espera cabe no prazo do worker; senão devolve o job à fila | código (`internal/groq/audio.go`) | baixo; prioridade baixa |
 | 5 | Teste real com pessoas: alguns produtores ou conhecidos mandando áudio ao mesmo tempo | pessoas | é o único teste ponta a ponta seguro com uma sessão de WhatsApp só |

@@ -32,7 +32,7 @@
 | Containers (`pmo-prod-stack`) | 9 rodando: caddy, pmo-bot-go, evolution-go, pmo-frontend, redis, rabbitmq, piper, clockwork, ai-memory | ✅ |
 | Uptime dos containers | bot e evolution-go: 2 dias (deploy de 08/12); frontend: 6 semanas; o resto: 7 semanas | ✅ |
 | Restart automático | `restart: always` em bot, evolution, caddy, piper e clockwork; `unless-stopped` em redis, rabbitmq e frontend | ✅ |
-| Healthcheck | redis, rabbitmq e ai-memory têm no compose. Para bot, evolution-go e caddy há o vigia `deploy/scripts/08-vigia-containers.sh` (2026-12-15), que reinicia processo travado e avisa no Telegram. **Falta ativar o cron na VPS** (`--install-cron`) | 🟡 |
+| Healthcheck | redis, rabbitmq e ai-memory têm no compose. Para bot, evolution-go e caddy há o vigia `deploy/scripts/08-vigia-containers.sh` (2026-12-15), que reinicia processo travado e avisa no Telegram. Cron ativo desde 2026-12-15 | ✅ |
 | CPU (7 dias) | média de 5,7%, pico de 23,9%, sem throttling | ✅ |
 | RAM (7 dias) | pico de 4,4 GB de 16 GB | ✅ |
 | Disco | 22,5 GB de 200 GB | ✅ |
@@ -156,7 +156,7 @@ O custo relevante é fixo: a VPS, que já existe, e o Supabase Pro (US$ 25 por m
 
 ### 🟡 Secundários (podem ficar para depois)
 
-- Healthcheck em pmo-bot-go, evolution-go e caddy: script pronto (`08-vigia-containers.sh`); falta ativar o cron na VPS.
+- Healthcheck em pmo-bot-go, evolution-go e caddy: ✅ feito em 2026-12-15 (`08-vigia-containers.sh`, no cron da VPS).
 - Alerta ativo (Telegram) para jobs em dead letter e container reiniciando.
 - Latência: mediana de 34 s por resposta (DT-34, roteador de modelos).
 - Provedor alternativo de transcrição.
