@@ -768,6 +768,7 @@ func main() {
 	handler := webhook.NewHandler(webhook.Config{
 		Token:                  cfg.WebhookToken,
 		MaxMessageAge:          600,
+		MaxDelayedAge:          6 * 60 * 60, // mensagens do mesmo dia que esperaram na fila do RabbitMQ
 		GroqClient:             groqClient,
 		SupabaseClient:         sbClient,
 		WhatsAppClient:         deliveryManager,
@@ -800,17 +801,13 @@ func main() {
 	}
 
 	// --- Initialize RabbitMQ Consumer ---
+	// Segundo caminho de entrada, em paralelo com o webhook: guarda as mensagens
+	// enquanto o bot está fora do ar. Broker indisponível não impede o bot de
+	// subir nem de receber por HTTP; o consumidor segue tentando reconectar.
 	var rabbitmqConsumer *rabbitmq.Consumer
-	rmqURL := os.Getenv("RABBITMQ_URL")
-	if rmqURL != "" {
-		rabbitmqConsumer = rabbitmq.NewConsumer(rmqURL, "evolution_events", "pmo_bot_events")
-		if err := rabbitmqConsumer.Connect(); err != nil {
-			log.Printf("⚠️ [RabbitMQ] Falha ao iniciar consumidor: %v", err)
-		} else {
-			if err := rabbitmqConsumer.Consume(handler.ProcessMessageFromQueue); err != nil {
-				log.Printf("⚠️ [RabbitMQ] Falha ao registrar fila: %v", err)
-			}
-		}
+	if rmqURL := os.Getenv("RABBITMQ_URL"); rmqURL != "" {
+		rabbitmqConsumer = rabbitmq.NewConsumer(rmqURL, rabbitmq.FilaMensagens)
+		rabbitmqConsumer.Start(handler.ProcessMessageFromQueue)
 	} else {
 		log.Println("⚠️ [RabbitMQ] RABBITMQ_URL não definida — operando apenas com webhooks HTTP")
 	}
@@ -982,17 +979,19 @@ func main() {
 	ctxShutdown, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
+	// Antes do Handler: para de receber da fila enquanto ele ainda aceita
+	// trabalho. O que não foi confirmado volta para o broker.
+	if rabbitmqConsumer != nil {
+		rabbitmqConsumer.Close()
+		log.Println("✅ RabbitMQ consumidor encerrado.")
+	}
+
 	if err := srv.Shutdown(ctxShutdown); err != nil {
 		log.Printf("❌ Servidor forçado a encerrar: %v", err)
 	}
 
 	if err := handler.Shutdown(ctxShutdown); err != nil {
 		log.Printf("❌ Falha no desligamento do Handler/WorkerPool: %v", err)
-	}
-
-	if rabbitmqConsumer != nil {
-		rabbitmqConsumer.Close()
-		log.Println("✅ RabbitMQ consumidor encerrado.")
 	}
 
 	log.Println("✅ Servidor desligado com sucesso.")

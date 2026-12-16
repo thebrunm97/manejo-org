@@ -5,7 +5,6 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"log"
 	"log/slog"
@@ -43,6 +42,9 @@ import (
 type Config struct {
 	Token           string
 	MaxMessageAge   float64
+	// MaxDelayedAge (segundos) é o limite estendido para mensagens do mesmo dia
+	// que chegaram atrasadas — ver antigaDemais. Zero desliga a extensão.
+	MaxDelayedAge   float64
 	GroqClient      *groq.Client
 	SupabaseClient  *supabase.Client
 	WhatsAppClient  ports.ChannelSender
@@ -227,169 +229,36 @@ func (h *Handler) handleWebhook(c *gin.Context) {
 		return
 	}
 
-
-	// 5. TTL check
-	age := time.Since(payload.Timestamp).Seconds()
-	if age > h.cfg.MaxMessageAge {
-		log.Printf("⏳ TTL DROP: Mensagem de %.1fs atrás ignorada (Max: %.1fs)", age, h.cfg.MaxMessageAge)
-		h.sendDebouncedWarning(c.Request.Context(), payload.From)
-		c.JSON(http.StatusOK, gin.H{"status": "ignored_old", "age": age})
-		return
-	}
-
-	// 6. Log receipt
-	log.Printf("📨 Recebida De: %s | Tipo: %s | Body: %.100s",
-		payload.From, payload.Type, payload.Body)
-
-	// 6.5. Check Admin Pause Status
-	if h.cfg.SupabaseClient != nil {
-		isPaused, err := h.cfg.SupabaseClient.IsBotPaused(c.Request.Context(), payload.From)
-		if err != nil {
-			log.Printf("⚠️ Erro ao checar status de pausa do bot para %s: %v", payload.From, err)
-		} else if isPaused {
-			log.Printf("⏸️ Bot pausado para %s. Inserindo mensagem e ignorando processamento.", payload.From)
-			
-			// Insert the message manually since it won't hit the FSM / worker
-			_ = h.cfg.SupabaseClient.InsertMessage(c.Request.Context(), supabase.MessageInsert{
-				Phone:   payload.From,
-				Content: payload.Body,
-				Role:    "user",
-			})
-
-			c.JSON(http.StatusOK, gin.H{"status": "ignored_bot_paused"})
-			return
-		}
-	}
-
-	if payload.IsAudio {
-		log.Printf("[AUDIO-DEBUG] Recebida mensagem de áudio de %s (ID: %s)", payload.From, payload.ID)
-	}
-
-	// 7. Skip non-text messages if not audio or image
-	if payload.Body == "" && !payload.IsAudio && !payload.IsImage {
-		log.Println("⏭️  Mensagem sem texto (mídia não-suportada) — ignorando")
+	adm := h.admitirMensagem(c.Request.Context(), payload, rawBody, canalHTTP)
+	switch adm.status {
+	case admSemConteudo:
 		c.JSON(http.StatusOK, gin.H{"status": "received", "note": "media not supported yet"})
-		return
-	}
-
-	// 8. Session-Level Mutex & Message Deduplication
-	msgID := payload.ID
-	if msgID != "" {
-		if _, loaded := processedMu.LoadOrStore(msgID, time.Now()); loaded {
-			log.Printf("🔁 [DEDUP] Mensagem %s já em processamento (in-memory) — ignorando duplicata", msgID)
-			c.JSON(http.StatusOK, gin.H{"status": "duplicate"})
-			return
-		}
-
-		// Database-backed deduplication & raw payload insertion (O Cartório / Imutável)
-		rawPayloadID, err := h.cfg.SupabaseClient.InsertRawPayload(c.Request.Context(), msgID, rawBody, "whatsapp_evolution")
-		if err != nil {
-			if errors.Is(err, supabase.ErrDuplicateMessage) {
-				log.Printf("🔁 [DEDUP] Mensagem %s já processada (raw_payloads unique constraint) — ignorando duplicata silenciosamente", msgID)
-				c.JSON(http.StatusOK, gin.H{"status": "duplicate"})
-				return
-			}
-			log.Printf("⚠️ [DEDUP] Falha ao persistir payload bruto: %v. Prosseguindo como tolerância a falhas.", err)
-		} else {
-			payload.RawPayloadID = rawPayloadID
-			log.Printf("📥 [WEBHOOK] Payload bruto registrado com ID: %s", rawPayloadID)
-		}
-
-	}
-
-	// 9. Rate limiting por produtor
-	//
-	// Vem DEPOIS do dedup de propósito. Uma retentativa de webhook da Evolution
-	// é a mesma mensagem chegando de novo: se contasse cota, o produtor pagaria
-	// por um retry que é nosso, não dele. Depois do passo 8, o que chega aqui é
-	// mensagem nova.
-	//
-	// A chave é payload.From (a identidade do canal, LID ou telefone) e não o
-	// telefone resolvido: resolver exigiria ida ao banco, e o ponto deste
-	// limite é justamente cortar antes de gastar recurso.
-	if decision, err := h.cfg.InboundLimiter.Allow(c.Request.Context(), payload.From); err != nil {
-		// Degrada ABERTO — contrato de ports.RateLimiter. Redis fora do ar não
-		// pode parar o recebimento de mensagens; a métrica com outcome="error"
-		// é o que torna essa janela sem proteção visível.
-		telemetry.RateLimitDecisionsTotal.WithLabelValues("phone", "error").Inc()
-		slog.Warn("Rate limiter indisponível — deixando passar",
-			slog.String("from", payload.From),
-			slog.String("error", err.Error()))
-	} else if !decision.Allowed {
-		telemetry.RateLimitDecisionsTotal.WithLabelValues("phone", "throttled").Inc()
-		telemetry.WebhookRequestsTotal.WithLabelValues("rate_limited", "evolution").Inc()
-		log.Printf("🚦 [RATELIMIT] %s excedeu a cota — liberando em %s", payload.From, decision.RetryAfter.Round(time.Second))
-		c.Header("Retry-After", strconv.Itoa(int(decision.RetryAfter.Seconds())+1))
+	case admDuplicada:
+		c.JSON(http.StatusOK, gin.H{"status": "duplicate"})
+	case admAntiga:
+		c.JSON(http.StatusOK, gin.H{"status": "ignored_old", "age": adm.idade})
+	case admPausada:
+		c.JSON(http.StatusOK, gin.H{"status": "ignored_bot_paused"})
+	case admLimitada:
+		c.Header("Retry-After", strconv.Itoa(int(adm.retryAfter.Seconds())+1))
 		c.JSON(http.StatusTooManyRequests, gin.H{
 			"status":      "rate_limited",
-			"retry_after": decision.RetryAfter.Seconds(),
+			"retry_after": adm.retryAfter.Seconds(),
 		})
-		h.sendDebouncedWarning(c.Request.Context(), payload.From)
-		return
-	} else {
-		telemetry.RateLimitDecisionsTotal.WithLabelValues("phone", "allowed").Inc()
+	case admHITL:
+		c.JSON(http.StatusOK, gin.H{"status": "hitl_processed"})
+	case admFilaCheia:
+		c.JSON(http.StatusTooManyRequests, gin.H{"status": "queue_full"})
+	default:
+		slog.Info("Webhook 200 OK",
+			slog.String("msg_id", payload.ID),
+			slog.String("from", payload.From),
+		)
+		c.JSON(http.StatusOK, gin.H{
+			"status": "processed",
+			"from":   payload.From,
+		})
 	}
-
-	// ─── HITL: SIM/NÃO & Two-Phase Commit intercept (before harness dispatch) ──
-	// Check if this is a producer response to a pending HITL approval or mutation draft.
-	if h.cfg.HITLController != nil && !payload.IsAudio && !payload.IsImage {
-		verdict := ClassifyHITLResponse(payload.Body)
-		if verdict != HITLVerdictAmbiguous {
-			if h.handleHITLResponse(payload.From, verdict) {
-				c.JSON(http.StatusOK, gin.H{"status": "hitl_processed"})
-				return
-			}
-		}
-	}
-	// ─────────────────────────────────────────────────────────────────────────
-
-	// ─── Dispatch: Harness (Produção) vs. Legado ───────────────────────────
-	// Se HarnessQueue estiver configurado (HARNESS_ENABLED=true), a mensagem
-	// é inserida na fila PostgreSQL durável e os workers dedicados a processam.
-	// Se nil, cai no modo legado: goroutine direta (comportamento anterior).
-	// Para rollback imediato: basta remover HarnessQueue do Config e reiniciar.
-	if h.cfg.HarnessQueue != nil {
-		enqueueCtx, enqueueCancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer enqueueCancel()
-
-		if err := h.cfg.HarnessQueue.Enqueue(enqueueCtx, *payload); err != nil {
-			log.Printf("❌ [WEBHOOK] Falha ao enfileirar mensagem %s: %v — falling back to legacy", payload.ID, err)
-			// Fallback automático para worker pool legada se o Enqueue falhar
-			if errPool := h.legacyPool.Enqueue(*payload); errPool != nil {
-				if errors.Is(errPool, ErrQueueFull) {
-					log.Printf("⚠️ [WEBHOOK] Fila do Worker Pool cheia! Retornando 429 para a mensagem %s", payload.ID)
-					h.sendDebouncedWarning(c.Request.Context(), payload.From)
-					c.JSON(http.StatusTooManyRequests, gin.H{"status": "queue_full"})
-					return
-				}
-			}
-		} else {
-			log.Printf("📬 [WEBHOOK] Mensagem %s enfileirada no Harness (from=%s)", payload.ID, payload.From)
-		}
-	} else {
-		// Modo legado: worker pool em memória
-		if errPool := h.legacyPool.Enqueue(*payload); errPool != nil {
-			if errors.Is(errPool, ErrQueueFull) {
-				log.Printf("⚠️ [WEBHOOK] Fila do Worker Pool cheia! Retornando 429 para a mensagem %s", payload.ID)
-				h.sendDebouncedWarning(c.Request.Context(), payload.From)
-				c.JSON(http.StatusTooManyRequests, gin.H{"status": "queue_full"})
-				return
-			}
-		} else {
-			log.Printf("📬 [WEBHOOK] Mensagem %s enfileirada no MemoryWorkerPool", payload.ID)
-		}
-	}
-
-	// 9. Always Respond 200 OK
-	telemetry.WebhookRequestsTotal.WithLabelValues("success", "evolution").Inc()
-	slog.Info("Webhook 200 OK",
-		slog.String("msg_id", payload.ID),
-		slog.String("from", payload.From),
-	)
-	c.JSON(http.StatusOK, gin.H{
-		"status": "processed",
-		"from":   payload.From,
-	})
 }
 
 // Shutdown initiates a graceful shutdown of the handler components.
