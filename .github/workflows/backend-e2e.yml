@@ -11,10 +11,20 @@ on:
       - 'pmo-bot-go/**'
       - '.github/workflows/backend-e2e.yml'
 
+# As rodadas usam o mesmo produtor e PMO do staging: duas ao mesmo tempo
+# cancelam a confirmação e apagam os registros uma da outra. Uma espera a outra.
+# O GitHub guarda só uma na espera; com uma terceira, a que esperava é cancelada
+# (rodar de novo). Grupo separado do Playwright, que usa outro produtor.
+concurrency:
+  group: backend-e2e-staging
+  cancel-in-progress: false
+
 jobs:
   e2e-test:
     name: Run E2E Tests (Supabase + LLM)
     runs-on: ubuntu-latest
+    # O normal é 1 a 4 min. Sem limite, uma rodada travada seguraria a fila por 6 h.
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: pmo-bot-go
