@@ -20,7 +20,7 @@ func (s *Server) handleEnviarCadernoPDF(ctx context.Context, args map[string]int
 	if s.enviarDocumento == nil {
 		return nil, fmt.Errorf("envio de arquivos indisponível")
 	}
-	agora := time.Now().In(utils.TimezoneSistema())
+	agora := utils.Agora(ctx)
 	f := supabase.FiltroCaderno{PmoID: tenant.PmoID}
 	f.Desde, _ = args["data_inicio"].(string)
 	f.Ate, _ = args["data_fim"].(string)

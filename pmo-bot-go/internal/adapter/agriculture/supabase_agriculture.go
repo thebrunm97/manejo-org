@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 // SupabaseAgriculturalRepository implementa a interface AgriculturalRepository
@@ -75,7 +75,7 @@ func (r *SupabaseAgriculturalRepository) processarLimpeza(ctx context.Context, d
 		"tipo_limpeza":      schema.Metodo,
 		"produto_utilizado": schema.Insumos,
 		"observacao":        schema.Objetivo,
-		"data":              time.Now().Format("2006-01-02"),
+		"data":              utils.Hoje(ctx),
 	}
 
 	args := map[string]interface{}{
@@ -109,7 +109,7 @@ func (r *SupabaseAgriculturalRepository) processarPropagacao(ctx context.Context
 		"origem":           schema.Origem,
 		"quantidade":       schema.Quantidade,
 		"sistema_organico": schema.SistemaOrganico,
-		"data":             time.Now().Format("2006-01-02"),
+		"data":             utils.Hoje(ctx),
 	}
 
 	args := map[string]interface{}{
@@ -135,7 +135,7 @@ func (r *SupabaseAgriculturalRepository) processarCompostagem(ctx context.Contex
 		"origem":       schema.Origem,
 		"volume":       schema.Volume,
 		"uso_previsto": schema.UsoPrevisto,
-		"data":         time.Now().Format("2006-01-02"),
+		"data":         utils.Hoje(ctx),
 	}
 
 	args := map[string]interface{}{
@@ -160,7 +160,7 @@ func (r *SupabaseAgriculturalRepository) processarCompra(ctx context.Context, de
 
 	dataCompra := schema.DataCompra
 	if dataCompra == "" {
-		dataCompra = time.Now().Format("2006-01-02")
+		dataCompra = utils.Hoje(ctx)
 	}
 
 	qtdValor, qtdUnidade := separarQuantidade(schema.Quantidade)
@@ -209,7 +209,7 @@ func (r *SupabaseAgriculturalRepository) processarColheita(ctx context.Context, 
 
 	dataOperacao := schema.Data
 	if dataOperacao == "" {
-		dataOperacao = time.Now().Format("2006-01-02")
+		dataOperacao = utils.Hoje(ctx)
 	}
 
 	payload := map[string]interface{}{
@@ -240,8 +240,8 @@ func (r *SupabaseAgriculturalRepository) processarVenda(ctx context.Context, def
 	}
 	pmoID := resolvePmoID(schema.PmoID, defaultPmoID)
 
-	dataOperacao := time.Now().Format("2006-01-02")
-	
+	dataOperacao := utils.Hoje(ctx)
+
 	// Assuming Quantity could be string, but the RPC might expect numbers in some fields
 	// Let's pass the raw string if the schema is string, because the original handler parses to float
 	// Actually, the new schema is string: Quantidade string.

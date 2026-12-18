@@ -69,7 +69,7 @@ func TestAgenticMutationShootout(t *testing.T) {
 			}
 
 			prompts := llm.PromptConfig{
-				RouterPrompt:       prompt.RouterSystemPrompt(),
+				RouterPrompt:       prompt.RouterSystemPrompt,
 				VisionPrompt:       prompt.VisionPrompt(),
 				MetaRAGJudgePrompt: prompt.MetaRAGJudgePrompt(),
 			}

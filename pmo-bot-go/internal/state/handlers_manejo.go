@@ -13,6 +13,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/history"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 func handleAguardandoQuantidade(ctx context.Context, body string, from string, phone string, profile *supabase.Profile, respondWithAudio bool, sbClient ports.DatabaseRepository, wpClient ports.ChannelSender, ttsClient ports.Synthesizer, historyManager *history.Manager, extraction map[string]interface{}, startTime time.Time, modelConfigured string) (string, ProcessResult) {
@@ -89,7 +90,7 @@ func finalizeRegistration(ctx context.Context, ext *groq.ExtractionResult, profi
 
 	// 2. Database Recording (RPC)
 	if ext.Data == "" {
-		ext.Data = time.Now().Format("2006-01-02")
+		ext.Data = utils.Hoje(ctx)
 	}
 
 	if ext.Atividade == "Compra/Aquisição" {
@@ -251,4 +252,3 @@ func finalizeRegistration(ctx context.Context, ext *groq.ExtractionResult, profi
 
 	return botResponse, ProcessResult{Success: true, Reason: "record_saved"}
 }
-

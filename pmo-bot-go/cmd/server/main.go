@@ -174,7 +174,7 @@ func main() {
 	// Build prompt config once here: main.go is the ONLY package that can
 	// legally import both internal/llm and internal/prompt without a cycle.
 	promptCfg := llm.PromptConfig{
-		RouterPrompt:       prompt.RouterSystemPrompt(),
+		RouterPrompt:       prompt.RouterSystemPrompt,
 		VisionPrompt:       prompt.VisionPrompt(),
 		MetaRAGJudgePrompt: prompt.MetaRAGJudgePrompt(),
 	}
@@ -318,8 +318,10 @@ func main() {
 		} else {
 			mcpServer.SetZarcStore(zarcStore)
 			defer zarcStore.Close()
-			log.Printf("🌱 [ZARC] Base carregada: %s (safra %d, sha256=%.12s…)",
-				caminhoZarc, zarcStore.SafraVigente(), zarcStore.SHA())
+			log.Printf("🌱 [ZARC] Base carregada: %s (safra %d)", caminhoZarc, zarcStore.SafraVigente())
+			go func() {
+				log.Printf("🌱 [ZARC] sha256=%.12s…", zarc.SHA256(caminhoZarc))
+			}()
 		}
 	} else {
 		log.Println("⚠️ ZARC_DB_PATH não definida. Consulta de janela de plantio desativada.")

@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"context"
 	"log"
 	"os"
 	"strings"
@@ -30,3 +31,44 @@ func TimezoneSistema() *time.Location {
 	}
 	return loc
 }
+
+// EhMocambique diz se o telefone (ou JID do WhatsApp) tem o DDI 258. Um LID é
+// um identificador opaco, não um telefone: pode começar por 258 por acaso.
+func EhMocambique(telefone string) bool {
+	return strings.HasPrefix(strings.TrimPrefix(telefone, "+"), "258") && !strings.HasSuffix(telefone, "@lid")
+}
+
+// FusoDoTelefone devolve o fuso do produtor pelo DDI: Maputo para Moçambique,
+// o do sistema para os demais. Entre meia-noite e 5h em Moçambique ainda é
+// ontem em Brasília, e um "colhi hoje" seria gravado com a data errada.
+func FusoDoTelefone(telefone string) *time.Location {
+	if EhMocambique(telefone) {
+		if loc, err := time.LoadLocation("Africa/Maputo"); err == nil {
+			return loc
+		}
+		return time.FixedZone("CAT", 2*60*60) // sem horário de verão
+	}
+	return TimezoneSistema()
+}
+
+type chaveFuso struct{}
+
+// ComFusoDoTelefone guarda no contexto o fuso do produtor, para Agora.
+func ComFusoDoTelefone(ctx context.Context, telefone string) context.Context {
+	if telefone == "" {
+		return ctx // não apaga um fuso já resolvido
+	}
+	return context.WithValue(ctx, chaveFuso{}, FusoDoTelefone(telefone))
+}
+
+// Agora é a hora atual no fuso do produtor em atendimento. Use sempre que for
+// decidir que dia é "hoje"; sem produtor no contexto, vale o fuso do sistema.
+func Agora(ctx context.Context) time.Time {
+	if loc, ok := ctx.Value(chaveFuso{}).(*time.Location); ok {
+		return time.Now().In(loc)
+	}
+	return time.Now().In(TimezoneSistema())
+}
+
+// Hoje é a data de Agora em AAAA-MM-DD.
+func Hoje(ctx context.Context) string { return Agora(ctx).Format(time.DateOnly) }

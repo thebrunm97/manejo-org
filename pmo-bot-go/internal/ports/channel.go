@@ -77,6 +77,7 @@ type IncomingEnvelope struct {
 	Type                    string
 	IsAudio                 bool
 	IsImage                 bool
+	MidiaSemSuporte         string // "fotos", "vídeos"…: mensagem que o bot não abre; o produtor é avisado
 	RespondWithAudio        bool
 	HasExplicitResponseMode bool
 	Timestamp               time.Time

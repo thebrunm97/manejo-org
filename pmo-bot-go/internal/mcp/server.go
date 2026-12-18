@@ -10,6 +10,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/plantioref"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 	"github.com/thebrunm97/pmo-bot-go/internal/weather"
 	"github.com/thebrunm97/pmo-bot-go/internal/zae"
 	"github.com/thebrunm97/pmo-bot-go/internal/zarc"
@@ -396,7 +397,9 @@ func (s *Server) CallTool(
 	}
 
 	ctx = withTenantUpdater(ctx, profile)
-	return tool.Handler(ctx, args, tenant)
+	// Aqui, e não só no FSM: a aprovação por SIM/NÃO executa a ferramenta direto
+	// do webhook, com um contexto sem o fuso do produtor.
+	return tool.Handler(utils.ComFusoDoTelefone(ctx, tenant.Telefone), args, tenant)
 }
 
 // tenantUpdaterCtxKey é o tipo da chave de contexto usada por

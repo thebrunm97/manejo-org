@@ -397,7 +397,7 @@ func (c *Client) ClassifyIntent(ctx context.Context, text string) (llm.UnifiedIn
 
 	log.Printf("🧭 [UNIFIED-ROUTER] Analisando: '%s'", truncateStr(strings.TrimSpace(text), 60))
 
-	sysInst := prompt.RouterSystemPrompt()
+	sysInst := prompt.RouterSystemPrompt(ctx)
 
 	op := func(modelName string) (any, error) {
 		if strings.Contains(modelName, "/") || c.OpenAI != nil {

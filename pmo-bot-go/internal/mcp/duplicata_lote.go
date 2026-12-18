@@ -5,7 +5,6 @@ import (
 	"log"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/domain"
 	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
@@ -49,7 +48,7 @@ func (s *Server) avisosDuplicata(ctx context.Context, pmoID int64, phone string,
 	if s.supabase == nil || pmoID <= 0 {
 		return nil
 	}
-	agora := time.Now().In(utils.TimezoneSistema())
+	agora := utils.Agora(ctx)
 	var avisos []string
 	for _, op := range ops {
 		if op.Type == "cotas_produtores" || op.Payload == nil {

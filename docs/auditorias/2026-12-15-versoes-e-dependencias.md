@@ -8,7 +8,7 @@ Levantamento só de leitura: nada foi atualizado. Fontes: containers em produç�
 | Componente | Em uso | Estável | Situação |
 |---|---|---|---|
 | Evolution Go | 0.6.1, whatsmeow de 2026-10-27, Go 1.26.2 | 0.7.3 (2026-11-12), Go 1.26.12 | 🔴 atrasado; ver abaixo |
-| RabbitMQ | 3.13.7 | 4.4.1 | 🔴 sem suporte desde 2024-09-30 |
+| RabbitMQ | 4.4.2 | 4.4.2 | ✅ atualizado em 2026-12-16 (era 3.13.7, sem suporte) |
 | VPS (Ubuntu 24.04.5) | kernel 6.8.0-147, no ar desde 2026-10-16 | 6.8.0-155 já instalado | 🟠 reinício pendente; cerca de 50 pacotes a atualizar |
 | Node | 20 no CI e na VPS; 22 no Dockerfile do frontend | 24 (LTS) | 🟠 o 20 está sem suporte desde 2026-04-30 |
 | Alpine (bot e Evolution) | 3.19 | série mais nova | 🟠 série antiga; a data de fim de suporte não foi confirmada (consulta falhou) |
@@ -66,5 +66,4 @@ Sentry 11) ficam para depois: exigem migração e não são urgentes.
 2. Bot: `go.mod` em 1.27, Alpine atual, bibliotecas menores; Node 24 no CI e no Dockerfile.
 3. VPS: pacotes e reinício, em horário combinado (alguns minutos fora do ar).
 4. Evolution 0.7.3, com cópia da sessão e plano de volta.
-5. RabbitMQ 4.4.2: no compose, com a fila ligada de verdade; ativação em `deploy/MANUTENCAO-VPS.md`.
-   Redis e Caddy depois.
+5. ~~RabbitMQ 4.x~~ feito em 2026-12-16. Redis e Caddy.

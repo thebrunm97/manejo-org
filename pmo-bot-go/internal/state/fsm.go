@@ -113,6 +113,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	if sbClient != nil {
 		phone, _ = sbClient.ResolvePhone(msg.From)
 	}
+	ctx = utils.ComFusoDoTelefone(ctx, phone)
 
 	// 0. Mutex Locking for Concurrency Safety (State-Level Lock)
 	// We lock based on the ConversationID.
@@ -169,7 +170,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		base := strings.TrimRight(cleanBody, "!.")
 		if greetings[base] {
 			log.Printf("⚡ [FSM] Ultra-Fast Greeting Guard: intercepted '%s'", cleanBody)
-			
+
 			env := ports.OutboundEnvelope{
 				ConversationID: msg.ConversationID,
 				To:             msg.From,
@@ -177,7 +178,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 				Text:           "Olá! Sou o assistente do ManejoORG. Como posso ajudar com seu registro ou dúvida hoje?",
 			}
 			wpClient.Send(context.Background(), env)
-			
+
 			if sbClient != nil && phone != "" {
 				utils.SafeGo("fsm-greeting-guard-log", func() {
 					dbCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -893,7 +894,7 @@ func dispatchEntity(ctx context.Context, entity llm.AcaoEstruturada, profile *su
 // handleActiveState dispatches turn-2 messages to their respective handlers
 // handleActiveState dispatches turn-2 messages to their respective handlers
 func handleActiveState(state string, ctxState map[string]interface{}, body string, from string, phone string, profile *supabase.Profile, respondWithAudio bool, sbClient *supabase.Client, wpClient ports.ChannelSender, ttsClient ports.Synthesizer, historyManager *history.Manager, startTime time.Time, modelConfigured string, llmClient LLMClient, mcpServer *mcp.Server, memoryCache ports.MemoryCacheService) ProcessResult {
-	ctx := context.Background()
+	ctx := utils.ComFusoDoTelefone(context.Background(), phone)
 	var botResponse string
 	var res ProcessResult
 
@@ -1027,4 +1028,3 @@ func isSaldoQuery(body string) bool {
 
 	return false
 }
-

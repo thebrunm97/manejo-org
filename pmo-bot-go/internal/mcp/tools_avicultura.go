@@ -167,7 +167,7 @@ func (s *Server) handleRegistrarAvicultura(ctx context.Context, args map[string]
 		return pedirAoProdutor("Pergunte qual vacina foi dada (ex.: Newcastle, Gumboro, Bouba)."), nil
 	}
 
-	agora := time.Now().In(utils.TimezoneSistema())
+	agora := utils.Agora(ctx)
 	data := sanitize(args["data"])
 	if data == "" {
 		data = agora.Format("2006-01-02")
@@ -257,7 +257,7 @@ func (s *Server) handleConsultarAvicultura(ctx context.Context, args map[string]
 	if err != nil {
 		return nil, fmt.Errorf("erro ao ler os lotes de aves: %w", err)
 	}
-	agora := time.Now().In(utils.TimezoneSistema())
+	agora := utils.Agora(ctx)
 	lotes := ResumirLotes(regs, agora)
 	if pedido := sanitize(args["lote"]); pedido != "" {
 		var so []*LoteAves

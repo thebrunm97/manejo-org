@@ -36,8 +36,10 @@ var _ LLMProvider = (*OpenAIAdapter)(nil)
 // By injecting prompts at construction time instead of importing internal/prompt,
 // we prevent the internal/llm ↔ internal/prompt import cycle.
 type PromptConfig struct {
-	// RouterPrompt is the system instruction for ClassifyIntent.
-	RouterPrompt string
+	// RouterPrompt builds the system instruction for ClassifyIntent. É função, e
+	// não texto pronto, porque leva a data de hoje: montada uma vez na partida,
+	// ficava congelada no dia em que o bot subiu.
+	RouterPrompt func(ctx context.Context) string
 	// VisionPrompt is the system instruction for DescribeImage.
 	VisionPrompt string
 	// MetaRAGJudgePrompt is the system instruction for EvaluateEvidenceListwise.
@@ -116,8 +118,10 @@ func NewOpenAIAdapter(cfg OpenAIAdapterConfig) (*OpenAIAdapter, error) {
 
 	prompts := cfg.Prompts
 	// Safety fallbacks if caller didn't provide prompts.
-	if prompts.RouterPrompt == "" {
-		prompts.RouterPrompt = "Você é um classificador de intenções para agricultura orgânica. Responda em JSON."
+	if prompts.RouterPrompt == nil {
+		prompts.RouterPrompt = func(context.Context) string {
+			return "Você é um classificador de intenções para agricultura orgânica. Responda em JSON."
+		}
 		log.Printf("⚠️  [OpenAIAdapter] RouterPrompt not provided — using minimal fallback")
 	}
 	if prompts.VisionPrompt == "" {
@@ -250,7 +254,7 @@ func (a *OpenAIAdapter) ClassifyIntent(ctx context.Context, text string) (Unifie
 	resp, err := activeClient.CreateChatCompletion(ctx, openai.ChatCompletionRequest{
 		Model: activeModel,
 		Messages: []openai.ChatCompletionMessage{
-			{Role: openai.ChatMessageRoleSystem, Content: a.prompts.RouterPrompt},
+			{Role: openai.ChatMessageRoleSystem, Content: a.prompts.RouterPrompt(ctx)},
 			{Role: openai.ChatMessageRoleUser, Content: text},
 		},
 		ResponseFormat: &openai.ChatCompletionResponseFormat{

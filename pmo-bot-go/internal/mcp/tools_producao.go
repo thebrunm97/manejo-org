@@ -20,7 +20,7 @@ func (s *Server) handleRegistrarColheita(ctx context.Context, args map[string]in
 	log.Printf("🧺 [MCP-TOOL] handleRegistrarColheita Args: %+v", args)
 	data := sanitize(args["data"])
 	if data == "" {
-		data = time.Now().Format("2006-01-02")
+		data = utils.Hoje(ctx)
 	}
 
 	qtd, errQtd := parseArgToFloat(args["quantidade"])
@@ -78,7 +78,7 @@ func (s *Server) handleRegistrarVenda(ctx context.Context, args map[string]inter
 	log.Printf("💰 [MCP-TOOL] handleRegistrarVenda Args: %+v", args)
 	data := sanitize(args["data"])
 	if data == "" {
-		data = time.Now().Format("2006-01-02")
+		data = utils.Hoje(ctx)
 	}
 
 	qtd, _ := parseArgToFloat(args["quantidade"])
