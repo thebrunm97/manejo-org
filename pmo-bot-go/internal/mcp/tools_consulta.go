@@ -516,6 +516,8 @@ func dataCurta(iso string, agora time.Time) string {
 
 func descreverPeriodo(desde, ate string, agora time.Time) string {
 	switch {
+	case desde != "" && desde == ate:
+		return " de " + dataCurta(desde, agora)
 	case desde != "" && ate != "":
 		return " de " + dataCurta(desde, agora) + " a " + dataCurta(ate, agora)
 	case desde != "":

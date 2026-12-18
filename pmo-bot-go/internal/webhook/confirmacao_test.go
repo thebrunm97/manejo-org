@@ -214,6 +214,25 @@ func TestConfirmacaoSemIA(t *testing.T) {
 		}
 	})
 
+	t.Run("consulta sem IA no meio: o sim seguinte não grava", func(t *testing.T) {
+		conversar, gravados, ia, zap, h := novo(t, colheita("tomate"))
+		h.cfg.MCPServer.RegisterTool(mcp.Tool{
+			Definition: llm.FerramentaAgnostica{Name: "consultar_lembretes"},
+			Handler: func(context.Context, map[string]interface{}, mcp.TenantCtx) (interface{}, error) {
+				return map[string]interface{}{"resposta_direta": "⏰ Seus lembretes"}, nil
+			},
+		})
+		conversar("colhi tomate", false)
+		antes := ia.chamadas
+		conversar("quais são os meus lembretes?", false)
+		if ia.chamadas != antes || ultimo(zap) != "⏰ Seus lembretes" {
+			t.Fatalf("chamadas=%d→%d resposta=%q", antes, ia.chamadas, ultimo(zap))
+		}
+		if h.handleHITLResponse(telConf, "sim", HITLVerdictApprove, false) || len(*gravados) != 0 {
+			t.Errorf("gravados=%v", *gravados)
+		}
+	})
+
 	t.Run("sim por áudio", func(t *testing.T) {
 		conversar, gravados, _, _, _ := novo(t, colheita("tomate"))
 		conversar("colhi tomate", false)

@@ -2,10 +2,15 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
+	"strings"
+	"time"
 
+	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 	"github.com/thebrunm97/pmo-bot-go/internal/weather"
 	"github.com/thebrunm97/pmo-bot-go/internal/zae"
 )
@@ -17,62 +22,26 @@ const vocabularioClimaMZ = "Escreva em português de Moçambique: \"humidade\" (
 // handleConsultarPrevisaoTempo processa a requisição de previsão do tempo.
 // Recebe a localidade (ex: "São Paulo" ou "lat,lng") e consulta a API.
 func (s *Server) handleConsultarPrevisaoTempo(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
-	propID := tenant.PropriedadeID
-
 	log.Printf("🌦️ [MCP] handleConsultarPrevisaoTempo executado com args: %v", args)
 
-	pais := s.paisDoTenant(tenant)
-	pedirLocal := map[string]interface{}{
-		"status":  "requires_user_input",
-		"message": "Localização da propriedade não encontrada no cadastro. Pergunte ao produtor, com educação, em que cidade e estado fica a propriedade." + instrucaoSalvarLocal,
-	}
-	if pais == "MZ" {
-		pedirLocal["message"] = "Localização da machamba não encontrada. Peça ao produtor, com educação, o distrito e a província (ex.: Boane, Maputo) para a previsão do tempo." + instrucaoSalvarLocal
-	}
-
-	// Extrair cidade_informada (Opcional, se o usuário pediu especificamente)
-	var localidade string
-	localidadeDoCadastro := false
-	if locInt, ok := args["cidade_informada"]; ok {
-		localidade, _ = locInt.(string)
-	}
-
-	// Se não veio cidade_informada nos args, buscar da propriedade no Supabase
-	if localidade == "" {
-		if s.supabase == nil || propID == 0 {
-			return pedirLocal, nil
+	cidade, _ := args["cidade_informada"].(string)
+	data, localidade, mz, err := s.buscarPrevisao(cidade, tenant)
+	if errors.Is(err, errSemLocalizacao) {
+		// Não é erro fatal: o LLM pergunta ao produtor.
+		msg := "Localização da propriedade não encontrada no cadastro. Pergunte ao produtor, com educação, em que cidade e estado fica a propriedade."
+		if mz {
+			msg = "Localização da machamba não encontrada. Peça ao produtor, com educação, o distrito e a província (ex.: Boane, Maputo) para a previsão do tempo."
 		}
-		loc, err := s.supabase.GetPropriedadeLocation(propID)
-		if err != nil {
-			// Não retorna um erro fatal, retorna instrução pro LLM
-			return pedirLocal, nil
-		}
-		localidade = loc
-		localidadeDoCadastro = true
-		log.Printf("📍 [MCP] Localização obtida via Supabase: %s", localidade)
+		return map[string]interface{}{"status": "requires_user_input", "message": msg + instrucaoSalvarLocal}, nil
 	}
-
-	// Buscar dados do clima
-	apiKey := os.Getenv("WEATHER_API_KEY")
-	// Local vindo do cadastro: geocoding restrito ao país da propriedade. Um
-	// local informado na conversa só é restrito se tiver forma de Moçambique.
-	paisGeo := ""
-	if localidadeDoCadastro {
-		paisGeo = pais
-	}
-	if _, _, okMZ := zae.SepararDistritoProvincia(localidade); okMZ {
-		paisGeo = "MZ"
-	}
-	data, err := weather.FetchWeatherNoPais(apiKey, localidade, paisGeo)
 	if err != nil {
-		// Falhas da API ainda devem ser logadas e repassadas
-		return nil, fmt.Errorf("erro ao buscar previsão do tempo: %w", err)
+		return nil, err
 	}
 
 	// Como formataremos focando 100% no WhatsApp, o LLM vai traduzir isso para o produtor.
 	// Passamos os dados agrícolas (Evapotranspiração, UV) "cruamente" como o usuário solicitou (no objeto data).
 	mensagem := fmt.Sprintf("Previsão do tempo obtida com sucesso para a localidade (%s). Formate a resposta de forma amigável com emojis (☀️, 🌧️, 🌡️) e seja conciso. Se houver índices como Evapotranspiração ou UV relevantes para o manejo agronômico atual do agricultor, mencione isso no contexto.", localidade)
-	if pais == "MZ" || paisGeo == "MZ" {
+	if mz {
 		mensagem += " " + vocabularioClimaMZ
 	}
 	return map[string]interface{}{
@@ -80,4 +49,141 @@ func (s *Server) handleConsultarPrevisaoTempo(ctx context.Context, args map[stri
 		"localidade": localidade,
 		"clima":      data,
 	}, nil
+}
+
+var errSemLocalizacao = errors.New("propriedade sem localização no cadastro")
+
+// buscarPrevisao consulta o clima da cidade informada ou, sem ela, da
+// propriedade. mz diz se a resposta deve sair em português de Moçambique.
+func (s *Server) buscarPrevisao(cidade string, tenant TenantCtx) (data *weather.WeatherData, localidade string, mz bool, err error) {
+	pais := s.paisDoTenant(tenant)
+	mz = pais == "MZ"
+
+	// Local vindo do cadastro: geocoding restrito ao país da propriedade. Um
+	// local informado na conversa só é restrito se tiver forma de Moçambique.
+	localidade, paisGeo := cidade, ""
+	if localidade == "" {
+		if s.supabase == nil || tenant.PropriedadeID == 0 {
+			return nil, "", mz, errSemLocalizacao
+		}
+		if localidade, err = s.supabase.GetPropriedadeLocation(tenant.PropriedadeID); err != nil {
+			return nil, "", mz, errSemLocalizacao
+		}
+		paisGeo = pais
+		log.Printf("📍 [MCP] Localização obtida via Supabase: %s", localidade)
+	}
+	if _, _, okMZ := zae.SepararDistritoProvincia(localidade); okMZ {
+		paisGeo, mz = "MZ", true
+	}
+
+	data, err = buscarClima(os.Getenv("WEATHER_API_KEY"), localidade, paisGeo)
+	if err != nil {
+		return nil, "", mz, fmt.Errorf("erro ao buscar previsão do tempo: %w", err)
+	}
+	return data, localidade, mz, nil
+}
+
+// buscarClima é variável para os testes não dependerem da internet.
+var buscarClima = weather.FetchWeatherNoPais
+
+// PrevisaoPronta devolve a previsão da propriedade já escrita para o WhatsApp,
+// sem LLM. dia: "hoje", "amanha", "depois" ou "" (agora e os próximos dias).
+// Vazio sem erro quando a previsão não cobre o dia pedido.
+func (s *Server) PrevisaoPronta(ctx context.Context, profile *supabase.Profile, dia string) (string, error) {
+	tenant, err := buildTenantCtx(profile)
+	if err != nil {
+		return "", err
+	}
+	data, localidade, mz, err := s.buscarPrevisao("", tenant)
+	if err != nil {
+		return "", err
+	}
+	return TextoPrevisao(data, localidade, dia, mz, utils.Agora(utils.ComFusoDoTelefone(ctx, tenant.Telefone))), nil
+}
+
+// TextoPrevisao escreve a previsão. A primeira linha de cada dia responde à
+// pergunta mais comum, "vai chover?".
+func TextoPrevisao(data *weather.WeatherData, localidade, dia string, mz bool, agora time.Time) string {
+	if data == nil {
+		return ""
+	}
+	deslocamento := map[string]int{"hoje": 0, "amanha": 1, "depois": 2}
+	alvo, umDia := deslocamento[dia]
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "🌦️ *Previsão do tempo — %s*\n", nomeDaLocalidade(localidade))
+	if c := data.Current; (!umDia || alvo == 0) && c.Condition.Text != "" {
+		umidade := "umidade"
+		if mz {
+			umidade = "humidade"
+		}
+		fmt.Fprintf(&b, "\nAgora: %.0f °C, %s, %s %d%%, vento %.0f km/h\n", c.TempC, condicao(c.Condition.Text, mz), umidade, c.Humidity, c.WindKph)
+	}
+	dias := 0
+	for _, f := range data.Forecast.ForecastDay {
+		d, err := time.Parse(time.DateOnly, f.Date)
+		if err != nil {
+			continue
+		}
+		hoje, _ := time.Parse(time.DateOnly, agora.Format(time.DateOnly))
+		n := int(d.Sub(hoje).Hours() / 24)
+		if n < 0 || (umDia && n != alvo) {
+			continue
+		}
+		dias++
+		fmt.Fprintf(&b, "\n*%s*\n%s\n🌡️ %.0f a %.0f °C · %s\n", tituloDoDia(d, n), textoChuva(f.Day.DailyChanceOfRain, mz),
+			f.Day.MinTempC, f.Day.MaxTempC, condicao(f.Day.Condition.Text, mz))
+	}
+	if dias == 0 {
+		return ""
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+func tituloDoDia(d time.Time, n int) string {
+	data := d.Format("02/01")
+	switch n {
+	case 0:
+		return "Hoje, " + data
+	case 1:
+		return "Amanhã, " + utils.DiaDaSemana(d) + ", " + data
+	}
+	nome := []rune(utils.DiaDaSemana(d))
+	return strings.ToUpper(string(nome[0])) + string(nome[1:]) + ", " + data
+}
+
+func textoChuva(chance int, mz bool) string {
+	frase := "☀️ Não deve chover"
+	switch {
+	case chance >= 70:
+		frase = "🌧️ Deve chover"
+	case chance >= 40:
+		frase = "🌦️ Pode chover"
+	case chance >= 20:
+		frase = "🌤️ Pouca chuva à vista"
+	}
+	if mz {
+		return fmt.Sprintf("%s (probabilidade de chuva: %d%%)", frase, chance)
+	}
+	return fmt.Sprintf("%s (chance de chuva: %d%%)", frase, chance)
+}
+
+func condicao(texto string, mz bool) string {
+	texto = strings.ReplaceAll(strings.ToLower(texto), "/chuvisco", "")
+	if mz {
+		texto = strings.ReplaceAll(texto, "pancadas de chuva", "aguaceiros")
+	}
+	return texto
+}
+
+// nomeDaLocalidade: "Boane,L" vira "Boane, Maputo"; "Uberlândia,MG" vira
+// "Uberlândia/MG".
+func nomeDaLocalidade(l string) string {
+	if distrito, prov, ok := zae.SepararDistritoProvincia(l); ok {
+		return distrito + ", " + zae.Provincias[prov]
+	}
+	if cidade, uf, ok := strings.Cut(l, ","); ok {
+		return strings.TrimSpace(cidade) + "/" + strings.TrimSpace(uf)
+	}
+	return l
 }
