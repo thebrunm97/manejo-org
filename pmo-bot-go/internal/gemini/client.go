@@ -788,6 +788,9 @@ func (c *Client) CallOpenRouter(ctx context.Context, sysInst string, history []l
 		Messages: messages,
 		Tools:    tools,
 	}
+	if agnosticSchema != nil {
+		req.MaxTokens = maxTokensEstruturado
+	}
 
 	resp, err := c.OpenAI.CreateChatCompletion(ctx, req)
 
@@ -881,6 +884,28 @@ func (c *Client) CallOpenRouter(ctx context.Context, sysInst string, history []l
 	return agnosticResp, nil
 }
 
+// maxTokensEstruturado limita as respostas em JSON (classificação, extração).
+// Sem limite, o modelo já ficou 30 s escrevendo "0.0000…" num campo, até o prazo
+// acabar: 11 mil tokens cobrados e jogados fora. Uma resposta normal tem perto
+// de 130. Cortada, ela não passa na validação e a mensagem segue pela IA geral.
+const maxTokensEstruturado = 2048
+
+func configGoogle(sysInst string, tools []*genai.Tool, schema *genai.Schema) *genai.GenerateContentConfig {
+	config := &genai.GenerateContentConfig{
+		Tools: tools,
+		SystemInstruction: &genai.Content{
+			Parts: []*genai.Part{{Text: sysInst}},
+		},
+		Temperature: genai.Ptr[float32](0.2),
+	}
+	if schema != nil {
+		config.ResponseMIMEType = "application/json"
+		config.ResponseSchema = schema
+		config.MaxOutputTokens = maxTokensEstruturado
+	}
+	return config
+}
+
 // CallGoogle executes a completion request via Google GenAI SDK.
 // It converts agnostic history and tools to the Google format and returns an agnostic response.
 // O parâmetro modelName é OBRIGATÓRIO e define qual modelo será efetivamente
@@ -897,19 +922,7 @@ func (c *Client) CallGoogle(ctx context.Context, modelName string, sysInst strin
 		tools = append(tools, f.ParaGoogle())
 	}
 
-	config := &genai.GenerateContentConfig{
-		Tools: tools,
-		SystemInstruction: &genai.Content{
-			Parts: []*genai.Part{{Text: sysInst}},
-		},
-		Temperature: genai.Ptr[float32](0.2),
-	}
-
-	// Injetar Structured Output se schema presente
-	if agnosticSchema != nil {
-		config.ResponseMIMEType = "application/json"
-		config.ResponseSchema = agnosticSchema
-	}
+	config := configGoogle(sysInst, tools, agnosticSchema)
 
 	// Converter Histórico
 	googleHistory := llm.ParaGoogleHistory(history)
