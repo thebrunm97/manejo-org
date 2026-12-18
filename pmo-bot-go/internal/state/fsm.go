@@ -435,6 +435,15 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	}
 	relembrarAviso(ctx, sbClient, historyManager, phone, profile.ID)
 
+	// 5.2 Consultas sem IA (sem desconto de créditos): ver consulta_direta.go
+	if !msg.IsImage {
+		if resposta, ferramenta := responderConsulta(ctx, mcpServer, profile, historyManager, phone, body); resposta != "" {
+			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, resposta, respondWithAudio)
+			recordLog(sbClient, profile, body, resposta, "", "", 0, 0, 0, 0, "consulta_sem_ia", map[string]interface{}{"ferramenta": ferramenta}, startTime, true, nil)
+			return ProcessResult{Success: true, Reason: "consulta_sem_ia"}
+		}
+	}
+
 	// 6. Intent Extraction (NER) & Intent Classification (Router) - Parallelized via errgroup
 	var authQuota bool
 	var unifiedRes llm.UnifiedIntentResult
