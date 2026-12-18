@@ -3,6 +3,7 @@ package webhook
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -126,6 +127,9 @@ func TestConfirmacaoSemIA(t *testing.T) {
 			Category:   mcp.CategoryDBWrite,
 			Options:    &mcp.ToolOptions{RequiresConfirmation: true},
 			Handler: func(_ context.Context, a map[string]interface{}, _ mcp.TenantCtx) (interface{}, error) {
+				if local, ok := a["talhao"]; ok {
+					*gravados = append(*gravados, fmt.Sprint("local: ", local))
+				}
 				*gravados = append(*gravados, a["cultura"].(string))
 				return map[string]interface{}{"status": "success", "message": "Gravado: " + a["cultura"].(string)}, nil
 			},
@@ -169,6 +173,20 @@ func TestConfirmacaoSemIA(t *testing.T) {
 		}
 		if h.handleHITLResponse(telConf, "sim", HITLVerdictApprove, false) || len(*gravados) != 1 {
 			t.Errorf("segundo sim gravou de novo: %v", *gravados)
+		}
+	})
+
+	t.Run("local que o produtor não disse não é gravado", func(t *testing.T) {
+		pedido := colheita("alface")
+		pedido.Args["talhao"] = "Horta"
+		conversar, gravados, _, zap, _ := novo(t, pedido)
+		conversar("Colhi 50 pés de alface", false)
+		if strings.Contains(ultimo(zap), "Horta") {
+			t.Errorf("a confirmação mostra local inventado: %q", ultimo(zap))
+		}
+		conversar("sim", false)
+		if strings.Join(*gravados, ",") != "alface" {
+			t.Errorf("gravados=%v", *gravados)
 		}
 	})
 

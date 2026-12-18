@@ -2,9 +2,13 @@ package mcp
 
 import (
 	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
 )
 
 // Os casos "Missing Profile" que existiam aqui antes do DT-67 testavam uma
@@ -26,15 +30,22 @@ func TestHandleCadastrarPropriedade_Validation(t *testing.T) {
 	assert.Contains(t, err.Error(), "nome da propriedade é obrigatório")
 }
 
-func TestHandleRegistrarManejoCampo_Validation(t *testing.T) {
-	server := &Server{}
-	ctx := context.Background()
-	tenant := TenantCtx{UserID: "user-123", PmoID: 10, PropriedadeID: 5}
+// Sem local o manejo é gravado assim mesmo: exigir o campo fazia a IA inventar.
+func TestHandleRegistrarManejoCampo_SemLocal(t *testing.T) {
+	var corpo string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		corpo = string(b)
+		io.WriteString(w, `{"id":"1"}`)
+	}))
+	defer srv.Close()
+	sb, err := supabase.NewClient(supabase.Config{URL: srv.URL, Key: "k"})
+	assert.NoError(t, err)
 
-	res, err := server.handleRegistrarManejoCampo(ctx, map[string]interface{}{"tipo_manejo": "Adubação"}, tenant)
-	assert.Error(t, err)
-	assert.Nil(t, res)
-	assert.Contains(t, err.Error(), "talhao_nome é obrigatório")
+	tenant := TenantCtx{UserID: "user-123", PmoID: 10, PropriedadeID: 5}
+	_, err = (&Server{supabase: sb}).handleRegistrarManejoCampo(context.Background(), map[string]interface{}{"tipo_manejo": "Adubação"}, tenant)
+	assert.NoError(t, err)
+	assert.Contains(t, corpo, `"talhao_nome":""`)
 }
 
 func TestHandleRegistrarCotaCooperativa_Validation(t *testing.T) {
