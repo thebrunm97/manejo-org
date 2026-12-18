@@ -77,12 +77,13 @@ func (b *bancoConf) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 type iaConf struct {
 	llm.LLMProvider
 	pedir    []llm.ChamadaFerramentaAgnostica
+	insiste  bool // repete a ferramenta em todos os turnos
 	chamadas int
 }
 
 func (l *iaConf) GenerateContent(_ context.Context, req llm.ContentRequest) (llm.RespostaAgnostica, error) {
 	l.chamadas++
-	if u := req.History[len(req.History)-1]; u.Role == llm.PapelUser {
+	if u := req.History[len(req.History)-1]; u.Role == llm.PapelUser || l.insiste {
 		return llm.RespostaAgnostica{ToolCalls: l.pedir}, nil
 	}
 	return llm.RespostaAgnostica{Texto: "Confirma?"}, nil
@@ -187,6 +188,30 @@ func TestConfirmacaoSemIA(t *testing.T) {
 		conversar("sim", false)
 		if strings.Join(*gravados, ",") != "alface" {
 			t.Errorf("gravados=%v", *gravados)
+		}
+	})
+
+	t.Run("a IA não confirma pelo produtor", func(t *testing.T) {
+		for _, insiste := range []bool{false, true} {
+			conversar, gravados, ia, zap, _ := novo(t)
+			ia.insiste = insiste
+			pedir := func(args map[string]interface{}) {
+				ia.pedir = []llm.ChamadaFerramentaAgnostica{{Nome: "registrar_teste", Args: args}}
+			}
+			pedir(map[string]interface{}{"cultura": "alface"})
+			conversar("Colhi 50 pés de alface", false)
+			pedir(map[string]interface{}{"cultura": "alface", "talhao": "Horta", "confirmed": true})
+			conversar("Foi na horta", false)
+			if len(*gravados) != 0 {
+				t.Fatalf("insiste=%v: gravou sem o sim: %v", insiste, *gravados)
+			}
+			if r := ultimo(zap); !strings.Contains(r, "Horta") || !strings.Contains(r, "SIM") {
+				t.Errorf("insiste=%v: devia pedir confirmação com o local: %q", insiste, r)
+			}
+			conversar("sim", false)
+			if strings.Join(*gravados, ",") != "local: Horta,alface" {
+				t.Errorf("insiste=%v: gravados=%v", insiste, *gravados)
+			}
 		}
 	})
 

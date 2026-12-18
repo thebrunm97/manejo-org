@@ -36,7 +36,7 @@ func cancelarConfirmacoes(ctx context.Context, phone string) {
 
 // guardarConfirmacoes deixa os registros prontos para o SIM. Ou todos, ou
 // nenhum: com metade guardada, o SIM gravaria só uma parte sem avisar. Sem
-// guardar, o SIM segue pela IA, como antes.
+// guardar, o SIM vai para a IA, que só consegue pedir a confirmação de novo.
 func (o *Orchestrator) guardarConfirmacoes(ctx context.Context, profile *supabase.Profile, tcs []llm.ChamadaFerramentaAgnostica) {
 	if o.HITL == nil || profile == nil || o.Phone == "" {
 		return
@@ -49,7 +49,7 @@ func (o *Orchestrator) guardarConfirmacoes(ctx context.Context, profile *supabas
 	for _, tc := range tcs {
 		rec.ToolName, rec.ToolArgs, rec.ActionLabel = tc.Nome, tc.Args, "Registro de "+nomeDaAcao(tc.Nome)
 		if _, err := o.HITL.RequestApproval(ctx, rec); err != nil {
-			log.Printf("⚠️ [HITL] Confirmação de %s não guardada, o SIM vai pela IA: %v", tc.Nome, err)
+			log.Printf("⚠️ [HITL] Confirmação de %s não guardada, o bot vai pedir de novo: %v", tc.Nome, err)
 			cancelarConfirmacoes(ctx, o.Phone)
 			return
 		}
