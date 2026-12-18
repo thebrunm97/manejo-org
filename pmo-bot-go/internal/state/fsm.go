@@ -425,6 +425,8 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, menuBuilder.String(), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "fazenda_menu_sent"}
 	}
+	relembrarAviso(ctx, sbClient, historyManager, phone, profile.ID)
+
 	// 6. Intent Extraction (NER) & Intent Classification (Router) - Parallelized via errgroup
 	var authQuota bool
 	var unifiedRes llm.UnifiedIntentResult

@@ -16,6 +16,7 @@ type bancoFalso struct {
 	enviados  []string
 	adiados   []string
 	adiadoAte time.Time
+	painel    []supabase.MessageInsert
 }
 
 func (b *bancoFalso) ReservarLembretes(context.Context) ([]supabase.Lembrete, error) {
@@ -27,6 +28,11 @@ func (b *bancoFalso) LembreteEnviado(_ context.Context, id string) error {
 }
 func (b *bancoFalso) AdiarLembrete(_ context.Context, id string, ate time.Time) error {
 	b.adiados, b.adiadoAte = append(b.adiados, id), ate
+	return nil
+}
+
+func (b *bancoFalso) InsertMessage(_ context.Context, m supabase.MessageInsert) error {
+	b.painel = append(b.painel, m)
 	return nil
 }
 
@@ -60,6 +66,9 @@ func TestEnviarVencidos(t *testing.T) {
 
 	if strings.Join(b.enviados, ",") != "ok,atrasado" || len(h.linhas) != 2 {
 		t.Errorf("enviados %v, histórico %v", b.enviados, h.linhas)
+	}
+	if len(b.painel) != 2 || b.painel[0].Phone != "5534999990000" || b.painel[0].Content != c.textos[0] {
+		t.Errorf("painel: %+v", b.painel)
 	}
 	if strings.Join(b.adiados, ",") != "falha" || !b.adiadoAte.Equal(agora.Add(esperaAposFalha)) {
 		t.Errorf("adiados %v até %v", b.adiados, b.adiadoAte)
