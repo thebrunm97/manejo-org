@@ -139,7 +139,7 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 	// --- HITL: SIM/NÃO a uma aprovação ou rascunho pendente ---
 	if h.cfg.HITLController != nil && !payload.IsAudio && !payload.IsImage {
 		verdict := ClassifyHITLResponse(payload.Body)
-		if verdict != HITLVerdictAmbiguous && h.handleHITLResponse(payload.From, verdict) {
+		if verdict != HITLVerdictAmbiguous && h.handleHITLResponse(payload.From, payload.Body, verdict, false) {
 			return admissao{status: admHITL}
 		}
 	}

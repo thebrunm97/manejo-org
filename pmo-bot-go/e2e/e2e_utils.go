@@ -21,11 +21,13 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/config"
 	"github.com/thebrunm97/pmo-bot-go/internal/adapter/embedcache"
 	"github.com/thebrunm97/pmo-bot-go/internal/gemini"
+	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
 	"github.com/thebrunm97/pmo-bot-go/internal/history"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
 	"github.com/thebrunm97/pmo-bot-go/internal/plantioref"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
+	"github.com/thebrunm97/pmo-bot-go/internal/state"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
 	"github.com/thebrunm97/pmo-bot-go/internal/weather"
 	"github.com/thebrunm97/pmo-bot-go/internal/webhook"
@@ -231,7 +233,12 @@ func novoBotE2E(t *testing.T, client *supabase.Client) *botE2E {
 	mcpServer.SetZaeTabela(tabZae)
 	mcpServer.SetInicioChuvas(weather.InicioDasChuvas)
 
+	// Como em produção: o "Sim, confirmo" grava sem passar pela IA.
+	hitl := guardrails.NewHITLController(os.Getenv("SUPABASE_URL"), os.Getenv("SUPABASE_KEY"))
+	state.SetHITL(hitl)
+
 	handler := webhook.NewHandler(webhook.Config{
+		HITLController: hitl,
 		Token:          webhookToken,
 		MaxMessageAge:  600,
 		SupabaseClient: client,

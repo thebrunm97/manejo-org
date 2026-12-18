@@ -77,6 +77,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	// confirmação — nunca o texto do LLM, que nos testes E2E chegou a
 	// anunciar "✅ Colheita registrada" com nada gravado.
 	var confirmacaoPendente *llm.ChamadaFerramentaAgnostica
+	// Todas as que esperam, por ferramenta+argumentos: "comprei adubo e colhi
+	// tomate" são duas, e a IA repetir a mesma chamada continua sendo uma.
+	pendentes := newPendentes()
 	var usedTools []string
 	effectiveModel := o.LLM.ModelName()
 
@@ -239,8 +242,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 			if confirmacaoPendente != nil {
 				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação (texto original: %q)", confirmacaoPendente.Nome, finalTexto)
-				finalTexto = textoPedidoConfirmacao(*confirmacaoPendente)
+				finalTexto = textoPedidoConfirmacao(pendentes.lista()...)
 				history[len(history)-1].Content = finalTexto
+				o.guardarConfirmacoes(ctx, profile, pendentes.lista())
 			}
 
 			if finalTexto != "" && o.OutputJudge != nil {
@@ -409,8 +413,14 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				if resMap["motivo"] == mcp.MotivoConfirmacaoPendente {
 					pendente := tc
 					confirmacaoPendente = &pendente
-				} else if confirmacaoPendente != nil && confirmacaoPendente.Nome == tc.Nome {
-					confirmacaoPendente = nil // a mesma ferramenta executou depois
+					pendentes.incluir(groupKey, tc, i)
+				} else if pendentes.remover(tc.Nome) {
+					// a mesma ferramenta executou depois
+					if l := pendentes.lista(); len(l) == 0 {
+						confirmacaoPendente = nil
+					} else {
+						confirmacaoPendente = &l[len(l)-1]
+					}
 				}
 
 				if msg, ok := resMap["message"].(string); ok && msg != "" {
@@ -620,23 +630,30 @@ func intentFromSystemPrompt(systemPrompt string) string {
 // textoPedidoConfirmacao monta, sem LLM, o pedido de confirmação de uma
 // ferramenta de gravação que ainda não executou, com os dados que serão
 // salvos — para o produtor conferir antes de responder SIM.
-func textoPedidoConfirmacao(tc llm.ChamadaFerramentaAgnostica) string {
-	acao := strings.ReplaceAll(strings.TrimPrefix(tc.Nome, "registrar_"), "_", " ")
-
-	chaves := make([]string, 0, len(tc.Args))
-	for k, v := range tc.Args {
-		if v == nil || v == "" || k == "confirmed" || k == "dry_run" || k == "idempotency_key" || k == "raw_payload_id" {
-			continue
-		}
-		chaves = append(chaves, k)
-	}
-	sort.Strings(chaves)
-
+func textoPedidoConfirmacao(tcs ...llm.ChamadaFerramentaAgnostica) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "📝 *Confirma o registro de %s?*\n", acao)
-	for _, k := range chaves {
-		fmt.Fprintf(&b, "\n• %s: %v", strings.ReplaceAll(k, "_", " "), tc.Args[k])
+	for i, tc := range tcs {
+		if i > 0 {
+			b.WriteString("\n\n")
+		}
+		chaves := make([]string, 0, len(tc.Args))
+		for k, v := range tc.Args {
+			if v == nil || v == "" || k == "confirmed" || k == "dry_run" || k == "idempotency_key" || k == "raw_payload_id" {
+				continue
+			}
+			chaves = append(chaves, k)
+		}
+		sort.Strings(chaves)
+
+		fmt.Fprintf(&b, "📝 *Confirma o registro de %s?*\n", nomeDaAcao(tc.Nome))
+		for _, k := range chaves {
+			fmt.Fprintf(&b, "\n• %s: %v", strings.ReplaceAll(k, "_", " "), tc.Args[k])
+		}
 	}
-	b.WriteString("\n\nResponda *SIM* para salvar, ou me diga o que corrigir. Ainda não salvei nada.")
+	if len(tcs) > 1 {
+		fmt.Fprintf(&b, "\n\nResponda *SIM* para salvar os %d, ou me diga o que corrigir. Ainda não salvei nada.", len(tcs))
+	} else {
+		b.WriteString("\n\nResponda *SIM* para salvar, ou me diga o que corrigir. Ainda não salvei nada.")
+	}
 	return b.String()
 }
