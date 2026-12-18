@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,7 +39,13 @@ type HITLRecord struct {
 	ActionLabel string                 `json:"action_label"`
 	Status      string                 `json:"status,omitempty"` // waiting | approved | rejected | expired
 	JobID       string                 `json:"job_id,omitempty"`
+	ExpiresAt   string                 `json:"expires_at,omitempty"`
 }
+
+// ValidadeConfirmacao é quanto tempo um pedido de SIM/NÃO espera. Eram 10
+// minutos, e 18 dos 28 pedidos em produção expiraram sem resposta: o produtor
+// está no campo. 45 é também a duração da memória da conversa e dos rascunhos.
+const ValidadeConfirmacao = 45 * time.Minute
 
 // HITLController manages the Human-in-the-Loop approval workflow.
 type HITLController struct {
@@ -185,6 +192,7 @@ func (h *HITLController) RequestApproval(ctx context.Context, rec HITLRecord) (t
 	id := generateID() // reuse crypto/rand helper from factory.go
 	rec.ID = id
 	rec.Status = "waiting"
+	rec.ExpiresAt = time.Now().Add(ValidadeConfirmacao).UTC().Format(time.RFC3339)
 
 	payload, err := json.Marshal(rec)
 	if err != nil {
@@ -280,6 +288,29 @@ func (h *HITLController) Reject(ctx context.Context, id string) error {
 	return nil
 }
 
+// CancelarPendentes marca como expirados os pedidos que esperam resposta deste
+// telefone. Sem isto, um "sim" dado a outra pergunta gravaria o pedido antigo.
+func (h *HITLController) CancelarPendentes(ctx context.Context, phone string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPatch,
+		fmt.Sprintf("%s/rest/v1/hitl_pending?from_phone=eq.%s&status=eq.waiting", h.supabaseURL, url.QueryEscape(phone)),
+		strings.NewReader(`{"status":"expired"}`))
+	if err != nil {
+		return err
+	}
+	h.setHeaders(req)
+	req.Header.Set("Prefer", "return=minimal")
+	resp, err := h.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("supabase error (%d): %s", resp.StatusCode, body)
+	}
+	return nil
+}
+
 // updateStatus performs a PATCH on the hitl_pending record and returns the full row.
 func (h *HITLController) updateStatus(ctx context.Context, id, status string) (*HITLRecord, error) {
 	// First fetch the record to capture tool_name and tool_args for response
@@ -357,8 +388,8 @@ func BuildConfirmationMessage(phone, label string, args map[string]interface{}) 
 		titulo, acao = "Confirma o registo?", "registar"
 	}
 	return fmt.Sprintf(
-		"*%s*\n%s\n\n%s\n\nResponda *SIM* para %s ou *NÃO* para cancelar.\n_Vale por 10 minutos._",
-		titulo, label, formatArgsForHuman(phone, args), acao,
+		"*%s*\n%s\n\n%s\n\nResponda *SIM* para %s ou *NÃO* para cancelar.\n_Vale por %d minutos._",
+		titulo, label, formatArgsForHuman(phone, args), acao, int(ValidadeConfirmacao.Minutes()),
 	)
 }
 

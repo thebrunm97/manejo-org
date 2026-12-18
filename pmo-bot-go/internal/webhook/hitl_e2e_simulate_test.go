@@ -55,6 +55,16 @@ func (m *MockHITLController) Reject(ctx context.Context, id string) error {
 	return nil
 }
 
+func (m *MockHITLController) CancelarPendentes(ctx context.Context, phone string) error {
+	for k, r := range m.Pending {
+		if r.FromPhone == phone && r.Status == "waiting" {
+			r.Status = "expired"
+			m.Pending[k] = r
+		}
+	}
+	return nil
+}
+
 func (m *MockHITLController) CreateOrSupersedeDraft(ctx context.Context, pmoID int64, userID, phone string, operations []domain.BatchMutationItem, summaryText string, ttlMinutes int) (string, *string, error) {
 	return "mock-draft-123", nil, nil
 }

@@ -13,6 +13,8 @@ type HITLHandler interface {
 	FindPendingByPhone(ctx context.Context, phone string) (*HITLRecord, error)
 	Approve(ctx context.Context, id string) (toolName string, toolArgs map[string]interface{}, err error)
 	Reject(ctx context.Context, id string) error
+	// CancelarPendentes encerra o que ainda espera SIM/NÃO deste telefone.
+	CancelarPendentes(ctx context.Context, phone string) error
 
 	// Phase 2.2 Mutation Drafts Two-Phase Commit methods
 	CreateOrSupersedeDraft(ctx context.Context, pmoID int64, userID, phone string, operations []domain.BatchMutationItem, summaryText string, ttlMinutes int) (draftID string, supersededID *string, err error)

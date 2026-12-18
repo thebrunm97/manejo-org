@@ -251,7 +251,7 @@ func TestBuildConfirmationMessage_CompraMZ(t *testing.T) {
 
 	want := "*Confirma o registo?*\nCompra de esterco — 3.000,00 MT\n\n" +
 		"• Produto: esterco\n• Quantidade: 2 sacos\n• Valor: 3.000,00 MT\n• Data: 10/10/2026\n\n" +
-		"Responda *SIM* para registar ou *NÃO* para cancelar.\n_Vale por 10 minutos._"
+		"Responda *SIM* para registar ou *NÃO* para cancelar.\n_Vale por 45 minutos._"
 	assert.Equal(t, want, msg)
 	assert.NotContains(t, msg, "_valor")
 	assert.NotContains(t, msg, "R$")

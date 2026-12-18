@@ -329,6 +329,14 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		return ProcessResult{Success: false, Reason: "profile_not_found"}
 	}
 
+	// "Sim" falado: o webhook só reconhece texto, a transcrição chega aqui.
+	if msg.IsAudio && responderPendente != nil && responderPendente(phone, body) {
+		return ProcessResult{Success: true, Reason: "confirmacao_sem_ia"}
+	}
+	// Qualquer outra mensagem muda de assunto ou corrige o pedido: o "sim"
+	// seguinte já não responde a ele. A IA ainda pode gravar pelo histórico.
+	cancelarConfirmacoes(ctx, phone)
+
 	bodyLower := strings.ToLower(strings.TrimSpace(body))
 
 	// 3.0 Moçambique: resposta à pergunta da localização feita logo após o

@@ -11,6 +11,7 @@ func TestClassifyHITLResponse(t *testing.T) {
 		"1", "sim", "SIM", "Sim.", "s", "ok", "OK!", "confirma", "confirmar",
 		"confirmo", "pode salvar", "salva", "salvar", "correto", "pode gravar",
 		"tá certo", "ta certo", "positivo",
+		"Sim, confirmo", "sim pode salvar", "Isso mesmo!", "pode registrar", "sim, por favor", "pode guardar", "👍", "👍🏽", "Está tudo certo",
 	}
 
 	for _, text := range approvals {
@@ -23,6 +24,7 @@ func TestClassifyHITLResponse(t *testing.T) {
 	rejections := []string{
 		"2", "nao", "NAO", "não", "Não!", "n", "cancela", "cancelar",
 		"cancelo", "errado", "anular", "descartar", "deixa quieto", "não salva",
+		"não registra", "cancela por favor", "Não, obrigado",
 	}
 
 	for _, text := range rejections {
@@ -38,6 +40,7 @@ func TestClassifyHITLResponse(t *testing.T) {
 		"Qual é a dosagem de adubo?",
 		"10 caixas",
 		"sim, mas altera o talhão para o 2",
+		"não cancela", "não, pode salvar", "sim, pode cancelar", "não está certo", "confirma?", "obrigado", "", "sim 12",
 	}
 
 	for _, text := range ambiguous {

@@ -119,6 +119,10 @@ func NewHandler(cfg Config) *Handler {
 		limiter: rate.NewLimiter(rate.Every(4*time.Second), 1), // 1 req a cada 4s = 15 RPM
 	}
 
+	if cfg.HITLController != nil {
+		state.SetResponderPendente(h.responderPorAudio)
+	}
+
 	// Initialize the legacy memory worker pool
 	h.legacyPool = NewMemoryWorkerPool(cfg.WorkerCount, cfg.QueueSize, h)
 	h.legacyPool.Start()
@@ -280,8 +284,9 @@ func (h *Handler) handleHealth(c *gin.Context) {
 // then falls back to legacy single-tool HITL records.
 // If an affirmative/rejection response was explicit but no draft exists or is expired,
 // it informs the user and returns true to short-circuit.
-func (h *Handler) handleHITLResponse(phone string, verdict HITLVerdict) bool {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+// textoNoPainel: a mensagem do produtor já foi gravada em messages.
+func (h *Handler) handleHITLResponse(phone, texto string, verdict HITLVerdict, textoNoPainel bool) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	phone = utils.SanitizePhone(phone)
@@ -363,84 +368,123 @@ func (h *Handler) handleHITLResponse(phone string, verdict HITLVerdict) bool {
 		}
 	}
 
-	// 3. Fallback: check legacy single-tool HITL records (hitl_pending)
-	rec, err := h.cfg.HITLController.FindPendingByPhone(ctx, phone)
-	if err != nil {
-		log.Printf("⚠️ [HITL] Erro ao buscar aprovação legada para %s: %v", phone, err)
-		return false
-	}
-
-	if rec != nil {
-		log.Printf("🔔 [HITL] Registro legado encontrado: token=%s tool=%s phone=%s verdict=%s", rec.ID, rec.ToolName, phone, verdict)
+	// 3. Registros avulsos à espera (hitl_pending). Mais de um só quando a mesma
+	// pergunta pediu confirmação de todos ("comprei adubo e colhi tomate"):
+	// cada mensagem nova cancela os anteriores.
+	var respostas []string
+	for len(respostas) < maxConfirmacoes {
+		rec, err := h.cfg.HITLController.FindPendingByPhone(ctx, phone)
+		if err != nil {
+			log.Printf("⚠️ [HITL] Erro ao buscar aprovação para %s: %v", phone, err)
+			break
+		}
+		if rec == nil {
+			break
+		}
 		if verdict == HITLVerdictReject {
-			if err := h.cfg.HITLController.Reject(ctx, rec.ID); err != nil {
+			if err := h.cfg.HITLController.CancelarPendentes(ctx, phone); err != nil {
 				log.Printf("⚠️ [HITL] Erro ao rejeitar: %v", err)
 			}
-			if h.cfg.WhatsAppClient != nil {
-				_ = h.cfg.WhatsAppClient.Send(context.Background(), ports.OutboundEnvelope{To: phone, Type: ports.OutboundTypeText, Text: porPais(phone, "✅ Operação cancelada conforme solicitado. Nenhuma alteração foi registrada no sistema.", "✅ Cancelado. Nada foi guardado no seu caderno.")})
-			}
-			return true
+			respostas = append(respostas, porPais(phone, "✅ Cancelado. Nada foi salvo no seu caderno.", "✅ Cancelado. Nada foi guardado no seu caderno."))
+			break
 		}
-
-		if verdict == HITLVerdictApprove {
-			toolName, toolArgs, err := h.cfg.HITLController.Approve(ctx, rec.ID)
-			if err != nil {
-				log.Printf("❌ [HITL] Erro ao aprovar registro legado: %v", err)
-				if h.cfg.WhatsAppClient != nil {
-					_ = h.cfg.WhatsAppClient.Send(context.Background(), ports.OutboundEnvelope{To: phone, Type: ports.OutboundTypeText, Text: "⚠️ Ocorreu um erro ao processar sua confirmação. Por favor, tente registrar novamente."})
-				}
-				return true
-			}
-
-			toolCtx, toolCancel := context.WithTimeout(context.Background(), 20*time.Second)
-			defer toolCancel()
-
-			// Perfil completo: a ferramenta precisa da propriedade ativa e do
-			// telefone (moeda, limites). Antes ia só ID+PMO, e a compra caía
-			// sem propriedade.
-			profile := &supabase.Profile{ID: rec.UserID, Telefone: phone}
-			if h.cfg.SupabaseClient != nil {
-				if p, err := h.cfg.SupabaseClient.GetProfileByPhone(phone); err == nil && p != nil && p.ID == rec.UserID {
-					profile = p
-				}
-			}
-			if rec.PmoID != nil {
-				profile.PmoAtivoID = *rec.PmoID // o PMO que o produtor confirmou
-			}
-
-			// O produtor acabou de responder SIM: é a confirmação que a trava
-			// RequiresConfirmation da ferramenta exige. Sem isto a ferramenta
-			// devolvia a instrução interna "Você DEVE pedir permissão...".
-			if toolArgs == nil {
-				toolArgs = map[string]interface{}{}
-			}
-			toolArgs["confirmed"] = true
-
-			guard := mcp.NewLoopGuard(3)
-			result, toolErr := h.cfg.MCPServer.CallToolWithGuard(toolCtx, guard, toolName, toolArgs, profile)
-
-			if toolErr != nil {
-				log.Printf("❌ [HITL] Execução da ferramenta legada %s falhou: %v", toolName, toolErr)
-				if h.cfg.WhatsAppClient != nil {
-					_ = h.cfg.WhatsAppClient.Send(context.Background(), ports.OutboundEnvelope{To: phone, Type: ports.OutboundTypeText, Text: "❌ Não consegui fazer o registro. Por favor, envie de novo."})
-				}
-				return true
-			}
-
-			msg, ok := mensagemDoResultadoAprovado(result)
-			if !ok {
-				log.Printf("❌ [HITL] Ferramenta %s não gravou após SIM: %v", toolName, result)
-			} else if p := state.IniciarComplementoCompra(h.cfg.HistoryManager, phone, result); p != "" {
-				msg += "\n\n" + p
-			}
-			if h.cfg.WhatsAppClient != nil {
-				_ = h.cfg.WhatsAppClient.Send(context.Background(), ports.OutboundEnvelope{To: phone, Type: ports.OutboundTypeText, Text: msg})
-			}
-			return true
+		msg, encerrado := h.executarConfirmado(ctx, phone, rec)
+		respostas = append(respostas, msg)
+		if !encerrado {
+			break // continua "waiting": tentar de novo aqui daria laço
 		}
 	}
+	if len(respostas) == 0 {
+		return false
+	}
+	log.Printf("telemetry event=confirmacao_sem_ia verdict=%s registros=%d", verdict, len(respostas))
+	h.responderConfirmacao(phone, texto, strings.Join(respostas, "\n\n"), textoNoPainel)
+	return true
+}
 
-	return false
+// responderPorAudio trata o "sim" falado, depois da transcrição.
+func (h *Handler) responderPorAudio(phone, texto string) bool {
+	verdict := ClassifyHITLResponse(texto)
+	return verdict != HITLVerdictAmbiguous && h.handleHITLResponse(phone, texto, verdict, true)
+}
+
+// maxConfirmacoes limita quantos registros um único SIM grava.
+const maxConfirmacoes = 10
+
+// executarConfirmado grava o registro que o produtor acabou de confirmar.
+// encerrado=false quando o pedido continua à espera no banco.
+func (h *Handler) executarConfirmado(ctx context.Context, phone string, rec *guardrails.HITLRecord) (msg string, encerrado bool) {
+	log.Printf("🔔 [HITL] Confirmado: token=%s tool=%s phone=%s", rec.ID, rec.ToolName, phone)
+	toolName, toolArgs, err := h.cfg.HITLController.Approve(ctx, rec.ID)
+	if err != nil {
+		log.Printf("❌ [HITL] Erro ao aprovar: %v", err)
+		return "⚠️ Ocorreu um erro ao processar sua confirmação. Por favor, tente registrar novamente.", false
+	}
+
+	toolCtx, toolCancel := context.WithTimeout(ctx, 20*time.Second)
+	defer toolCancel()
+
+	// Perfil completo: a ferramenta precisa da propriedade ativa e do
+	// telefone (moeda, limites). Antes ia só ID+PMO, e a compra caía
+	// sem propriedade.
+	profile := &supabase.Profile{ID: rec.UserID, Telefone: phone}
+	if h.cfg.SupabaseClient != nil {
+		if p, err := h.cfg.SupabaseClient.GetProfileByPhone(phone); err == nil && p != nil && p.ID == rec.UserID {
+			profile = p
+		}
+	}
+	if rec.PmoID != nil {
+		profile.PmoAtivoID = *rec.PmoID // o PMO que o produtor confirmou
+	}
+
+	// O produtor acabou de responder SIM: é a confirmação que a trava
+	// RequiresConfirmation da ferramenta exige. Sem isto a ferramenta
+	// devolvia a instrução interna "Você DEVE pedir permissão...".
+	if toolArgs == nil {
+		toolArgs = map[string]interface{}{}
+	}
+	toolArgs["confirmed"] = true
+
+	result, toolErr := h.cfg.MCPServer.CallToolWithGuard(toolCtx, mcp.NewLoopGuard(3), toolName, toolArgs, profile)
+	if toolErr != nil {
+		log.Printf("❌ [HITL] Execução da ferramenta %s falhou: %v", toolName, toolErr)
+		return "❌ Não consegui fazer o registro. Por favor, envie de novo.", true
+	}
+
+	msg, ok := mensagemDoResultadoAprovado(result)
+	if !ok {
+		log.Printf("❌ [HITL] Ferramenta %s não gravou após SIM: %v", toolName, result)
+	} else if p := state.IniciarComplementoCompra(h.cfg.HistoryManager, phone, result); p != "" {
+		msg += "\n\n" + p
+	}
+	return msg, true
+}
+
+// responderConfirmacao envia o resultado e o guarda na conversa e no painel.
+// Sem a conversa, a IA veria o pedido ainda em aberto e poderia gravar de novo.
+func (h *Handler) responderConfirmacao(phone, texto, resposta string, textoNoPainel bool) {
+	if h.cfg.HistoryManager != nil {
+		h.cfg.HistoryManager.AddMessage(phone, "user", texto)
+		h.cfg.HistoryManager.AddMessage(phone, "assistant", resposta)
+	}
+	if h.cfg.WhatsAppClient != nil {
+		if err := h.cfg.WhatsAppClient.Send(context.Background(), ports.OutboundEnvelope{To: phone, Type: ports.OutboundTypeText, Text: resposta}); err != nil {
+			log.Printf("⚠️ [HITL] Resultado da confirmação não enviado: %v", err)
+		}
+	}
+	if h.cfg.SupabaseClient != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		msgs := []supabase.MessageInsert{{Phone: phone, Content: resposta, Role: "assistant"}}
+		if !textoNoPainel {
+			msgs = append([]supabase.MessageInsert{{Phone: phone, Content: texto, Role: "user"}}, msgs...)
+		}
+		for _, m := range msgs {
+			if err := h.cfg.SupabaseClient.InsertMessage(ctx, m); err != nil {
+				log.Printf("⚠️ [HITL] Confirmação fora do histórico do painel: %v", err)
+			}
+		}
+	}
 }
 
 // mensagemDoResultadoAprovado traduz o retorno da ferramenta executada após o
