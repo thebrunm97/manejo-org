@@ -370,6 +370,10 @@ type Localizacao struct {
 }
 
 // AcaoEstruturada represents a single extracted action or entity.
+//
+// A ordem dos campos é a ordem em que o modelo os escreve (schema.ForGoogle). O
+// último precisa ser um que o modelo saiba encerrar: com valor_total no fim, uma
+// colheita sem valor virava milhares de zeros (DT-148).
 type AcaoEstruturada struct {
 	Intencao          string      `json:"intencao,omitempty" jsonschema:"description=Mapeamento para fluxo legado: registro, limpeza, propagacao, compostagem, registro_financeiro, duvida, saudacao"`
 	Atividade         string      `json:"atividade,omitempty" jsonschema:"description=Nome da atividade agrícola identificada"`
@@ -378,13 +382,12 @@ type AcaoEstruturada struct {
 	InsumoGenerico    bool        `json:"insumo_generico,omitempty"`
 	Quantidade        string      `json:"quantidade,omitempty" jsonschema:"description=Valor numérico da quantidade (ex: 10, 50.5)"`
 	Unidade           string      `json:"unidade,omitempty" jsonschema:"description=Unidade de medida (kg, L, m, canteiros)"`
+	ValorTotal        string      `json:"valor_total,omitempty" jsonschema:"description=Valor financeiro total (ex: 1500.00)"`
 	Localizacao       Localizacao `json:"localizacao,omitempty"`
 	Data              string      `json:"data,omitempty" jsonschema:"description=Data no formato YYYY-MM-DD"`
 	AlertaOrganico    bool        `json:"alerta_organico,omitempty" jsonschema:"description=True se houver suspeita de insumo não permitido"`
 	HouveDescartes    bool        `json:"houve_descartes,omitempty"`
 	QtdDescartes      string      `json:"qtd_descartes,omitempty"`
-	NecessitaMaisInfo bool        `json:"necessita_mais_info,omitempty" jsonschema:"description=True se informações obrigatórias estiverem faltando"`
-	PerguntaAoUsuario string      `json:"pergunta_ao_usuario,omitempty" jsonschema:"description=Pergunta específica para solicitar dados faltantes"`
 	Fornecedor        string      `json:"fornecedor,omitempty"`
 	NotaFiscal        string      `json:"nota_fiscal,omitempty"`
 	Marca             string      `json:"marca,omitempty"`
@@ -397,7 +400,8 @@ type AcaoEstruturada struct {
 	Responsavel       string      `json:"responsavel,omitempty"`
 	Lote              string      `json:"lote,omitempty"`
 	Cliente           string      `json:"cliente,omitempty"`
-	ValorTotal        string      `json:"valor_total,omitempty" jsonschema:"description=Valor financeiro total (ex: 1500.00)"`
+	NecessitaMaisInfo bool        `json:"necessita_mais_info,omitempty" jsonschema:"description=True se informações obrigatórias estiverem faltando"`
+	PerguntaAoUsuario string      `json:"pergunta_ao_usuario,omitempty" jsonschema:"description=Pergunta específica para solicitar dados faltantes"`
 }
 
 // UnifiedIntentResult combines classification and multi-entity extraction.
@@ -412,10 +416,11 @@ type UnifiedIntentResult struct {
 }
 
 // EvidenceEvaluation represents the evaluation of a single RAG chunk.
+// Reasoning vem antes de Score para o modelo justificar antes de dar a nota.
 type EvidenceEvaluation struct {
 	ChunkIndex int    `json:"chunk_index" jsonschema:"required,description=Index of the chunk in the input list (0-based)" validate:"min=0"`
-	Score      int    `json:"score" jsonschema:"required,description=Agronomic evidence relevance score (1 to 5)" validate:"required,min=1,max=5"`
 	Reasoning  string `json:"reasoning" jsonschema:"required,description=Detailed reasoning for the score based on Crop, Management practice, and Target/Goal" validate:"required"`
+	Score      int    `json:"score" jsonschema:"required,description=Agronomic evidence relevance score (1 to 5)" validate:"required,min=1,max=5"`
 }
 
 // MetaRAGResult wraps a slice of EvidenceEvaluation for structured JSON output.

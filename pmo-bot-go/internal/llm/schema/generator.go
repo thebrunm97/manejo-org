@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 
@@ -60,9 +61,54 @@ func ForGoogle(jsonBytes []byte) (*genai.Schema, error) {
 		s.Type = genai.TypeObject
 	}
 
-	// Gemini specific tweaks can be added here (e.g., removing unsupported keywords).
-	// For now, we trust the direct unmarshal.
+	if err := manterOrdem(jsonBytes, &s); err != nil {
+		return nil, fmt.Errorf("failed to keep property order for google: %w", err)
+	}
 	return &s, nil
+}
+
+// manterOrdem copia para PropertyOrdering a ordem dos campos da struct Go, que
+// se perde em genai.Schema (Properties é um map). Sem ela o Gemini escreve os
+// campos em ordem alfabética e, se o último for um texto que não se aplica à
+// mensagem, fica preso nele até o limite de tokens (DT-148).
+func manterOrdem(jsonBytes []byte, s *genai.Schema) error {
+	var no struct {
+		Properties json.RawMessage `json:"properties"`
+		Items      json.RawMessage `json:"items"`
+	}
+	if err := json.Unmarshal(jsonBytes, &no); err != nil {
+		return err
+	}
+	if len(no.Items) > 0 && s.Items != nil {
+		if err := manterOrdem(no.Items, s.Items); err != nil {
+			return err
+		}
+	}
+	if len(no.Properties) == 0 {
+		return nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(no.Properties))
+	if _, err := dec.Token(); err != nil { // abre o objeto
+		return err
+	}
+	for dec.More() {
+		chave, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		var valor json.RawMessage
+		if err := dec.Decode(&valor); err != nil {
+			return err
+		}
+		nome := chave.(string) // chave de objeto JSON é sempre texto
+		s.PropertyOrdering = append(s.PropertyOrdering, nome)
+		if filho := s.Properties[nome]; filho != nil {
+			if err := manterOrdem(valor, filho); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // DecodeAndValidate unmarshals a raw JSON string from an LLM and validates

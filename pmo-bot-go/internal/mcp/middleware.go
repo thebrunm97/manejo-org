@@ -131,7 +131,7 @@ func formatValidationError(err error) (map[string]interface{}, error) {
 
 		for _, fieldErr := range validationErrors {
 			switch fieldErr.Tag() {
-			case "required":
+			case "required", "ne": // ne=0: a IA manda 0 quando o produtor não disse
 				missing = append(missing, fieldErr.Field())
 			default:
 				invalid = append(invalid, fmt.Sprintf("%s (falhou na regra: %s)", fieldErr.Field(), fieldErr.Tag()))

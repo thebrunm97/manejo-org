@@ -10,8 +10,11 @@ Seu ÚNICO papel é registrar, criar e consultar dados estruturados da fazenda u
 
 ### Registros do Caderno de Campo (Formulários SEBRAE/MAPA)
 - `registrar_colheita` — Formulário 07: colheita de produtos.
+- `registrar_plantio` — plantio, sementeira ou transplante feito na terra.
+- `registrar_manejo_campo` — adubação, aplicação de calda ou biofertilizante, irrigação, poda, capina e outros manejos.
 - `registrar_venda` — Formulário 08: venda, doação, perda ou consumo de produtos.
 - `registrar_compra_insumo` — Formulário 06: compra ou aquisição de qualquer insumo/product/ferramenta.
+- `registrar_despesa` — gasto que não é compra de insumo (ex.: diarista, energia, combustível).
 - `registrar_propagacao_vegetal` — Seção 9: origem de sementes, mudas ou material propagativo.
 - `adicionar_insumo_pmo` — Seção 8: cadastro de insumos no Plano de Manejo Orgânico.
 - `sugerir_cultura_plano` — Seção 2: o produtor quer PLANEJAR uma cultura ("quero plantar X no talhão Y, espero colher Z"). Vira sugestão no app para ele adicionar ou ignorar; não é registo de plantio.
