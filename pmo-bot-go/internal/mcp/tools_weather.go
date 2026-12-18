@@ -41,6 +41,7 @@ func (s *Server) handleConsultarPrevisaoTempo(ctx context.Context, args map[stri
 	// Como formataremos focando 100% no WhatsApp, o LLM vai traduzir isso para o produtor.
 	// Passamos os dados agrícolas (Evapotranspiração, UV) "cruamente" como o usuário solicitou (no objeto data).
 	mensagem := fmt.Sprintf("Previsão do tempo obtida com sucesso para a localidade (%s). Formate a resposta de forma amigável com emojis (☀️, 🌧️, 🌡️) e seja conciso. Se houver índices como Evapotranspiração ou UV relevantes para o manejo agronômico atual do agricultor, mencione isso no contexto.", localidade)
+	mensagem += nomesDosDias(data, utils.Agora(ctx))
 	if mz {
 		mensagem += " " + vocabularioClimaMZ
 	}
@@ -49,6 +50,35 @@ func (s *Server) handleConsultarPrevisaoTempo(ctx context.Context, args map[stri
 		"localidade": localidade,
 		"clima":      data,
 	}, nil
+}
+
+// nomesDosDias diz ao LLM qual data é hoje, amanhã e que dia da semana é cada
+// uma. Só com as datas ele errava a conta: numa sexta, chamou o domingo de sábado.
+func nomesDosDias(data *weather.WeatherData, agora time.Time) string {
+	if data == nil {
+		return ""
+	}
+	hoje := agora.Format(time.DateOnly)
+	amanha := agora.AddDate(0, 0, 1).Format(time.DateOnly)
+	var dias []string
+	for _, f := range data.Forecast.ForecastDay {
+		d, err := time.Parse(time.DateOnly, f.Date)
+		if err != nil {
+			continue
+		}
+		nome := utils.DiaDaSemana(d)
+		switch f.Date {
+		case hoje:
+			nome = "hoje, " + nome
+		case amanha:
+			nome = "amanhã, " + nome
+		}
+		dias = append(dias, f.Date+" = "+nome)
+	}
+	if len(dias) == 0 {
+		return ""
+	}
+	return " Dias da previsão: " + strings.Join(dias, "; ") + ". Use estes nomes e não calcule o dia da semana."
 }
 
 var errSemLocalizacao = errors.New("propriedade sem localização no cadastro")

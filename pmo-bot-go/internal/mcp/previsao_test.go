@@ -92,3 +92,24 @@ func TestPrevisaoPronta(t *testing.T) {
 		t.Errorf("sem localização: %q %v", txt, err)
 	}
 }
+
+// Pergunta com cidade vai pela IA: ela recebe os dias já nomeados.
+func TestPrevisaoParaIATrazONomeDosDias(t *testing.T) {
+	sexta := time.Date(2026, 12, 18, 17, 44, 0, 0, time.UTC)
+	quer := " Dias da previsão: 2026-12-18 = hoje, sexta-feira; 2026-12-19 = amanhã, sábado; 2026-12-20 = domingo. Use estes nomes e não calcule o dia da semana."
+	if tem := nomesDosDias(climaDeTeste(sexta), sexta); tem != quer {
+		t.Errorf("tem  %q\nquer %q", tem, quer)
+	}
+
+	original := buscarClima
+	defer func() { buscarClima = original }()
+	ctx := utils.ComFusoDoTelefone(context.Background(), "258841234567")
+	buscarClima = func(_, _, _ string) (*weather.WeatherData, error) { return climaDeTeste(utils.Agora(ctx)), nil }
+	r, err := (&Server{}).handleConsultarPrevisaoTempo(ctx, map[string]interface{}{"cidade_informada": "Boane, Maputo"}, TenantCtx{Telefone: "258841234567"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if msg, _ := r.(map[string]interface{})["mensagem"].(string); !strings.Contains(msg, "= hoje, ") || !strings.Contains(msg, "= amanhã, ") {
+		t.Errorf("a IA não recebeu os dias: %q", msg)
+	}
+}
