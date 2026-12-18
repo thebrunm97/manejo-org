@@ -41,6 +41,11 @@ var CalcularAdubacaoDef = llm.FerramentaAgnostica{
 	},
 }
 
+// descLocal: campo obrigatório ou com exemplo fazia a IA inventar o local
+// ("Horta" para quem só disse "colhi 50 pés de alface"). Ver também
+// state/local_informado.go, que remove o que o produtor não disse.
+const descLocal = "Talhão, canteiro ou área, com o nome que o produtor usou. Só preencha se ele disse onde foi; se não disse, omita o campo e registre assim mesmo."
+
 // RegistrarPlantioDef defines the schema for the RegistrarPlantio mutation tool.
 var RegistrarPlantioDef = llm.FerramentaAgnostica{
 	Name:        "RegistrarPlantio",
@@ -62,7 +67,7 @@ var RegistrarPlantioDef = llm.FerramentaAgnostica{
 			},
 			"talhao_nome": map[string]interface{}{
 				"type":        "string",
-				"description": "Nome do talhão onde foi feito o plantio.",
+				"description": descLocal,
 			},
 			"data": map[string]interface{}{
 				"type":        "string",
@@ -73,7 +78,7 @@ var RegistrarPlantioDef = llm.FerramentaAgnostica{
 				"description": "Origem das mudas ou sementes (Opcional).",
 			},
 		},
-		"required": []string{"especies", "quantidade_valor", "quantidade_unidade", "talhao_nome"},
+		"required": []string{"especies", "quantidade_valor", "quantidade_unidade"},
 	},
 }
 
@@ -485,7 +490,7 @@ func (s *Server) InitializeTools() {
 				"properties": map[string]interface{}{
 					"data":            map[string]interface{}{"type": "string", "description": "Data da colheita (YYYY-MM-DD)."},
 					"cultura":         map[string]interface{}{"type": "string", "description": "Nome da cultura colhida (Ex: Alface Crespa, Tomate)."},
-					"talhao":          map[string]interface{}{"type": "string", "description": "Nome do talhão onde foi colhido (Ex: Talhão 01)."},
+					"talhao":          map[string]interface{}{"type": "string", "description": descLocal},
 					"quantidade":      map[string]interface{}{"type": "number", "description": "Quantidade colhida."},
 					"unidade":         map[string]interface{}{"type": "string", "description": "Unidade de medida (Ex: kg, maços, caixas)."},
 					"destino_inicial": map[string]interface{}{"type": "string", "description": "Para onde foi o produto logo após a colheita (Ex: Depósito, Câmara Fria, Lavagem).", "default": "Depósito"},
@@ -494,7 +499,7 @@ func (s *Server) InitializeTools() {
 						"description": "O valor total em dinheiro gasto na operação (opcional).",
 					},
 				},
-				"required": []string{"cultura", "talhao", "quantidade", "unidade"},
+				"required": []string{"cultura", "quantidade", "unidade"},
 			},
 		},
 		Category: CategoryDBWrite,
@@ -956,7 +961,7 @@ func (s *Server) InitializeTools() {
 					},
 					"talhao_nome": map[string]interface{}{
 						"type":        "string",
-						"description": "Nome do talhão onde a atividade foi realizada (Ex: Talhão 01, Horta).",
+						"description": descLocal,
 					},
 					"canteiro_numero": map[string]interface{}{
 						"type":        "integer",
@@ -983,7 +988,7 @@ func (s *Server) InitializeTools() {
 						"description": "Observações agronômicas ou notas adicionais.",
 					},
 				},
-				"required": []string{"tipo_manejo", "talhao_nome"},
+				"required": []string{"tipo_manejo"},
 			},
 		},
 		Category: CategoryDBWrite,
@@ -1100,7 +1105,7 @@ var ProposeBatchMutationsDef = llm.FerramentaAgnostica{
 						},
 						"payload": map[string]interface{}{
 							"type":        "object",
-							"description": "Dados da operação (ex: produto, quantidade_valor, quantidade_unidade, talhao_nome, valor_total, etc.).",
+							"description": "Dados da operação (ex: produto, quantidade_valor, quantidade_unidade, talhao_nome, valor_total, etc.). talhao_nome: " + descLocal,
 						},
 					},
 					"required": []string{"type", "payload"},

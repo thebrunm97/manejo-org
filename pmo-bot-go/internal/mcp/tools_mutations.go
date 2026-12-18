@@ -134,10 +134,7 @@ func (s *Server) handleRegistrarManejoCampo(ctx context.Context, args map[string
 		tipoManejo = "Manejo Geral"
 	}
 
-	talhaoNome, _ := args["talhao_nome"].(string)
-	if talhaoNome == "" {
-		return nil, fmt.Errorf("talhao_nome é obrigatório para registrar manejo")
-	}
+	talhaoNome, _ := args["talhao_nome"].(string) // opcional: só o que o produtor disse
 
 	payloadArg := map[string]interface{}{
 		"tipo_manejo":       tipoManejo,

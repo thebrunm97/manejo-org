@@ -79,7 +79,7 @@ type RegistrarColheitaSchema struct {
 	Cultura    string `json:"cultura" validate:"required"`
 	Quantidade string `json:"quantidade" validate:"required"`
 	Unidade    string `json:"unidade" validate:"required"`
-	Talhao     string `json:"talhao" validate:"required"`
+	Talhao     string `json:"talhao"`
 	Data       string `json:"data"`
 	Destino    string `json:"destino"`
 	Lote       string `json:"lote"`

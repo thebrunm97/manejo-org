@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -292,6 +293,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		todasDiretas := true
 		for _, tc := range resp.ToolCalls {
 			usedTools = append(usedTools, tc.Nome)
+			removerLocalInventado(tc.Args, history)
 			log.Printf("telemetry event=tool_invoked intent=%s tool=%s turno=%d ferramentas_ofertadas=%d",
 				loopIntent, tc.Nome, i+1, len(tools))
 			trace = append(trace, TraceEvent{
@@ -648,6 +650,9 @@ func textoPedidoConfirmacao(tcs ...llm.ChamadaFerramentaAgnostica) string {
 		fmt.Fprintf(&b, "📝 *Confirma o registro de %s?*\n", nomeDaAcao(tc.Nome))
 		for _, k := range chaves {
 			fmt.Fprintf(&b, "\n• %s: %v", strings.ReplaceAll(k, "_", " "), tc.Args[k])
+		}
+		if tc.Nome == "registrar_colheita" && !slices.Contains(chaves, "talhao") {
+			b.WriteString("\n• local: não informado (se quiser, diga onde foi)")
 		}
 	}
 	if len(tcs) > 1 {
