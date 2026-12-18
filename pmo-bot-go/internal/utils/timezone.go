@@ -72,3 +72,7 @@ func Agora(ctx context.Context) time.Time {
 
 // Hoje é a data de Agora em AAAA-MM-DD.
 func Hoje(ctx context.Context) string { return Agora(ctx).Format(time.DateOnly) }
+
+var diasDaSemana = [...]string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"}
+
+func DiaDaSemana(t time.Time) string { return diasDaSemana[t.Weekday()] }
