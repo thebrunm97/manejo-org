@@ -40,6 +40,7 @@
 
 | ID | Item | Decisão Necessária | Opções |
 |----|------|---------------------|--------|
+| DT-151 | `registrar_plantio`, `registrar_manejo_campo` e parte de `registrar_avicultura` gravam direto, sem SIM, abaixo de 2.500 kg/L (`guardrails.RequiresHITL`); colheita, venda, compra e despesa sempre pedem confirmação | Plantio e manejo também devem pedir SIM? | (a) Pedir sempre / (b) Manter direto, com aviso depois |
 | DT-08 | Política de acesso ao painel Knowledge Ops | Reabrir para produtores ou manter restrito ao admin? | (a) Abrir para produtores / (b) Restrito a admin |
 
 ## 🟡 Em Andamento
@@ -55,6 +56,7 @@
 
 | ID | Item | Concluído em | Observações |
 |----|------|---------------|-------------|
+| DT-150 | **A IA confirmava o registro no lugar do produtor.** | 2026-12-18 | Com o pedido de confirmação aberto, "Foi na horta" fez a IA repetir `registrar_colheita` com `confirmed: true`, e o registro foi para o caderno sem o SIM; o "Não" seguinte recebeu um falso "cancelado". O orquestrador agora descarta `confirmed` vindo da IA: só o SIM lido pelo webhook grava. Se a IA gastar os turnos repetindo a ferramenta, o pedido de confirmação sai assim mesmo. Os prompts proíbem dizer que um registro salvo foi cancelado. |
 | DT-148 | **A classificação travava em quase todo registro, e o travamento escondia uma gravação sem confirmação.** | 2026-12-18 | Sem `PropertyOrdering`, o Gemini escreve os campos em ordem alfabética; `valor_total` era o último, e sem valor na mensagem o modelo não encerrava o texto (15 de 15 chamadas com 3 frases de registro). `schema.ForGoogle` agora manda a ordem da struct (15 de 15 terminaram, ~200 tokens, ~1,2 s); mudar só a descrição do campo não resolveu. Com a classificação funcionando, a entrevista antiga do FSM tomaria "Foi na horta" como quantidade e gravaria 0 no caderno sem pedir confirmação: saiu, e quem pergunta o que falta é a IA com as ferramentas. Colheita e venda com quantidade 0 contam como dado faltando. Na amostra final, 1 de 29 classificações ainda saiu inválida depois de 4,8 s (causa não confirmada; a mesma frase passou nas 3 repetições). O limite do DT-146 contém esses casos. |
 | DT-147 | **Dois PRs ao mesmo tempo derrubavam o E2E do bot um do outro.** | 2026-12-18 | As rodadas usam o mesmo produtor do staging, e uma cancelou a confirmação pendente da outra (#60 e #61). `backend-e2e.yml` agora roda em fila, com limite de 15 min. O GitHub guarda só uma na espera: com uma terceira, a que esperava é cancelada e precisa ser rodada de novo. |
 | DT-145 | **A IA inventava o talhão do registro.** | 2026-12-18 | "Colhi 50 pés de alface" pediu confirmação com `talhao: Horta`, que o produtor não disse nem tem cadastrado. O campo era obrigatório em `registrar_colheita`, `registrar_plantio` e `registrar_manejo_campo`. Agora é opcional, e `state/local_informado.go` remove o local que não apareceu na conversa (também em lotes e no rateio de compra); a confirmação da colheita diz "local: não informado". Para medir: `telemetry event=local_inventado_removido`. |

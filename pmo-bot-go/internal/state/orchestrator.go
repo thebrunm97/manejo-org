@@ -294,6 +294,13 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		for _, tc := range resp.ToolCalls {
 			usedTools = append(usedTools, tc.Nome)
 			removerLocalInventado(tc.Args, history)
+			// Só o SIM do produtor confirma, e quem lê o SIM é o webhook. A IA
+			// mandava confirmed=true ao ouvir "Foi na horta" e o registro ia para
+			// o caderno sem confirmação (DT-150).
+			if _, ok := tc.Args["confirmed"]; ok {
+				log.Printf("telemetry event=confirmacao_da_ia_ignorada tool=%s", tc.Nome)
+				delete(tc.Args, "confirmed")
+			}
 			log.Printf("telemetry event=tool_invoked intent=%s tool=%s turno=%d ferramentas_ofertadas=%d",
 				loopIntent, tc.Nome, i+1, len(tools))
 			trace = append(trace, TraceEvent{
@@ -456,6 +463,14 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: finalTexto})
 			return finalTexto, history, trace, usage, effectiveModel, nil
 		}
+	}
+
+	// A IA gastou os turnos repetindo a ferramenta: o pedido vai assim mesmo.
+	if l := pendentes.lista(); len(l) > 0 {
+		pedido := textoPedidoConfirmacao(l...)
+		history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: pedido})
+		o.guardarConfirmacoes(ctx, profile, l)
+		return pedido, history, trace, usage, effectiveModel, nil
 	}
 
 	return "Desculpe, excedi o limite de passos para processar sua solicitação.", history, trace, usage, effectiveModel, nil
