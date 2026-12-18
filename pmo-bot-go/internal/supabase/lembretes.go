@@ -16,6 +16,8 @@ type Lembrete struct {
 	Telefone string    `json:"telefone"`
 	Texto    string    `json:"texto"`
 	Quando   time.Time `json:"quando"`
+	// EnviadoEm só vem preenchido em UltimoLembreteEnviado.
+	EnviadoEm time.Time `json:"enviado_em"`
 }
 
 // CriarLembrete agenda um lembrete. Repetir o mesmo texto para o mesmo horário
@@ -66,6 +68,22 @@ func (c *Client) ReservarLembretes(ctx context.Context) ([]Lembrete, error) {
 func (c *Client) LembreteEnviado(ctx context.Context, id string) error {
 	return c.atualizarLembrete(ctx, "id=eq."+url.QueryEscape(id),
 		map[string]interface{}{"status": "enviado", "enviado_em": time.Now().UTC().Format(time.RFC3339)})
+}
+
+// UltimoLembreteEnviado devolve o aviso mais recente que o produtor recebeu
+// depois de desde, ou nil.
+func (c *Client) UltimoLembreteEnviado(ctx context.Context, userID string, desde time.Time) (*Lembrete, error) {
+	body, err := c.doRequestWithContext(ctx, http.MethodGet, fmt.Sprintf(
+		"%s/rest/v1/lembretes?user_id=eq.%s&status=eq.enviado&enviado_em=gt.%s&select=id,telefone,texto,quando,enviado_em&order=enviado_em.desc&limit=1",
+		c.config.URL, url.QueryEscape(userID), url.QueryEscape(desde.UTC().Format(time.RFC3339))), nil)
+	if err != nil {
+		return nil, err
+	}
+	var out []Lembrete
+	if err := json.Unmarshal(body, &out); err != nil || len(out) == 0 {
+		return nil, err
+	}
+	return &out[0], nil
 }
 
 // AdiarLembrete devolve à fila um lembrete cujo envio falhou.

@@ -16,6 +16,7 @@ type BancoLembretes interface {
 	ReservarLembretes(ctx context.Context) ([]supabase.Lembrete, error)
 	LembreteEnviado(ctx context.Context, id string) error
 	AdiarLembrete(ctx context.Context, id string, ate time.Time) error
+	InsertMessage(ctx context.Context, msg supabase.MessageInsert) error
 }
 
 // Historico guarda o lembrete na conversa, para a IA entender um "já fiz".
@@ -56,7 +57,7 @@ func enviarVencidos(ctx context.Context, banco BancoLembretes, canal ports.Chann
 		return
 	}
 	for _, l := range vencidos {
-		texto := textoLembrete(l, agora)
+		texto := TextoLembrete(l, agora)
 		// Sem o ctx de parada: um deploy no meio do envio deixaria o lembrete
 		// enviado sem a marcação, e ele sairia de novo.
 		c, cancelar := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
@@ -73,12 +74,17 @@ func enviarVencidos(ctx context.Context, banco BancoLembretes, canal ports.Chann
 			if hist != nil {
 				hist.AddMessage(l.Telefone, "assistant", texto)
 			}
+			// O painel de conversas lê a tabela messages, não a memória do bot.
+			if err := banco.InsertMessage(c, supabase.MessageInsert{Phone: l.Telefone, Content: texto, Role: "assistant"}); err != nil {
+				log.Printf("⚠️ [Lembretes] %s enviado, mas fora do histórico do painel: %v", l.ID, err)
+			}
 		}
 		cancelar()
 	}
 }
 
-func textoLembrete(l supabase.Lembrete, agora time.Time) string {
+// TextoLembrete monta o aviso como o produtor o recebe em agora.
+func TextoLembrete(l supabase.Lembrete, agora time.Time) string {
 	atraso := ""
 	if agora.Sub(l.Quando) > 30*time.Minute {
 		atraso = fmt.Sprintf(" (era para %s)", l.Quando.In(utils.FusoDoTelefone(l.Telefone)).Format("02/01 às 15:04"))

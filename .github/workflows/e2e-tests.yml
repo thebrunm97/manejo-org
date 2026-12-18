@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main, develop]
 
+# As rodadas gravam no mesmo usuário e PMO do staging: duas ao mesmo tempo
+# apagam os registros uma da outra e falham. Uma espera a outra. O GitHub guarda
+# só uma na espera; com uma terceira, a que esperava é cancelada (rodar de novo).
+concurrency:
+  group: e2e-staging
+  cancel-in-progress: false
+
 jobs:
   test:
     # Fixo em 24.04: o ubuntu-latest passou a ser 26.04, que o Playwright 1.57

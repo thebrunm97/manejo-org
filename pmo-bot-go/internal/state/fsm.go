@@ -425,6 +425,8 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, menuBuilder.String(), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "fazenda_menu_sent"}
 	}
+	relembrarAviso(ctx, sbClient, historyManager, phone, profile.ID)
+
 	// 6. Intent Extraction (NER) & Intent Classification (Router) - Parallelized via errgroup
 	var authQuota bool
 	var unifiedRes llm.UnifiedIntentResult
@@ -637,14 +639,15 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	if len(unifiedRes.Intents) == 1 && unifiedRes.Intents[0] == llm.IntentChat && len(unifiedRes.Entities) == 0 {
 		log.Printf("⚡ [FSM] Fast-Track: Mensagem de CHAT simples.")
 
-		// If the message looks like a confirmation word (SIM/NÃO) but no HITL
-		// token exists, the producer may be confused or responding to an expired
-		// request. Route to Orchestrator so the LLM can give a helpful reply
-		// instead of the generic greeting.
+		// A saudação genérica só serve para abrir conversa. Com uma em andamento,
+		// "sim, confirmo" ou "já fiz" respondem ao que o bot disse antes: caíam
+		// aqui quando a IA não extraía nada, o produtor lia "Olá! Como posso
+		// ajudar?" e o registro que ele confirmou não era gravado.
 		bodyNorm := strings.ToUpper(strings.TrimSpace(body))
 		isApprovalWord := bodyNorm == "SIM" || bodyNorm == "NÃO" || bodyNorm == "NAO"
-		if isApprovalWord {
-			log.Printf("⚡ [FSM] Fast-Track: Palavra de aprovação sem HITL pendente — redirecionando ao Orchestrator para resposta contextual.")
+		emConversa := historyManager != nil && len(historyManager.GetHistory(phone)) > 0
+		if isApprovalWord || emConversa {
+			log.Printf("⚡ [FSM] Fast-Track: resposta a uma conversa em andamento — redirecionando ao Orchestrator.")
 			filteredTools := mcpServer.GetToolsForIntent("CHAT")
 			resMsg, res := handleDuvidaFallback(ctx, wpClient, ttsClient, phone, llmClient, body, respondWithAudio, sbClient, profile, startTime, 0, 0, "CHAT", filteredTools, guard, historyManager, mcpServer, agentDomain, fastRouterRes, memoryCache)
 			if resMsg != "" {
