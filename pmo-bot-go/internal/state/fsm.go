@@ -641,13 +641,11 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	}
 
 	// O roteador não tem uma intenção para lembretes: "me lembra sexta de
-	// aplicar a calda" saía como CHAT (resposta genérica) ou como registro, e aí
-	// a entrevista perguntava a quantidade de calda. Sem as entidades, a
-	// mensagem inteira vai para a IA com as ferramentas de registro e lembrete.
+	// aplicar a calda" saía como CHAT (resposta genérica). Como DATABASE, ela vai
+	// para a IA com as ferramentas de registro e lembrete.
 	if pedeLembrete(body) {
 		log.Printf("⏰ [FSM] Pedido de lembrete — Intents forçados para [DATABASE]")
 		unifiedRes.Intents = []llm.Intent{llm.IntentDatabase}
-		unifiedRes.Entities = nil
 	}
 
 	log.Printf("🧭 [FSM] Intents: %v | Entities: %d | Guard: ON", unifiedRes.Intents, len(unifiedRes.Entities))
@@ -716,59 +714,12 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 			log.Printf("⏩ [FSM] Pulando IntentChat em mensagem mista (%d intents totais)", len(unifiedRes.Intents))
 			continue
 		}
-		// 1. Verificar se há alguma entidade relacionada a esta intenção que precise de entrevista
-		var interviewEntity *llm.AcaoEstruturada
-		var interviewEntityIndex int = -1
-		for idxEntity, entity := range unifiedRes.Entities {
-			if entityMatchesIntent(entity.Intencao, intent) {
-				isMissingQty := (entity.Intencao == "registro" || entity.Intencao == "registro_financeiro") &&
-					parseToFloat(entity.Quantidade) <= 0 &&
-					entity.Atividade != "Compra/Aquisição" &&
-					entity.Intencao != "registro_financeiro" // financeiro puro usa valor_total, não quantidade
+		// Se faltar algum dado, quem pergunta é a IA com as ferramentas de
+		// registro, e a resposta do produtor volta para ela. A entrevista que
+		// ficava aqui lia qualquer resposta ("Foi na horta", "não") como
+		// quantidade e gravava no caderno sem pedir confirmação (DT-148).
 
-				if entity.NecessitaMaisInfo || entity.PerguntaAoUsuario != "" || isMissingQty {
-					interviewEntity = &entity
-					interviewEntityIndex = idxEntity
-					break
-				}
-			}
-		}
-
-		if interviewEntity != nil {
-			log.Printf("⏸️ [FSM] Ação pendente de informações (Entrevista para %s). Suspendendo loop.", interviewEntity.InsumoCultura)
-
-			// Preparar pergunta da entrevista
-			question := interviewEntity.PerguntaAoUsuario
-			if question == "" {
-				item := interviewEntity.InsumoCultura
-				if item == "" {
-					item = interviewEntity.InsumoAplicado
-				}
-				if item != "" {
-					question = fmt.Sprintf("Qual a quantidade exata de *%s* utilizada?", item)
-				} else {
-					question = "Qual a quantidade exata utilizada?"
-				}
-			}
-
-			// Salvar o estado da FSM e entidades pendentes
-			if historyManager != nil {
-				pending := unifiedRes.Entities[interviewEntityIndex:]
-				historyManager.SetFSMState(phone, StateAguardandoQuantidade, toMap(interviewEntity), pending)
-			}
-
-			// Prepend sucessos anteriores, se houver
-			if len(finalResponses) > 0 {
-				header := "✅ Processados com sucesso:\n" + strings.Join(finalResponses, "\n\n") + "\n\n---\n\n"
-				question = header + question
-			}
-
-			finalResponses = append(finalResponses, question)
-			lastRes = ProcessResult{Success: false, Reason: "missing_quantity"}
-			break // Interrompe o processamento das intenções seguintes
-		}
-
-		// 2. Descobrir as ferramentas MCP apenas para esta intenção
+		// 1. Descobrir as ferramentas MCP apenas para esta intenção
 		var filteredTools []llm.FerramentaAgnostica
 		if routerCfg.EnableFastRouter && fastRouterErr == nil && fastRouterRes.Confidence > 0 && !routerCfg.EnableFastRouterShadow {
 			log.Printf("🛡️ [FSM] Aplicando FilterToolsByRouterResult (FastRouter) para intenção: %s", intent)
@@ -781,7 +732,7 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 			filteredTools = mcpServer.GetToolsForIntent(string(intent))
 		}
 
-		// 3. Executar o loop de agente isolado para esta intenção
+		// 2. Executar o loop de agente isolado para esta intenção
 		resMsg, res := handleDuvidaFallback(ctx, wpClient, ttsClient, phone, llmClient, body, respondWithAudio, sbClient, profile, startTime, 0, 0, string(intent), filteredTools, guard, historyManager, mcpServer, agentDomain, fastRouterRes, memoryCache)
 
 		if resMsg != "" {
@@ -820,22 +771,6 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	log.Printf("⚠️ [FSM] Nenhuma resposta gerada após processamento completo. Enviando fallback.")
 	sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, "Desculpe, não consegui processar sua mensagem. Pode tentar novamente?", respondWithAudio)
 	return ProcessResult{Success: false, Reason: "empty_aggregated_response"}
-}
-
-// entityMatchesIntent resolves whether a extracted action's intention maps to a high-level intent
-func entityMatchesIntent(entityIntencao string, intent llm.Intent) bool {
-	switch intent {
-	case llm.IntentDatabase:
-		return entityIntencao == "registro" || entityIntencao == "limpeza" || entityIntencao == "propagacao" || entityIntencao == "compostagem"
-	case llm.IntentFinance:
-		return entityIntencao == "registro_financeiro"
-	case llm.IntentRAG:
-		return entityIntencao == "duvida"
-	case llm.IntentChat:
-		return entityIntencao == "saudacao"
-	default:
-		return false
-	}
 }
 
 // dispatchEntity routes a single action to its respective handler and returns the response string

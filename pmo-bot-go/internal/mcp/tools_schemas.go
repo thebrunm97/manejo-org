@@ -77,7 +77,7 @@ type RegistrarDespesaSchema struct {
 type RegistrarColheitaSchema struct {
 	PmoID      int    `json:"-"`
 	Cultura    string `json:"cultura" validate:"required"`
-	Quantidade string `json:"quantidade" validate:"required"`
+	Quantidade string `json:"quantidade" validate:"required,ne=0"`
 	Unidade    string `json:"unidade" validate:"required"`
 	Talhao     string `json:"talhao"`
 	Data       string `json:"data"`
@@ -132,7 +132,7 @@ type RegistrarLimpezaToolSchema struct {
 
 type RegistrarVendaToolSchema struct {
 	Produto    string `json:"produto" validate:"required"`
-	Quantidade string `json:"quantidade" validate:"required"`
+	Quantidade string `json:"quantidade" validate:"required,ne=0"`
 	Unidade    string `json:"unidade" validate:"required"`
 	Destinacao string `json:"destinacao" validate:"required"`
 }
