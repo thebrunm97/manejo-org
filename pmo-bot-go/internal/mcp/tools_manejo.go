@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"log"
 	"strings"
-	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 type AlocacaoTalhao struct {
@@ -98,7 +98,7 @@ func (s *Server) handleRegistrarLimpeza(ctx context.Context, args map[string]int
 		"dosagem":           sanitize(args["dosagem"]),
 		"responsavel":       sanitize(args["responsavel"]),
 		"observacao":        sanitize(args["observacao"]),
-		"data":              time.Now().Format("2006-01-02"),
+		"data":              utils.Hoje(ctx),
 	}
 	if rawPayloadID, ok := args["raw_payload_id"].(string); ok && rawPayloadID != "" {
 		payload["raw_payload_id"] = rawPayloadID
@@ -164,7 +164,7 @@ func (s *Server) handleRegistrarPropagacaoVegetal(ctx context.Context, args map[
 	} else {
 		pmoIDValue = nil
 	}
-	dataArg := time.Now().Format("2006-01-02")
+	dataArg := utils.Hoje(ctx)
 	res, err := s.supabase.RegistrarOperacaoCampoRPC(ctx, map[string]interface{}{
 		"pmo_id_arg":         pmoIDValue,
 		"propriedade_id_arg": propID,
@@ -199,7 +199,7 @@ func (s *Server) handleRegistrarCompostagem(ctx context.Context, args map[string
 		"materiais":           sanitize(args["materiais"]),
 		"temperatura":         args["temperatura"],
 		"observacao":          sanitize(args["observacao"]),
-		"data":                time.Now().Format("2006-01-02"),
+		"data":                utils.Hoje(ctx),
 	}
 	if rawPayloadID, ok := args["raw_payload_id"].(string); ok && rawPayloadID != "" {
 		payload["raw_payload_id"] = rawPayloadID
@@ -276,7 +276,7 @@ func (s *Server) handleRegistrarCompraInsumo(ctx context.Context, args map[strin
 
 	dataCompra := sanitize(args["data_compra"])
 	if dataCompra == "" {
-		dataCompra = time.Now().Format("2006-01-02")
+		dataCompra = utils.Hoje(ctx)
 	}
 	valorTotal, _ := parseArgToFloat(args["valor_total"])
 

@@ -4,7 +4,7 @@ Plano escrito em 2026-12-15. Duas janelas separadas, para saber qual mudança
 causou um eventual problema.
 
 **Situação:** janela 1 feita em 2026-12-15 (52 pacotes, kernel 6.8.0-155, reinício às
-20:03 UTC, tudo validado). Faltam a ativação do RabbitMQ e a atualização do Redis e do Caddy.
+20:03 UTC, tudo validado). RabbitMQ 4.4.2 ativado em 2026-12-16. Falta atualizar o Redis e o Caddy.
 
 ## O que já foi conferido
 
@@ -73,7 +73,12 @@ Se der errado:
 Restaurar o snapshot volta a VPS inteira no tempo. Os dados dos produtores ficam
 no Supabase e não são afetados.
 
-## Ativação do RabbitMQ 4.4
+## Ativação do RabbitMQ 4.4 (feita em 2026-12-16)
+
+Testada com mensagens reais em 2026-12-18. Mensagem enviada com o bot parado às 09:56:58;
+webhook desistiu às 09:59:28; bot religado às 10:01:10; resposta às 10:02:07, uma só. Os
+comandos abaixo ficam como referência, por exemplo para trocar a senha de novo (nesse
+caso, com o volume já criado, é preciso também `rabbitmqctl change_password`).
 
 A partir daqui a Evolution entrega cada mensagem recebida por dois caminhos: o webhook
 e a fila `message`. Bot fora do ar: a fila guarda as mensagens, e o bot processa na volta

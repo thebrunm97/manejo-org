@@ -51,7 +51,7 @@ func (s *Server) handleConsultarRegistros(ctx context.Context, args map[string]i
 	}
 
 	modo, _ := args["modo"].(string)
-	agora := time.Now().In(utils.TimezoneSistema())
+	agora := utils.Agora(ctx)
 	if modo == "resumo" {
 		// Resumo é sempre de todos os tipos; sem período, vale o mês corrente.
 		f.Grupo, grupo = "", ""

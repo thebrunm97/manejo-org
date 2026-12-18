@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"fmt"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 	"github.com/thebrunm97/pmo-bot-go/internal/zae"
 	"log"
 	"time"
@@ -151,7 +152,7 @@ func (s *Server) handleRegistrarManejoCampo(ctx context.Context, args map[string
 	if data, ok := args["data"].(string); ok && data != "" {
 		payloadArg["data"] = data
 	} else {
-		payloadArg["data"] = time.Now().Format("2006-01-02")
+		payloadArg["data"] = utils.Hoje(ctx)
 	}
 
 	if rawPayloadID, exists := args["raw_payload_id"]; exists {
@@ -196,7 +197,7 @@ func (s *Server) handleRegistrarCotaCooperativa(ctx context.Context, args map[st
 
 	dataEntrega, _ := args["data_prevista_entrega"].(string)
 	if dataEntrega == "" {
-		dataEntrega = time.Now().AddDate(0, 1, 0).Format("2006-01-02")
+		dataEntrega = utils.Agora(ctx).AddDate(0, 1, 0).Format("2006-01-02")
 	}
 
 	obs, _ := args["observacoes"].(string)

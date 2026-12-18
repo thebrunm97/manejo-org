@@ -33,7 +33,6 @@ import (
 // Store é a base do ZARC aberta para leitura.
 type Store struct {
 	db  *sql.DB
-	sha string // sha256 do arquivo, logado no startup para rastrear a versão no ar
 
 	// safraVigente sai de SELECT MAX(safra_ini) no Open, não do calendário.
 	// A safra que vale é a que está DENTRO do arquivo: uma heurística de mês
@@ -74,7 +73,7 @@ func Open(path string) (*Store, error) {
 		return nil, fmt.Errorf("base ZARC ilegível em %s: %w", path, err)
 	}
 
-	s := &Store{db: db, sha: hashArquivo(path)}
+	s := &Store{db: db}
 	if err := db.QueryRow(`SELECT COALESCE(MAX(safra_ini), 0) FROM janelas`).Scan(&s.safraVigente); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("base ZARC sem tabela janelas utilizável: %w", err)
@@ -83,10 +82,6 @@ func Open(path string) (*Store, error) {
 }
 
 func (s *Store) Close() error { return s.db.Close() }
-
-// SHA identifica qual build da base está carregado — o mesmo valor impresso
-// pelo zarc_build.py e guardado no MANIFEST.txt junto do backup.
-func (s *Store) SHA() string { return s.sha }
 
 // SafraVigente é a safra mais recente presente no arquivo.
 func (s *Store) SafraVigente() int { return s.safraVigente }
@@ -290,7 +285,11 @@ func SepararCidadeUF(s string) (cidade, uf string) {
 	return s, ""
 }
 
-func hashArquivo(path string) string {
+// SHA256 identifica qual build da base está no ar — o mesmo valor impresso pelo
+// zarc_build.py e guardado no MANIFEST.txt junto do backup. Lê o arquivo inteiro
+// (~380 MB, dezenas de segundos com a CPU limitada da produção): chame fora do
+// caminho de partida do bot. Devolve "" se o arquivo não puder ser lido.
+func SHA256(path string) string {
 	f, err := os.Open(path)
 	if err != nil {
 		return ""

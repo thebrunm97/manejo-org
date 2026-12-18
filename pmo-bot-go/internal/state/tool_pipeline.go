@@ -67,7 +67,7 @@ func (m *HITLMiddleware) duplicata(ctx context.Context, req *ToolRequest) (bool,
 	if !ok {
 		return false, ""
 	}
-	agora := time.Now().In(utils.TimezoneSistema())
+	agora := utils.Agora(ctx)
 	quando, achou := m.BuscarDuplicata(ctx, produto, qtd, agora.Add(-guardrails.JanelaDuplicata))
 	if !achou {
 		return false, ""
@@ -258,4 +258,3 @@ func (h *MCPExecutionHandler) Execute(ctx context.Context, req *ToolRequest) (To
 	}
 	return ToolResponse{Result: result}, nil
 }
-

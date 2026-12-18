@@ -3,6 +3,7 @@ package webhook
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"log/slog"
 	"time"
@@ -53,8 +54,8 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 	log.Printf("📨 [%s] Recebida De: %s | Tipo: %s | Body: %.100s",
 		canal, payload.From, payload.Type, payload.Body)
 
-	if payload.Body == "" && !payload.IsAudio && !payload.IsImage {
-		log.Println("⏭️  Mensagem sem texto (mídia não-suportada) — ignorando")
+	if payload.Body == "" && !payload.IsAudio && !payload.IsImage && payload.MidiaSemSuporte == "" {
+		log.Println("⏭️  Mensagem sem conteúdo para o bot (figurinha, reação, edição…) — ignorando")
 		return admissao{status: admSemConteudo}
 	}
 
@@ -79,7 +80,7 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 	}
 
 	// --- Idade ---
-	if agora := time.Now(); h.antigaDemais(payload.Timestamp, agora) {
+	if agora := time.Now(); h.antigaDemais(payload.Timestamp, agora, utils.FusoDoTelefone(payload.From)) {
 		idade := agora.Sub(payload.Timestamp).Seconds()
 		log.Printf("⏳ TTL DROP: [%s] Mensagem de %.1fs atrás ignorada", canal, idade)
 		h.sendDebouncedWarning(ctx, payload.From)
@@ -94,13 +95,22 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 		} else if isPaused {
 			log.Printf("⏸️ Bot pausado para %s. Inserindo mensagem e ignorando processamento.", payload.From)
 			// Insere à mão: a mensagem não vai passar pelo worker.
+			conteudo := payload.Body
+			if payload.MidiaSemSuporte != "" {
+				conteudo = "[enviou " + payload.MidiaSemSuporte + "]"
+			}
 			_ = h.cfg.SupabaseClient.InsertMessage(ctx, supabase.MessageInsert{
 				Phone:   payload.From,
-				Content: payload.Body,
+				Content: conteudo,
 				Role:    "user",
 			})
 			return admissao{status: admPausada}
 		}
+	}
+
+	if payload.MidiaSemSuporte != "" {
+		h.avisarMidiaSemSuporte(ctx, payload.From, payload.MidiaSemSuporte)
+		return admissao{status: admSemConteudo}
 	}
 
 	// --- Limite por produtor ---
@@ -160,13 +170,33 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 	return admissao{status: admProcessada}
 }
 
+// avisarMidiaSemSuporte diz ao produtor que o bot não abre aquele tipo de
+// mensagem, em vez de deixá-lo sem resposta. Um aviso por período: um álbum
+// chega como uma mensagem por foto. A chave é separada da dos avisos de
+// instabilidade, para um não calar o outro.
+func (h *Handler) avisarMidiaSemSuporte(ctx context.Context, from, midia string) {
+	if h.cfg.WhatsAppClient == nil {
+		return
+	}
+	if d, err := h.cfg.WarningLimiter.Allow(ctx, "midia:"+from); err != nil || !d.Allowed {
+		return
+	}
+	texto := porPais(from,
+		fmt.Sprintf("Ainda não consigo abrir %s por aqui. 🙏\n\nMe conte por texto ou áudio o que você quer registrar ou perguntar.", midia),
+		fmt.Sprintf("Ainda não consigo abrir %s por aqui. 🙏\n\nConte-me por texto ou áudio o que quer registar ou perguntar.", midia))
+	if err := h.cfg.WhatsAppClient.Send(context.Background(), ports.OutboundEnvelope{To: from, Type: ports.OutboundTypeText, Text: texto}); err != nil {
+		log.Printf("⚠️ Falha ao avisar %s sobre mídia sem suporte: %v", from, err)
+	}
+}
+
 // antigaDemais decide se a mensagem chegou tarde demais para ser processada.
 //
 // Até MaxMessageAge passa sempre. Até MaxDelayedAge (mensagem que esperou na
 // fila enquanto o bot estava fora, ou que o WhatsApp segurou durante uma queda)
 // passa só se for do mesmo dia: a IA recebe a data de HOJE no prompt, então um
-// "colhi 20 kg hoje" enviado ontem à noite seria gravado com a data errada.
-func (h *Handler) antigaDemais(enviada, agora time.Time) bool {
+// "colhi 20 kg hoje" enviado ontem à noite seria gravado com a data errada. O
+// dia é o do produtor (fuso).
+func (h *Handler) antigaDemais(enviada, agora time.Time, fuso *time.Location) bool {
 	idade := agora.Sub(enviada).Seconds()
 	if idade <= h.cfg.MaxMessageAge {
 		return false
@@ -174,7 +204,6 @@ func (h *Handler) antigaDemais(enviada, agora time.Time) bool {
 	if idade > h.cfg.MaxDelayedAge {
 		return true
 	}
-	fuso := utils.TimezoneSistema()
 	return enviada.In(fuso).Format(time.DateOnly) != agora.In(fuso).Format(time.DateOnly)
 }
 

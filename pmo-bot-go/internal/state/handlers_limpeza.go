@@ -9,6 +9,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/groq"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 // handleLimpeza implements SEBRAE Form 04 logic for rural infrastructure cleaning
@@ -18,7 +19,7 @@ func handleLimpeza(ctx context.Context, ext *groq.ExtractionResult, profile *sup
 	pmoID := profile.PmoAtivoID
 	dataLimpeza := ext.Data
 	if dataLimpeza == "" {
-		dataLimpeza = time.Now().Format("2006-01-02")
+		dataLimpeza = utils.Hoje(ctx)
 	}
 
 	payload := map[string]interface{}{
@@ -60,4 +61,3 @@ func handleLimpeza(ctx context.Context, ext *groq.ExtractionResult, profile *sup
 
 	return botResponse, ProcessResult{Success: true, Reason: "limpeza_saved", TransactionID: id}
 }
-

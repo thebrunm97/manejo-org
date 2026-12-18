@@ -866,7 +866,15 @@ func ParseWebhook(rawBody []byte) (*ports.IncomingEnvelope, error) {
 		}
 	}
 
+	var midia string
+	if body == "" && !isAudio {
+		var campos string
+		midia, campos = midiaSemSuporte(payload.Data.Message)
+		log.Printf("📎 [Evolution] Mensagem sem texto nem áudio (tipo: %s, campos: %s)", msgType, campos)
+	}
+
 	return &ports.IncomingEnvelope{
+		MidiaSemSuporte:         midia,
 		ID:                      payload.Data.Info.ID,
 		From:                    from,
 		Body:                    body,

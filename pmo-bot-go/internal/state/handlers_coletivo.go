@@ -10,6 +10,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/groq"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 // handleAssumirCota processes the intent where a producer commits to a cooperative demand.
@@ -58,7 +59,7 @@ Responda de forma extremamente curta e direta, apenas a data ou um pequeno inter
 		"propriedade_id": propID,
 		"usuario_id":     profile.ID,
 		"quantidade":     quantidade,
-		"data_plantio":   time.Now().Format("2006-01-02"),
+		"data_plantio":   utils.Hoje(ctx),
 		"observacao_ia":  fmt.Sprintf("Sugerido por IA baseado na entrega em %s: %s", demanda.DataEntrega, dataSugerida),
 	}
 
@@ -83,4 +84,3 @@ Responda de forma extremamente curta e direta, apenas a data ou um pequeno inter
 
 	return botResponse, ProcessResult{Success: true, Reason: "quota_assumed"}
 }
-

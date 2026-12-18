@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 // supabaseFalso responde só ao que a admissão usa e conta as gravações.
@@ -167,13 +168,52 @@ func TestAntigaDemais(t *testing.T) {
 		{"atrasada demais no mesmo dia", em(15, 8, 0), em(15, 15, 0), true},
 	}
 	for _, c := range casos {
-		if got := h.antigaDemais(c.enviada, c.agora); got != c.antiga {
+		if got := h.antigaDemais(c.enviada, c.agora, sp); got != c.antiga {
 			t.Errorf("%s: antigaDemais = %v", c.nome, got)
 		}
 	}
 
+	// 21h30 e 0h30 em Maputo são o mesmo dia 15 em Brasília.
+	maputo := utils.FusoDoTelefone("258851234567@s.whatsapp.net")
+	if !h.antigaDemais(em(15, 16, 30), em(15, 19, 30), maputo) {
+		t.Error("virada do dia em Moçambique não respeitada")
+	}
+
 	semExtensao := &Handler{cfg: Config{MaxMessageAge: 600}}
-	if !semExtensao.antigaDemais(em(15, 10, 0), em(15, 10, 11)) {
+	if !semExtensao.antigaDemais(em(15, 10, 0), em(15, 10, 11), sp) {
 		t.Error("MaxDelayedAge zero deveria manter só o limite de MaxMessageAge")
+	}
+}
+
+type canalFalso struct {
+	ports.ChannelSender
+	enviados []ports.OutboundEnvelope
+}
+
+func (c *canalFalso) Send(_ context.Context, e ports.OutboundEnvelope) error {
+	c.enviados = append(c.enviados, e)
+	return nil
+}
+
+// Uma foto chegava pelos dois canais e era ignorada em silêncio.
+func TestFotoRecebeUmAvisoSo(t *testing.T) {
+	h, sb, fila := novoHandlerTeste(t, false)
+	canal := &canalFalso{}
+	h.SetWhatsAppClient(canal)
+
+	corpo := strings.Replace(corpoMensagem("foto-1"), `{"conversation":"oi"}`, `{"imageMessage":{"mimetype":"image/jpeg"}}`, 1)
+	postar(t, h, corpo)
+	postar(t, h, corpo)
+	if len(canal.enviados) != 1 || !strings.Contains(canal.enviados[0].Text, "abrir fotos") {
+		t.Fatalf("avisos: %+v", canal.enviados)
+	}
+
+	reacao := strings.Replace(corpoMensagem("reacao-1"), `{"conversation":"oi"}`, `{"reactionMessage":{"text":"👍"}}`, 1)
+	postar(t, h, reacao)
+	if len(canal.enviados) != 1 {
+		t.Errorf("respondeu a uma reação: %+v", canal.enviados)
+	}
+	if len(fila.ids) != 0 || sb.mensagens != 0 {
+		t.Errorf("foto não deveria ir para a IA nem ser gravada: %v, %d", fila.ids, sb.mensagens)
 	}
 }

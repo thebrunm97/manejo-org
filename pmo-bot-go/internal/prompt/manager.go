@@ -5,6 +5,7 @@
 package prompt
 
 import (
+	"context"
 	_ "embed"
 	"encoding/json"
 	"fmt"
@@ -70,25 +71,25 @@ func MetaRAGJudgePrompt() string {
 // classified Intent from the Router. Falls back to the default monolithic
 // prompt for CHAT or any unrecognized intent. Sem telefone, assume Brasil.
 func ForIntent(intent llm.Intent, modality string, temProducaoParalela bool) string {
-	return forIntent(intent, modality, temProducaoParalela, "BR")
+	return forIntent(intent, modality, temProducaoParalela, "BR", utils.TimezoneSistema())
 }
 
 // ForIntentPais é como ForIntent, mas usa o país do telefone do produtor
 // para preencher {{PAIS}} no prompt (ex.: regras e vocabulário de Moçambique).
 func ForIntentPais(intent llm.Intent, modality string, temProducaoParalela bool, phone string) string {
-	return forIntent(intent, modality, temProducaoParalela, PaisDoTelefone(phone))
+	return forIntent(intent, modality, temProducaoParalela, PaisDoTelefone(phone), utils.FusoDoTelefone(phone))
 }
 
 // PaisDoTelefone devolve "MZ" para números com DDI 258 (Moçambique) e "BR"
 // para os demais.
 func PaisDoTelefone(phone string) string {
-	if strings.HasPrefix(strings.TrimPrefix(phone, "+"), "258") {
+	if utils.EhMocambique(phone) {
 		return "MZ"
 	}
 	return "BR"
 }
 
-func forIntent(intent llm.Intent, modality string, temProducaoParalela bool, pais string) string {
+func forIntent(intent llm.Intent, modality string, temProducaoParalela bool, pais string, fuso *time.Location) string {
 	var p string
 	switch intent {
 	case llm.IntentRAG, "AGRONOMY", "WORKFLOW", "SCHEDULING":
@@ -110,7 +111,7 @@ func forIntent(intent llm.Intent, modality string, temProducaoParalela bool, pai
 	p = strings.ReplaceAll(p, "{{TEM_PRODUCAO_PARALELA}}", parallelMsg)
 
 	// Inject current date (avoids hardcoded dates in prompts)
-	now := time.Now().In(utils.TimezoneSistema())
+	now := time.Now().In(fuso)
 	currentDateBR := now.Format("02 de Janeiro de 2006")
 	p = strings.ReplaceAll(p, "{{CURRENT_DATE_BR}}", currentDateBR)
 
@@ -123,17 +124,14 @@ func forIntent(intent llm.Intent, modality string, temProducaoParalela bool, pai
 // The template body is loaded from configs/prompts/gemini.json (key: "router_prompt")
 // so it can be audited and tuned without recompiling the binary — only the
 // {{CURRENT_DATE}} placeholder is injected at call time.
-func RouterSystemPrompt() string {
+func RouterSystemPrompt(ctx context.Context) string {
 	template := geminiCfg.RouterPrompt
 	if template == "" {
 		// Inline fallback — only reached if gemini.json failed to parse at init.
 		template = "Você é um classificador de intenções agrícolas. Data atual do sistema: {{CURRENT_DATE}}"
 		log.Printf("[prompt] WARNING: RouterSystemPrompt using inline fallback — check gemini.json")
 	}
-	// utils.TimezoneSistema(), não time.Now() cru: o container não seta TZ
-	// (roda em UTC por padrão), então antes desta correção esta data podia
-	// divergir da injetada em ForIntent (que usava America/Sao_Paulo fixo) —
-	// duas fontes de "hoje" diferentes pro mesmo bot, dependendo de qual
-	// prompt fosse usado.
-	return strings.ReplaceAll(template, "{{CURRENT_DATE}}", time.Now().In(utils.TimezoneSistema()).Format("2006-01-02"))
+	// A mesma data que ForIntentPais põe no outro prompt: duas fontes de "hoje"
+	// diferentes fariam o bot se contradizer na mesma conversa.
+	return strings.ReplaceAll(template, "{{CURRENT_DATE}}", utils.Hoje(ctx))
 }

@@ -835,7 +835,7 @@ func (h *Handler) sendDebouncedWarning(ctx context.Context, from string) {
 
 // porPais escolhe o texto pt-MZ para números de Moçambique (+258).
 func porPais(phone, br, mz string) string {
-	if strings.HasPrefix(strings.TrimPrefix(phone, "+"), "258") {
+	if utils.EhMocambique(phone) {
 		return mz
 	}
 	return br
