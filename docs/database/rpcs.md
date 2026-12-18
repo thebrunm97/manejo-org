@@ -109,6 +109,15 @@ Registra o aceite ou a recusa dos Termos de Uso e da Política de Privacidade (a
   atualiza `profiles.termos_versao_aceita` e `termos_aceitos_em`, que o bot consulta a cada mensagem.
 - **Retorno:** `{ success, consentimento_id }`.
 
+## 2.4. RPCs de Lembretes
+
+### `reservar_lembretes`
+Devolve os lembretes vencidos da tabela `lembretes` e os marca como `enviando`. O bot chama a cada minuto (`internal/jobs/lembretes.go`).
+- **Argumentos:** `p_limite integer` (padrão 50).
+- **Acesso:** só `service_role`. O produtor lê os próprios lembretes pela tabela (RLS) e cria ou cancela pela conversa.
+- **Ação:** a reserva é atômica (`FOR UPDATE SKIP LOCKED`), então dois bots no ar durante um deploy não enviam o mesmo aviso. Reserva sem confirmação há mais de 10 min volta a ser tentada; vencido há mais de 24 h vira `expirado`.
+- **Retorno:** linhas `id, telefone, texto, quando`.
+
 ---
 
 ## 3. RPCs de Inteligência (IA)

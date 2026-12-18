@@ -79,6 +79,7 @@ var RegistrarPlantioDef = llm.FerramentaAgnostica{
 
 // InitializeTools registers the initial set of tools to the MCP server.
 func (s *Server) InitializeTools() {
+	s.registrarFerramentasLembrete()
 	s.RegisterTool(Tool{
 		Definition: ProposeBatchMutationsDef,
 		Category:   CategoryDBWrite,

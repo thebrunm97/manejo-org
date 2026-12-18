@@ -621,6 +621,16 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 		}
 	}
 
+	// O roteador não tem uma intenção para lembretes: "me lembra sexta de
+	// aplicar a calda" saía como CHAT (resposta genérica) ou como registro, e aí
+	// a entrevista perguntava a quantidade de calda. Sem as entidades, a
+	// mensagem inteira vai para a IA com as ferramentas de registro e lembrete.
+	if pedeLembrete(body) {
+		log.Printf("⏰ [FSM] Pedido de lembrete — Intents forçados para [DATABASE]")
+		unifiedRes.Intents = []llm.Intent{llm.IntentDatabase}
+		unifiedRes.Entities = nil
+	}
+
 	log.Printf("🧭 [FSM] Intents: %v | Entities: %d | Guard: ON", unifiedRes.Intents, len(unifiedRes.Entities))
 
 	// 3. Fast-Track: Simple Chat Logic

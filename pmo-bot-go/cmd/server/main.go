@@ -46,7 +46,6 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/okf"
 	"github.com/thebrunm97/pmo-bot-go/internal/plantioref"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
-	"github.com/thebrunm97/pmo-bot-go/internal/proactivity"
 	"github.com/thebrunm97/pmo-bot-go/internal/prompt"
 	"github.com/thebrunm97/pmo-bot-go/internal/queue"
 	"github.com/thebrunm97/pmo-bot-go/internal/selfheal"
@@ -940,9 +939,8 @@ func main() {
 	go knowledgeWorker.Start(appCtx)
 	log.Printf("✅ [KnowledgeWorker] Worker pool iniciado (%d workers)", knowledgeWorkerConcurrency)
 
-	// --- Motor Proativo (PMO Autônomo) ---
-	proactiveEngine := proactivity.NewProactiveEngine(sbClient, deliveryManager, llmProvider)
-	proactiveEngine.Start()
+	// --- Lembretes pedidos pelo produtor ---
+	go jobs.EnviarLembretes(appCtx, sbClient, deliveryManager, historyManager)
 
 	// --- Start ---
 	// DT-80: sem nenhum timeout, uma conexão lenta ou maliciosa segurava a

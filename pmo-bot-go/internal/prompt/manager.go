@@ -116,7 +116,9 @@ func forIntent(intent llm.Intent, modality string, temProducaoParalela bool, pai
 	p = strings.ReplaceAll(p, "{{CURRENT_DATE_BR}}", currentDateBR)
 
 	// Injetar rigidamente no cabeçalho
-	header := fmt.Sprintf("Data atual do sistema: %s\n\n", now.Format("2006-01-02"))
+	// Com o dia da semana: sem ele a IA erra a conta de "sexta que vem". A hora
+	// fica de fora para o começo do prompt não mudar a cada minuto e perder o cache.
+	header := fmt.Sprintf("Data atual do sistema: %s (%s)\n\n", now.Format("2006-01-02"), utils.DiaDaSemana(now))
 	return header + p
 }
 
