@@ -37,6 +37,10 @@ func ForOpenRouter(jsonBytes []byte, name string) (map[string]any, error) {
 	// OpenAI 'strict' mode requires additionalProperties: false in all objects.
 	applyStrict(schemaMap)
 
+	if err := ordenarPropriedades(jsonBytes, schemaMap); err != nil {
+		return nil, fmt.Errorf("failed to keep property order for openrouter: %w", err)
+	}
+
 	return map[string]any{
 		"type": "json_schema",
 		"json_schema": map[string]any{
@@ -87,27 +91,106 @@ func manterOrdem(jsonBytes []byte, s *genai.Schema) error {
 	if len(no.Properties) == 0 {
 		return nil
 	}
-	dec := json.NewDecoder(bytes.NewReader(no.Properties))
-	if _, err := dec.Token(); err != nil { // abre o objeto
+	nomes, valores, err := lerEmOrdem(no.Properties)
+	if err != nil {
 		return err
 	}
-	for dec.More() {
-		chave, err := dec.Token()
-		if err != nil {
-			return err
-		}
-		var valor json.RawMessage
-		if err := dec.Decode(&valor); err != nil {
-			return err
-		}
-		nome := chave.(string) // chave de objeto JSON é sempre texto
-		s.PropertyOrdering = append(s.PropertyOrdering, nome)
+	s.PropertyOrdering = nomes
+	for _, nome := range nomes {
 		if filho := s.Properties[nome]; filho != nil {
-			if err := manterOrdem(valor, filho); err != nil {
+			if err := manterOrdem(valores[nome], filho); err != nil {
 				return err
 			}
 		}
 	}
+	return nil
+}
+
+// lerEmOrdem lê um objeto JSON e devolve também as chaves na ordem do texto.
+func lerEmOrdem(objeto []byte) ([]string, map[string]json.RawMessage, error) {
+	var nomes []string
+	valores := map[string]json.RawMessage{}
+	dec := json.NewDecoder(bytes.NewReader(objeto))
+	if _, err := dec.Token(); err != nil { // abre o objeto
+		return nil, nil, err
+	}
+	for dec.More() {
+		chave, err := dec.Token()
+		if err != nil {
+			return nil, nil, err
+		}
+		var valor json.RawMessage
+		if err := dec.Decode(&valor); err != nil {
+			return nil, nil, err
+		}
+		nome := chave.(string) // chave de objeto JSON é sempre texto
+		nomes = append(nomes, nome)
+		valores[nome] = valor
+	}
+	return nomes, valores, nil
+}
+
+// propriedades é um "properties" que vira JSON na ordem da struct Go. Um map
+// sairia em ordem alfabética, e o modelo do OpenRouter escreve nessa ordem: o
+// mesmo travamento do DT-148.
+type propriedades struct {
+	nomes []string
+	nos   map[string]any
+}
+
+func (p propriedades) MarshalJSON() ([]byte, error) {
+	var b bytes.Buffer
+	b.WriteByte('{')
+	for i, nome := range p.nomes {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		chave, err := json.Marshal(nome)
+		if err != nil {
+			return nil, err
+		}
+		valor, err := json.Marshal(p.nos[nome])
+		if err != nil {
+			return nil, err
+		}
+		b.Write(chave)
+		b.WriteByte(':')
+		b.Write(valor)
+	}
+	b.WriteByte('}')
+	return b.Bytes(), nil
+}
+
+// ordenarPropriedades troca cada "properties" de no pela versão em ordem.
+func ordenarPropriedades(jsonBytes []byte, no map[string]any) error {
+	var bruto struct {
+		Properties json.RawMessage `json:"properties"`
+		Items      json.RawMessage `json:"items"`
+	}
+	if err := json.Unmarshal(jsonBytes, &bruto); err != nil {
+		return err
+	}
+	if itens, ok := no["items"].(map[string]any); ok {
+		if err := ordenarPropriedades(bruto.Items, itens); err != nil {
+			return err
+		}
+	}
+	nos, ok := no["properties"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	nomes, valores, err := lerEmOrdem(bruto.Properties)
+	if err != nil {
+		return err
+	}
+	for nome, filho := range nos {
+		if f, ok := filho.(map[string]any); ok {
+			if err := ordenarPropriedades(valores[nome], f); err != nil {
+				return err
+			}
+		}
+	}
+	no["properties"] = propriedades{nomes: nomes, nos: nos}
 	return nil
 }
 
