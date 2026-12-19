@@ -7,7 +7,6 @@ import (
 	"log"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -267,7 +266,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 			if confirmacaoPendente != nil {
 				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação (texto original: %q)", confirmacaoPendente.Nome, finalTexto)
-				finalTexto = textoPedidoConfirmacao(linhasFeitas(gravaram, feitos, parteJaSalva), pendentes.lista()...)
+				finalTexto = textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), pendentes.lista()...)
 				textoDoBot = true
 				history[len(history)-1].Content = finalTexto
 				o.guardarConfirmacoes(ctx, profile, pendentes.lista())
@@ -528,7 +527,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 	// A IA gastou os turnos repetindo a ferramenta: o pedido vai assim mesmo.
 	if l := pendentes.lista(); len(l) > 0 {
-		pedido := textoPedidoConfirmacao(linhasFeitas(gravaram, feitos, parteJaSalva), l...)
+		pedido := textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), l...)
 		history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: pedido})
 		o.guardarConfirmacoes(ctx, profile, l)
 		return pedido, history, trace, usage, effectiveModel, nil
@@ -711,7 +710,7 @@ func intentFromSystemPrompt(systemPrompt string) string {
 // ferramenta de gravação que ainda não executou, com os dados que serão
 // salvos — para o produtor conferir antes de responder SIM. feitas é o que a
 // mesma mensagem já salvou: sem isso, "não salvei nada" escondia o lembrete.
-func textoPedidoConfirmacao(feitas []string, tcs ...llm.ChamadaFerramentaAgnostica) string {
+func textoPedidoConfirmacao(phone string, feitas []string, tcs ...llm.ChamadaFerramentaAgnostica) string {
 	var b strings.Builder
 	if len(feitas) > 0 {
 		b.WriteString(strings.Join(feitas, "\n") + "\n\n")
@@ -720,26 +719,9 @@ func textoPedidoConfirmacao(feitas []string, tcs ...llm.ChamadaFerramentaAgnosti
 		if i > 0 {
 			b.WriteString("\n\n")
 		}
-		chaves := make([]string, 0, len(tc.Args))
-		for k, v := range tc.Args {
-			if v == nil || v == "" || k == "confirmed" || k == "dry_run" || k == "idempotency_key" || k == "raw_payload_id" {
-				continue
-			}
-			chaves = append(chaves, k)
-		}
-		sort.Strings(chaves)
-		campoLocal := campoDoLocal[tc.Nome]
-		// O local vai sempre por último, informado ou não.
-		if i := slices.Index(chaves, campoLocal); i >= 0 {
-			chaves = append(slices.Delete(chaves, i, i+1), campoLocal)
-		}
-
-		fmt.Fprintf(&b, "📝 *Confirma o registro de %s?*\n", nomeDaAcao(tc.Nome))
-		for _, k := range chaves {
-			fmt.Fprintf(&b, "\n• %s: %v", rotuloConfirmacao(k), valorConfirmacao(tc.Args[k]))
-		}
-		if campoLocal != "" && !slices.Contains(chaves, campoLocal) {
-			b.WriteString("\n• local: não informado (se quiser, diga onde foi)")
+		fmt.Fprintf(&b, "📝 *Confirma %s?*\n\n%s", acaoConfirmacao(tc.Nome), guardrails.FormatArgsForHuman(phone, tc.Args))
+		if campo := campoDoLocal[tc.Nome]; campo != "" && (tc.Args[campo] == nil || tc.Args[campo] == "") {
+			b.WriteString("\n• *Local:* não informado (se quiser, diga onde foi)")
 		}
 	}
 	quais, falta := "", "nada"

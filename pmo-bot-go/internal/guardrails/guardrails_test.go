@@ -233,8 +233,8 @@ func TestBuildConfirmationMessage_CleanFormatting(t *testing.T) {
 		},
 	}
 	msg := guardrails.BuildConfirmationMessage("5511999990000", "Registro de Compra de Insumo", args)
-	assert.Contains(t, msg, "• Talhão 3 (ID: 7): R$ 50,00")
-	assert.Contains(t, msg, "• Talhão 4 (ID: 8): R$ 50,00")
+	assert.Contains(t, msg, "• *Por local:*\n   ◦ Talhão 3: R$ 50,00\n")
+	assert.Contains(t, msg, "   ◦ Talhão 4: R$ 50,00")
 	assert.NotContains(t, msg, "map[")
 }
 
@@ -250,7 +250,7 @@ func TestBuildConfirmationMessage_CompraMZ(t *testing.T) {
 	msg := guardrails.BuildConfirmationMessage(phone, label, args)
 
 	want := "*Confirma o registo?*\nCompra de esterco — 3.000,00 MT\n\n" +
-		"• Produto: esterco\n• Quantidade: 2 sacos\n• Valor: 3.000,00 MT\n• Data: 10/10/2026\n\n" +
+		"• *Produto:* esterco\n• *Quantidade:* 2 sacos\n• *Valor:* 3.000,00 MT\n• *Data:* 10/10/2026\n\n" +
 		"Responda *SIM* para registar ou *NÃO* para cancelar.\n_Vale por 45 minutos._"
 	assert.Equal(t, want, msg)
 	assert.NotContains(t, msg, "_valor")

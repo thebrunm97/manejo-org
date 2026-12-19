@@ -58,36 +58,34 @@ func (o *Orchestrator) guardarConfirmacoes(ctx context.Context, profile *supabas
 	}
 }
 
+// acoesConfirmacao completa "Confirma …?". Sem entrada, vai "o registro de …".
+var acoesConfirmacao = map[string]string{
+	"criar_talhao":                 "a criação do talhão",
+	"criar_canteiros":              "a criação dos canteiros",
+	"criar_infraestrutura_fazenda": "a criação do talhão",
+	"adicionar_insumo_pmo":         "a inclusão do insumo no plano de manejo",
+	"atualizar_propriedade":        "a mudança nos dados da propriedade",
+}
+
+func acaoConfirmacao(ferramenta string) string {
+	if a, ok := acoesConfirmacao[ferramenta]; ok {
+		return a
+	}
+	return "o registro de " + nomeDaAcao(ferramenta)
+}
+
 func nomeDaAcao(ferramenta string) string {
 	switch ferramenta {
 	case "RegistrarPlantio":
 		return "plantio"
 	case "registrar_manejo_campo":
 		return "manejo"
+	case "registrar_compra_insumo":
+		return "compra"
+	case "registrar_propagacao_vegetal":
+		return "mudas ou sementes"
 	}
 	return strings.ReplaceAll(strings.TrimPrefix(ferramenta, "registrar_"), "_", " ")
-}
-
-// rotulosConfirmacao troca o nome interno do campo pelo que o produtor entende.
-var rotulosConfirmacao = map[string]string{
-	"especies":           "cultura",
-	"tipo_manejo":        "manejo",
-	"produto_utilizado":  "produto",
-	"quantidade_valor":   "quantidade",
-	"quantidade_unidade": "unidade",
-	"dosagem_valor":      "quantidade",
-	"dosagem_unidade":    "unidade",
-	"talhao_nome":        "local",
-	"talhao":             "local",
-	"canteiro_numero":    "canteiro",
-	"data_compra":        "data",
-}
-
-func rotuloConfirmacao(campo string) string {
-	if r, ok := rotulosConfirmacao[campo]; ok {
-		return r
-	}
-	return strings.ReplaceAll(campo, "_", " ")
 }
 
 // campoDaData: o campo da data em cada registro que espera o SIM.
@@ -131,16 +129,6 @@ func comData(ctx context.Context, tc llm.ChamadaFerramentaAgnostica) llm.Chamada
 	args[campo] = dia
 	tc.Args = args
 	return tc
-}
-
-// valorConfirmacao mostra a data como o produtor escreve (19/12/2026).
-func valorConfirmacao(v interface{}) interface{} {
-	if s, ok := v.(string); ok {
-		if d, err := time.Parse(time.DateOnly, s); err == nil {
-			return d.Format("02/01/2006")
-		}
-	}
-	return v
 }
 
 // linhasFeitas diz ao produtor o que a mensagem dele já salvou. Nem toda

@@ -70,7 +70,7 @@ func TestPedidoMostraDataQueAIAOmitiu(t *testing.T) {
 	dia := func(q time.Time) string {
 		return utils.Agora(context.Background()).Add(q.Sub(time.Now())).Format("02/01/2006")
 	}
-	if !strings.Contains(resp, "• data: "+dia(antes)+"\n") && !strings.Contains(resp, "• data: "+dia(time.Now())+"\n") {
+	if !strings.Contains(resp, "• *Data:* "+dia(antes)+"\n") && !strings.Contains(resp, "• *Data:* "+dia(time.Now())+"\n") {
 		t.Errorf("sem a data: %q", resp)
 	}
 }
