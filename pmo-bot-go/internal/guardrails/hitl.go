@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -389,7 +390,7 @@ func BuildConfirmationMessage(phone, label string, args map[string]interface{}) 
 	}
 	return fmt.Sprintf(
 		"*%s*\n%s\n\n%s\n\nResponda *SIM* para %s ou *NÃO* para cancelar.\n_Vale por %d minutos._",
-		titulo, label, formatArgsForHuman(phone, args), acao, int(ValidadeConfirmacao.Minutes()),
+		titulo, label, FormatArgsForHuman(phone, args), acao, int(ValidadeConfirmacao.Minutes()),
 	)
 }
 
@@ -399,15 +400,13 @@ func formatValueCleanly(val interface{}, depth int, moeda string) string {
 	switch v := val.(type) {
 	case map[string]interface{}:
 		hasTalhao := false
-		var talhaoNome, talhaoID, valorAlocado interface{}
+		var talhaoNome, valorAlocado interface{}
 		for k, valMap := range v {
 			if k == "talhao_nome" || k == "talhao_id" {
 				hasTalhao = true
 			}
 			if k == "talhao_nome" {
 				talhaoNome = valMap
-			} else if k == "talhao_id" {
-				talhaoID = valMap
 			} else if k == "valor_alocado" {
 				valorAlloc := valMap
 				if str, ok := valorAlloc.(string); ok && str == "" {
@@ -423,16 +422,7 @@ func formatValueCleanly(val interface{}, depth int, moeda string) string {
 			if talhaoNome != nil {
 				nameStr = fmt.Sprintf("%v", talhaoNome)
 			}
-			idStr := ""
-			if talhaoID != nil {
-				idStr = fmt.Sprintf("%v", talhaoID)
-			}
-			var finalStr string
-			if idStr != "" && idStr != "<nil>" && idStr != "0" {
-				finalStr = fmt.Sprintf("• %s (ID: %s)", nameStr, idStr)
-			} else {
-				finalStr = fmt.Sprintf("• %s", nameStr)
-			}
+			finalStr := "   ◦ " + nameStr
 			if valorAlocado != nil && fmt.Sprintf("%v", valorAlocado) != "" {
 				finalStr += ": " + formatarDinheiro(valorAlocado, moeda)
 			}
@@ -447,7 +437,7 @@ func formatValueCleanly(val interface{}, depth int, moeda string) string {
 
 	case map[interface{}]interface{}:
 		hasTalhao := false
-		var talhaoNome, talhaoID, valorAlocado interface{}
+		var talhaoNome, valorAlocado interface{}
 		for k, valMap := range v {
 			kStr := fmt.Sprintf("%v", k)
 			if kStr == "talhao_nome" || kStr == "talhao_id" {
@@ -455,8 +445,6 @@ func formatValueCleanly(val interface{}, depth int, moeda string) string {
 			}
 			if kStr == "talhao_nome" {
 				talhaoNome = valMap
-			} else if kStr == "talhao_id" {
-				talhaoID = valMap
 			} else if kStr == "valor_alocado" {
 				valorAlloc := valMap
 				if str, ok := valorAlloc.(string); ok && str == "" {
@@ -472,16 +460,7 @@ func formatValueCleanly(val interface{}, depth int, moeda string) string {
 			if talhaoNome != nil {
 				nameStr = fmt.Sprintf("%v", talhaoNome)
 			}
-			idStr := ""
-			if talhaoID != nil {
-				idStr = fmt.Sprintf("%v", talhaoID)
-			}
-			var finalStr string
-			if idStr != "" && idStr != "<nil>" && idStr != "0" {
-				finalStr = fmt.Sprintf("• %s (ID: %s)", nameStr, idStr)
-			} else {
-				finalStr = fmt.Sprintf("• %s", nameStr)
-			}
+			finalStr := "   ◦ " + nameStr
 			if valorAlocado != nil && fmt.Sprintf("%v", valorAlocado) != "" {
 				finalStr += ": " + formatarDinheiro(valorAlocado, moeda)
 			}
@@ -503,15 +482,25 @@ func formatValueCleanly(val interface{}, depth int, moeda string) string {
 
 	case float64:
 		return formatarNumero(v)
+	case bool:
+		if v {
+			return "Sim"
+		}
+		return "Não"
+	case string:
+		if r, ok := valoresSemAcento[v]; ok {
+			return r
+		}
+		return v
 	default:
 		return fmt.Sprintf("%v", v)
 	}
 }
 
-// formatArgsForHuman renders the tool args as a readable bullet list,
+// FormatArgsForHuman renders the tool args as a readable bullet list,
 // com nomes de campo em português, quantidade e unidade juntas, dinheiro na
 // moeda do produtor e datas em dd/mm/aaaa.
-func formatArgsForHuman(phone string, args map[string]interface{}) string {
+func FormatArgsForHuman(phone string, args map[string]interface{}) string {
 	moeda := utils.MoedaSimboloPara(phone)
 	mz := moeda == "MT"
 	vazio := func(v interface{}) bool { return v == nil || strings.TrimSpace(fmt.Sprintf("%v", v)) == "" }
@@ -519,6 +508,7 @@ func formatArgsForHuman(phone string, args map[string]interface{}) string {
 	usados := map[string]bool{
 		"user_id": true, "pmo_id": true, "propriedade_id": true, "data_arg": true,
 		"raw_payload_id": true, "idempotency_key": true, "talhao_id": true,
+		"confirmed": true, "dry_run": true,
 	}
 	// Quantidade e dose entram como campos virtuais, já juntas com a unidade.
 	juntos := map[string]string{}
@@ -559,7 +549,7 @@ func formatArgsForHuman(phone string, args map[string]interface{}) string {
 	var lines []string
 	add := func(rotulo, valor string) {
 		if strings.TrimSpace(valor) != "" {
-			lines = append(lines, fmt.Sprintf("• %s: %s", rotulo, valor))
+			lines = append(lines, strings.Replace(fmt.Sprintf("• *%s:* %s", rotulo, valor), ":* \n", ":*\n", 1))
 		}
 	}
 	for _, k := range chaves {
@@ -591,36 +581,50 @@ var camposDinheiro = map[string]bool{
 	"valor_total": true, "valor": true, "valor_pago": true, "valor_unitario": true, "preco": true,
 }
 
+// valoresSemAcento: opções que a ferramenta recebe sem acento ou em minúscula.
+var valoresSemAcento = map[string]string{
+	"venda": "Venda", "doacao": "Doação", "perda": "Perda", "processamento": "Processamento",
+	"consumo proprio": "Consumo próprio", "Agua": "Água",
+}
+
 var nomesCampo = map[string]string{
 	"produto": "Produto", "item": "Item", "descricao": "Descrição", "cultura": "Cultura",
-	"especies": "Espécie", "tipo": "Tipo", "valor_total": "Valor", "valor": "Valor",
+	"especies": "Cultura", "tipo": "Tipo", "valor_total": "Valor", "valor": "Valor",
 	"valor_pago": "Valor", "valor_unitario": "Valor unitário", "preco": "Preço",
 	"fornecedor": "Fornecedor", "cliente": "Cliente", "comprador": "Comprador",
 	"data_compra": "Data", "data": "Data", "data_venda": "Data", "nota_fiscal": "Nota fiscal",
 	"marca": "Marca", "composicao": "Composição", "procedencia": "Procedência",
 	"categoria_nome": "Categoria", "talhao_nome": "Local", "talhao": "Local",
 	"alocacoes_talhoes": "Por local", "destino": "Destino", "lote": "Lote",
-	"produto_insumo": "Insumo", "item_area": "Local", "observacoes": "Observações",
-	"#quantidade": "Quantidade", "#dose": "Dose", "nome": "Nome", "cidade": "Cidade", "uf": "Estado", "area": "Área",
+	"produto_insumo": "Insumo", "item_area": "Item/área", "observacoes": "Observações",
+	"#quantidade": "Quantidade", "#dose": "Quantidade", "nome": "Nome", "cidade": "Cidade", "uf": "Estado", "area": "Área",
 	"evento": "Evento", "finalidade": "Finalidade", "raca": "Raça", "vacina": "Vacina", "causa": "Causa",
 	"peso_medio_kg": "Peso médio (kg)", "observacao": "Observação",
+	"tipo_limpeza": "Tipo de limpeza", "tipo_manejo": "Manejo", "produto_utilizado": "Produto", "produto_manejo": "Produto",
+	"dosagem": "Dose", "responsavel": "Responsável", "acao": "Ação", "identificador_pilha": "Pilha",
+	"materiais": "Materiais", "temperatura": "Temperatura (°C)", "origem": "Origem",
+	"destino_inicial": "Destino", "destinacao": "Destinação", "sistema_organico": "Certificado orgânico",
+	"cultura_destino": "Para a cultura", "epoca_frequencia": "Época/frequência", "canteiro_numero": "Canteiro",
+	"nome_talhao": "Talhão", "area_hectares": "Área (ha)", "quantidade_canteiros": "Canteiros", "identificador_inicial": "Primeiro canteiro",
 }
 
+// ordemCampos: primeiro o quê, depois quanto e quando. "…" é o lugar dos campos
+// fora da lista; o local fecha, porque é onde se avisa que ele não foi informado.
 var ordemCampos = []string{
-	"produto", "item", "produto_insumo", "descricao", "cultura", "especies", "nome", "tipo",
-	"#quantidade", "#dose",
+	"tipo_manejo", "item_area", "acao", "identificador_pilha", "nome_talhao",
+	"produto", "item", "produto_insumo", "produto_manejo", "descricao", "cultura", "especies", "nome", "tipo", "tipo_limpeza", "produto_utilizado",
+	"#quantidade", "#dose", "dosagem",
 	"valor_total", "valor", "valor_pago", "valor_unitario", "preco",
 	"fornecedor", "cliente", "comprador", "data_compra", "data_venda", "data",
-	"talhao_nome", "talhao", "item_area", "categoria_nome", "nota_fiscal",
+	"categoria_nome", "nota_fiscal", "…",
+	"observacao", "observacoes", "canteiro_numero", "talhao_nome", "talhao",
 }
 
 func ordemCampo(k string) int {
-	for i, c := range ordemCampos {
-		if c == k {
-			return i
-		}
+	if i := slices.Index(ordemCampos, k); i >= 0 {
+		return i
 	}
-	return len(ordemCampos)
+	return slices.Index(ordemCampos, "…")
 }
 
 func rotuloCampo(k string, mz bool) string {
@@ -861,7 +865,7 @@ func BuildBatchConfirmationMessage(phone, summaryText string, operations []domai
 			opLabel = fmt.Sprintf("%s (%s)", op.Type, op.TipoOperacao)
 		}
 		sb.WriteString(fmt.Sprintf("\n*%d. %s*\n", i+1, opLabel))
-		sb.WriteString(formatArgsForHuman(phone, op.Payload))
+		sb.WriteString(FormatArgsForHuman(phone, op.Payload))
 		sb.WriteString("\n")
 	}
 

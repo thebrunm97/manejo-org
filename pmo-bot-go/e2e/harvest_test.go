@@ -29,7 +29,7 @@ func TestHarvestMutationE2E(t *testing.T) {
 	}
 
 	confirmarSePedido(t, bot, registrouColheita)
-	if msgs := strings.Join(bot.whatsapp.Mensagens(), "\n"); strings.Contains(msgs, "Confirma o registro") && !strings.Contains(msgs, "• data: ") {
+	if msgs := strings.Join(bot.whatsapp.Mensagens(), "\n"); strings.Contains(msgs, "Confirma o registro") && !strings.Contains(msgs, "• *Data:* ") {
 		t.Errorf("o pedido de confirmação não mostra a data: %s", msgs)
 	}
 
