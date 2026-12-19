@@ -703,6 +703,7 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	var lastRes ProcessResult = ProcessResult{Success: true}
 	intentsAnswered := 0
 
+	ctx = comJaPedidos(ctx)
 	for idxIntent, intent := range unifiedRes.Intents {
 		log.Printf("📑 [FSM-LOOP] Processando Intenção %d/%d: %s", idxIntent+1, len(unifiedRes.Intents), intent)
 
@@ -750,7 +751,7 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 
 	// Nenhuma intenção foi atendida porque o LLM falhou: o produtor só recebe o
 	// aviso de erro, então devolve os créditos descontados no passo 6.
-	if sbClient != nil && profile != nil && authQuota && intentsAnswered == 0 && (lastRes.Reason == "orchestrator_failed" || len(finalResponses) == 0) && lastRes.Reason != "hitl_pending" {
+	if sbClient != nil && profile != nil && authQuota && intentsAnswered == 0 && (lastRes.Reason == "orchestrator_failed" || len(finalResponses) == 0) {
 		if err := sbClient.RefundQuota(profile.ID, profile.PmoAtivoID, respondWithAudio); err != nil {
 			log.Printf("⚠️ [FSM] Falha ao estornar quota (user=%s): %v", profile.ID, err)
 		}
@@ -760,10 +761,6 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	if len(finalResponses) > 0 {
 		aggregatedResponse := strings.Join(finalResponses, "\n\n---\n\n")
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, aggregatedResponse, respondWithAudio)
-		return lastRes
-	}
-
-	if lastRes.Reason == "hitl_pending" {
 		return lastRes
 	}
 

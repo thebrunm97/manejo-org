@@ -73,14 +73,14 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	var lastToolMsg string
 	// Resultado de compra gravada que pede complemento (tipo/peso).
 	var complementoCompra map[string]interface{}
-	// Ferramenta de gravação que parou esperando confirmação do produtor. Se
-	// continuar pendente ao fim do loop, a resposta final é o pedido de
-	// confirmação — nunca o texto do LLM, que nos testes E2E chegou a
-	// anunciar "✅ Colheita registrada" com nada gravado.
-	var confirmacaoPendente *llm.ChamadaFerramentaAgnostica
-	// Todas as que esperam, por ferramenta+argumentos: "comprei adubo e colhi
+	// As gravações que pararam esperando confirmação do produtor. Havendo alguma
+	// ao fim do loop, a resposta final é o pedido de confirmação — nunca o texto
+	// do LLM, que nos testes E2E chegou a anunciar "✅ Colheita registrada" com
+	// nada gravado. Guardadas por ferramenta+argumentos: "comprei adubo e colhi
 	// tomate" são duas, e a IA repetir a mesma chamada continua sendo uma.
 	pendentes := newPendentes()
+	// avisos: registro igual a outro recente, para o produtor decidir.
+	var avisos []string
 	var usedTools []string
 	// gravaram: as ferramentas que salvaram algo. rascunho: o pedido de aprovação
 	// de um lote ainda não salvo. corrigir: a resposta anterior afirmou que
@@ -92,8 +92,6 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	var rascunho string
 	corrigir := false
 	effectiveModel := o.LLM.ModelName()
-
-	hitlRequested := make(map[string]bool)
 
 	if userMessage != "" {
 		history = append(history, llm.MensagemAgnostica{
@@ -155,9 +153,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	hitlMw := &HITLMiddleware{
 		Controller:    o.HITL,
 		Phone:         o.Phone,
-		WhatsApp:      o.WhatsApp,
 		Profile:       profile,
-		HitlRequested: hitlRequested,
 	}
 	if o.SB != nil && profile != nil && profile.PmoAtivoID > 0 {
 		sb, pmo := o.SB, profile.PmoAtivoID
@@ -264,12 +260,12 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			// registro ficaria à espera de um SIM que o produtor não viu pedirem.
 			textoDoBot := false
 
-			if confirmacaoPendente != nil {
-				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação (texto original: %q)", confirmacaoPendente.Nome, finalTexto)
-				finalTexto = textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), pendentes.lista()...)
+			if l := pendentes.lista(); len(l) > 0 {
+				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação (texto original: %q)", l[len(l)-1].Nome, finalTexto)
+				finalTexto = textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), avisos, l...)
 				textoDoBot = true
 				history[len(history)-1].Content = finalTexto
-				o.guardarConfirmacoes(ctx, profile, pendentes.lista())
+				o.guardarConfirmacoes(ctx, profile, l)
 			} else if len(gravaram) == 0 && anunciaGravacao(finalTexto, len(usedTools) > 0) {
 				// Só no primeiro turno: depois dele não sobra volta para a IA
 				// chamar a ferramenta e ainda responder.
@@ -325,7 +321,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				}
 			}
 
-			if complementoCompra != nil && confirmacaoPendente == nil && finalTexto != "" {
+			if complementoCompra != nil && len(pendentes.ordem) == 0 && finalTexto != "" {
 				if p := IniciarComplementoCompra(o.History, o.Phone, complementoCompra); p != "" {
 					finalTexto += "\n\n" + p
 					history[len(history)-1].Content = finalTexto
@@ -407,41 +403,44 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			// (Eles agora vão tipados via Profile no momento da execução)
 
 			// 2. HITL
-			toolResp, errChain := hitlMw.Process(ctx, &req)
-			if !toolResp.IsSynthetic {
+			pede, aviso := hitlMw.Process(ctx, &req)
+			req.PedeSIM = pede
+			if aviso != "" && !slices.Contains(avisos, aviso) {
+				avisos = append(avisos, aviso)
+			}
+			var toolResp ToolResponse
+			var errChain error
+			if !pede {
 				// 3. Business Guardrail
 				toolResp, errChain = bizMw.Process(ctx, &req)
-				if !toolResp.IsSynthetic {
-					// 4. Executar Ferramenta
-					startTool := time.Now()
-					var opCount int
-					
-					if tc.Nome == "RegistrarLoteOperacoes" {
-						if parsedMap, ok := req.ParsedArgs.(map[string]interface{}); ok {
-							if ops, ok := parsedMap["operacoes"].([]interface{}); ok {
-								opCount = len(ops)
-							}
+			}
+			if !toolResp.IsSynthetic {
+				// 4. Executar Ferramenta
+				startTool := time.Now()
+				var opCount int
+
+				if tc.Nome == "RegistrarLoteOperacoes" {
+					if parsedMap, ok := req.ParsedArgs.(map[string]interface{}); ok {
+						if ops, ok := parsedMap["operacoes"].([]interface{}); ok {
+							opCount = len(ops)
 						}
-						log.Printf("telemetry event=batch_tool_invoked conversation_id=%s tool_name=%s op_count=%d", profile.Telefone, tc.Nome, opCount)
 					}
+					log.Printf("telemetry event=batch_tool_invoked conversation_id=%s tool_name=%s op_count=%d", profile.Telefone, tc.Nome, opCount)
+				}
 
-					toolResp, errChain = mcpHandler.Execute(ctx, &req)
+				toolResp, errChain = mcpHandler.Execute(ctx, &req)
 
-					if tc.Nome == "RegistrarLoteOperacoes" {
-						latency := time.Since(startTool).Milliseconds()
-						if errChain != nil {
-							log.Printf("telemetry event=batch_tool_failed conversation_id=%s tool_name=%s op_count=%d latency_ms=%d", profile.Telefone, tc.Nome, opCount, latency)
-						} else {
-							log.Printf("telemetry event=batch_tool_completed conversation_id=%s tool_name=%s op_count=%d success=true latency_ms=%d", profile.Telefone, tc.Nome, opCount, latency)
-						}
+				if tc.Nome == "RegistrarLoteOperacoes" {
+					latency := time.Since(startTool).Milliseconds()
+					if errChain != nil {
+						log.Printf("telemetry event=batch_tool_failed conversation_id=%s tool_name=%s op_count=%d latency_ms=%d", profile.Telefone, tc.Nome, opCount, latency)
+					} else {
+						log.Printf("telemetry event=batch_tool_completed conversation_id=%s tool_name=%s op_count=%d success=true latency_ms=%d", profile.Telefone, tc.Nome, opCount, latency)
 					}
 				}
 			}
 
 			if toolResp.IsSynthetic {
-				if errChain != nil && errChain.Error() == "hitl_pending" {
-					return "", history, trace, usage, effectiveModel, errChain
-				}
 				if errChain != nil {
 					return toolResp.ErrorMessage, history, trace, usage, effectiveModel, errChain
 				}
@@ -478,17 +477,10 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					rascunho = m
 				}
 
-				if resMap["motivo"] == mcp.MotivoConfirmacaoPendente {
-					pendente := comData(ctx, tc)
-					confirmacaoPendente = &pendente
-					pendentes.incluir(groupKey, pendente, i)
-				} else if pendentes.remover(tc.Nome) {
-					// a mesma ferramenta executou depois
-					if l := pendentes.lista(); len(l) == 0 {
-						confirmacaoPendente = nil
-					} else {
-						confirmacaoPendente = &l[len(l)-1]
-					}
+				// O mesmo registro já pedido ao tratar outra intenção desta mensagem
+				// não entra duas vezes: o SIM gravaria os dois.
+				if resMap["motivo"] == mcp.MotivoConfirmacaoPendente && !jaPedido(ctx, tc.Nome) {
+					pendentes.incluir(groupKey, comData(ctx, tc), i)
 				}
 
 				if msg, ok := resMap["message"].(string); ok && msg != "" {
@@ -518,7 +510,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			})
 		}
 
-		if todasDiretas && len(respostasDiretas) > 0 && confirmacaoPendente == nil {
+		if todasDiretas && len(respostasDiretas) > 0 && len(pendentes.ordem) == 0 {
 			finalTexto := strings.Join(respostasDiretas, "\n\n")
 			history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: finalTexto})
 			return finalTexto, history, trace, usage, effectiveModel, nil
@@ -527,7 +519,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 	// A IA gastou os turnos repetindo a ferramenta: o pedido vai assim mesmo.
 	if l := pendentes.lista(); len(l) > 0 {
-		pedido := textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), l...)
+		pedido := textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), avisos, l...)
 		history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: pedido})
 		o.guardarConfirmacoes(ctx, profile, l)
 		return pedido, history, trace, usage, effectiveModel, nil
@@ -610,14 +602,6 @@ func sanitizeResponse(text string) string {
 	}
 
 	return text
-}
-
-// hitlFingerprint builds a deterministic key for HITL dedup by serializing
-// the tool name + args. Go's json.Marshal automatically sorts map keys,
-// ensuring that {"b":2,"a":1} and {"a":1,"b":2} produce the same fingerprint.
-func hitlFingerprint(toolName string, args map[string]interface{}) string {
-	b, _ := json.Marshal(args)
-	return toolName + ":" + string(b)
 }
 
 // FilterToolsByRouterResult is a defensive filter that subsets tools based on the RouterResult.
@@ -710,10 +694,13 @@ func intentFromSystemPrompt(systemPrompt string) string {
 // ferramenta de gravação que ainda não executou, com os dados que serão
 // salvos — para o produtor conferir antes de responder SIM. feitas é o que a
 // mesma mensagem já salvou: sem isso, "não salvei nada" escondia o lembrete.
-func textoPedidoConfirmacao(phone string, feitas []string, tcs ...llm.ChamadaFerramentaAgnostica) string {
+func textoPedidoConfirmacao(phone string, feitas, avisos []string, tcs ...llm.ChamadaFerramentaAgnostica) string {
 	var b strings.Builder
 	if len(feitas) > 0 {
 		b.WriteString(strings.Join(feitas, "\n") + "\n\n")
+	}
+	if len(avisos) > 0 {
+		b.WriteString(strings.Join(avisos, "\n") + "\n\n")
 	}
 	for i, tc := range tcs {
 		if i > 0 {
@@ -735,5 +722,14 @@ func textoPedidoConfirmacao(phone string, feitas []string, tcs ...llm.ChamadaFer
 		}
 	}
 	fmt.Fprintf(&b, "\n\nResponda *SIM* para salvar%s, ou me diga o que corrigir. Ainda não salvei %s.", quais, falta)
+	if utils.EhMocambique(phone) {
+		return ptMZ.Replace(b.String())
+	}
 	return b.String()
 }
+
+// ptMZ passa o texto fixo do pedido para o português de Moçambique.
+var ptMZ = strings.NewReplacer(
+	"o registro de ", "o registo de ", "este registro", "este registo", "estes registros", "estes registos",
+	"para salvar", "para guardar", "não salvei", "não guardei", "Já salvei", "Já guardei",
+)

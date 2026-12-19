@@ -304,7 +304,7 @@ func (w *AIWorker) finalizeJob(
 	dbCtx, dbCancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer dbCancel()
 
-	if success || reason == "hitl_pending" {
+	if success {
 		if err := w.cfg.Queue.MarkDone(dbCtx, job.ID, JobMeta{
 			Reason:    reason,
 			LatencyMs: latencyMs,

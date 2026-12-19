@@ -215,7 +215,7 @@ func minStr(a, b int) int {
 	return b
 }
 
-func TestBuildConfirmationMessage_CleanFormatting(t *testing.T) {
+func TestFormatArgsForHuman_PorLocal(t *testing.T) {
 	args := map[string]interface{}{
 		"produto":          "Esterco Bovino",
 		"quantidade_valor": 500.0,
@@ -232,7 +232,7 @@ func TestBuildConfirmationMessage_CleanFormatting(t *testing.T) {
 			},
 		},
 	}
-	msg := guardrails.BuildConfirmationMessage("5511999990000", "Registro de Compra de Insumo", args)
+	msg := guardrails.FormatArgsForHuman("5511999990000", args)
 	assert.Contains(t, msg, "• *Por local:*\n   ◦ Talhão 3: R$ 50,00\n")
 	assert.Contains(t, msg, "   ◦ Talhão 4: R$ 50,00")
 	assert.NotContains(t, msg, "map[")
@@ -240,18 +240,15 @@ func TestBuildConfirmationMessage_CleanFormatting(t *testing.T) {
 
 // Caso visto em produção (2026-10-10): título duplicado, chaves cruas com
 // underline e "R$" para um produtor de Moçambique.
-func TestBuildConfirmationMessage_CompraMZ(t *testing.T) {
+func TestFormatArgsForHuman_CompraMZ(t *testing.T) {
 	phone := "258841234567"
 	args := map[string]interface{}{
 		"produto": "esterco", "quantidade_valor": 2.0, "quantidade_unidade": "sacos",
 		"valor_total": 3000.0, "data_compra": "2026-10-10", "user_id": "u1",
 	}
-	_, label := guardrails.RequiresHITL(phone, "registrar_compra_insumo", args)
-	msg := guardrails.BuildConfirmationMessage(phone, label, args)
+	msg := guardrails.FormatArgsForHuman(phone, args)
 
-	want := "*Confirma o registo?*\nCompra de esterco — 3.000,00 MT\n\n" +
-		"• *Produto:* esterco\n• *Quantidade:* 2 sacos\n• *Valor:* 3.000,00 MT\n• *Data:* 10/10/2026\n\n" +
-		"Responda *SIM* para registar ou *NÃO* para cancelar.\n_Vale por 45 minutos._"
+	want := "• *Produto:* esterco\n• *Quantidade:* 2 sacos\n• *Valor:* 3.000,00 MT\n• *Data:* 10/10/2026"
 	assert.Equal(t, want, msg)
 	assert.NotContains(t, msg, "_valor")
 	assert.NotContains(t, msg, "R$")

@@ -379,21 +379,6 @@ func (h *HITLController) setHeaders(req *http.Request) {
 	req.Header.Set("Content-Type", "application/json")
 }
 
-// BuildConfirmationMessage returns the WhatsApp confirmation prompt for the producer.
-// Kept here so the message format is owned by the guardrails package (single source).
-// Vai como texto puro: os botões não aparecem no WhatsApp pela Evolution.
-func BuildConfirmationMessage(phone, label string, args map[string]interface{}) string {
-	mz := strings.HasPrefix(strings.TrimPrefix(phone, "+"), "258")
-	titulo, acao := "Confirma o registro?", "registrar"
-	if mz {
-		titulo, acao = "Confirma o registo?", "registar"
-	}
-	return fmt.Sprintf(
-		"*%s*\n%s\n\n%s\n\nResponda *SIM* para %s ou *NÃO* para cancelar.\n_Vale por %d minutos._",
-		titulo, label, FormatArgsForHuman(phone, args), acao, int(ValidadeConfirmacao.Minutes()),
-	)
-}
-
 // formatValueCleanly recursively formats values, rendering talhão maps in a user-friendly format.
 func formatValueCleanly(val interface{}, depth int, moeda string) string {
 	indent := strings.Repeat("  ", depth)
@@ -508,12 +493,12 @@ func FormatArgsForHuman(phone string, args map[string]interface{}) string {
 	usados := map[string]bool{
 		"user_id": true, "pmo_id": true, "propriedade_id": true, "data_arg": true,
 		"raw_payload_id": true, "idempotency_key": true, "talhao_id": true,
-		"confirmed": true, "dry_run": true,
+		"confirmed": true, "dry_run": true, "demanda_id": true,
 	}
 	// Quantidade e dose entram como campos virtuais, já juntas com a unidade.
 	juntos := map[string]string{}
 
-	for _, par := range [][2]string{{"quantidade_valor", "quantidade_unidade"}, {"quantidade", "unidade"}, {"dosagem_valor", "dosagem_unidade"}} {
+	for _, par := range [][2]string{{"quantidade_valor", "quantidade_unidade"}, {"quantidade", "unidade"}, {"dosagem_valor", "dosagem_unidade"}, {"quantidade_comprometida", "unidade"}} {
 		v, u := args[par[0]], args[par[1]]
 		if _, ok := args[par[0]]; ok && !vazio(v) {
 			q := formatValueCleanly(v, 0, moeda)
@@ -605,6 +590,8 @@ var nomesCampo = map[string]string{
 	"materiais": "Materiais", "temperatura": "Temperatura (°C)", "origem": "Origem",
 	"destino_inicial": "Destino", "destinacao": "Destinação", "sistema_organico": "Certificado orgânico",
 	"cultura_destino": "Para a cultura", "epoca_frequencia": "Época/frequência", "canteiro_numero": "Canteiro",
+	"area_total_ha": "Área total (ha)", "municipio": "Município", "modalidade_predominante": "Modalidade",
+	"data_prevista_entrega": "Entrega prevista", "peso_total_kg": "Peso total (kg)",
 	"nome_talhao": "Talhão", "area_hectares": "Área (ha)", "quantidade_canteiros": "Canteiros", "identificador_inicial": "Primeiro canteiro",
 }
 

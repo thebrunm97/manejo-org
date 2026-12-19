@@ -49,6 +49,7 @@ func (o *Orchestrator) guardarConfirmacoes(ctx context.Context, profile *supabas
 		rec.PmoID = &pmo
 	}
 	for _, tc := range tcs {
+		marcarPedido(ctx, tc.Nome)
 		rec.ToolName, rec.ToolArgs, rec.ActionLabel = tc.Nome, tc.Args, "Registro de "+nomeDaAcao(tc.Nome)
 		if _, err := o.HITL.RequestApproval(ctx, rec); err != nil {
 			log.Printf("⚠️ [HITL] Confirmação de %s não guardada, o bot vai pedir de novo: %v", tc.Nome, err)
@@ -65,6 +66,11 @@ var acoesConfirmacao = map[string]string{
 	"criar_infraestrutura_fazenda": "a criação do talhão",
 	"adicionar_insumo_pmo":         "a inclusão do insumo no plano de manejo",
 	"atualizar_propriedade":        "a mudança nos dados da propriedade",
+	"cadastrar_propriedade":        "o cadastro da propriedade",
+	"registrar_cota_cooperativa":   "o compromisso com a cooperativa",
+	"registrar_avicultura":         "o registro das aves",
+	"RegistrarLoteOperacoes":       "estes registros",
+	"registrar_lote_operacoes":     "estes registros",
 }
 
 func acaoConfirmacao(ferramenta string) string {
@@ -72,6 +78,25 @@ func acaoConfirmacao(ferramenta string) string {
 		return a
 	}
 	return "o registro de " + nomeDaAcao(ferramenta)
+}
+
+type chaveJaPedidos struct{}
+
+// comJaPedidos guarda, pela mensagem inteira, as ferramentas cuja confirmação já
+// foi pedida. Cada intenção roda o seu próprio loop com a mensagem completa.
+func comJaPedidos(ctx context.Context) context.Context {
+	return context.WithValue(ctx, chaveJaPedidos{}, map[string]bool{})
+}
+
+func jaPedido(ctx context.Context, ferramenta string) bool {
+	m, _ := ctx.Value(chaveJaPedidos{}).(map[string]bool)
+	return m[ferramenta]
+}
+
+func marcarPedido(ctx context.Context, ferramenta string) {
+	if m, ok := ctx.Value(chaveJaPedidos{}).(map[string]bool); ok {
+		m[ferramenta] = true
+	}
 }
 
 func nomeDaAcao(ferramenta string) string {
@@ -179,23 +204,16 @@ func (p *pendentes) incluir(id string, tc llm.ChamadaFerramentaAgnostica, turno 
 	p.porID[id] = tc
 }
 
-// remover tira as chamadas da ferramenta; devolve se havia alguma.
-func (p *pendentes) remover(nome string) bool {
-	return p.filtrar(func(id string) bool { return p.porID[id].Nome != nome })
-}
-
-func (p *pendentes) filtrar(fica func(id string) bool) (mudou bool) {
+func (p *pendentes) filtrar(fica func(id string) bool) {
 	var resto []string
 	for _, id := range p.ordem {
 		if fica(id) {
 			resto = append(resto, id)
 		} else {
 			delete(p.porID, id)
-			mudou = true
 		}
 	}
 	p.ordem = resto
-	return mudou
 }
 
 func (p *pendentes) lista() []llm.ChamadaFerramentaAgnostica {
