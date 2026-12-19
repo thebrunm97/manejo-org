@@ -149,7 +149,7 @@ func handleDuvidaFallback(ctx context.Context, wpClient ports.ChannelSender, tts
 
 	if botResponse == "" {
 		log.Printf("⚠️ [FSM] Resposta do bot vazia após execução do orquestrador. Usando fallback amigável.")
-		botResponse = "✅ Operação registrada no sistema com sucesso!"
+		botResponse = "⚠️ Não consegui montar a resposta. Pode mandar a mensagem de novo?"
 	} else {
 		// Sem o cabeçalho "🌿 *Consulta Técnica:*" que era prefixado aqui em
 		// toda resposta não-DATABASE — inclusive em pedidos de confirmação e

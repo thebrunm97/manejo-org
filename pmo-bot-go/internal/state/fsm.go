@@ -433,7 +433,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, menuBuilder.String(), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "fazenda_menu_sent"}
 	}
-	relembrarAviso(ctx, sbClient, historyManager, phone, profile.ID)
+	relembrarAviso(ctx, sbClient, historyManager, phone, profile.ID, body)
 
 	// 5.2 Consultas sem IA (sem desconto de créditos): ver consulta_direta.go
 	if !msg.IsImage {

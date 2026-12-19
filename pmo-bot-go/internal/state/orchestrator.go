@@ -17,6 +17,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 // TraceEvent represents a single step in the agent's reasoning.
@@ -82,6 +83,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	// tomate" são duas, e a IA repetir a mesma chamada continua sendo uma.
 	pendentes := newPendentes()
 	var usedTools []string
+	// gravou: alguma ferramenta salvou algo. corrigir: a resposta anterior
+	// afirmou que salvou sem isso, e a IA ganha uma chance de refazer.
+	gravou, corrigir := false, false
 	effectiveModel := o.LLM.ModelName()
 
 	hitlRequested := make(map[string]bool)
@@ -124,6 +128,12 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		usage.CachedTokens += resp.Usage.CachedTokens
 		usage.CacheWriteTokens += resp.Usage.CacheWriteTokens
 		effectiveModel = resp.Model
+
+		// Aqui a IA não tem ferramentas, então não há o que refazer.
+		if afirma(reSeloGravado, utils.Normalize(resp.Texto)) {
+			log.Printf("telemetry event=sucesso_falso intent=CHAT corrigido=false texto=%q", resp.Texto)
+			resp.Texto = textoNadaSalvo
+		}
 
 		history = append(history, llm.MensagemAgnostica{
 			Role:    llm.PapelAssistant,
@@ -181,7 +191,11 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		log.Printf("🤖 [Orchestrator] Turno %d/%d: Tentando provider (%s)...", i+1, 3, o.LLM.ModelName())
 
 		currentHistory := history
-		if i > 0 {
+		if corrigir {
+			corrigir = false
+			// Sem o "resuma os resultados" do BuildTurnHistory: não há resultados.
+			currentHistory = append(slices.Clone(history), llm.MensagemAgnostica{Role: llm.PapelSystem, Content: avisoSucessoFalso})
+		} else if i > 0 {
 			currentHistory = promptManager.BuildTurnHistory(history)
 		}
 
@@ -246,6 +260,18 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				finalTexto = textoPedidoConfirmacao(pendentes.lista()...)
 				history[len(history)-1].Content = finalTexto
 				o.guardarConfirmacoes(ctx, profile, pendentes.lista())
+			} else if !gravou && anunciaGravacao(finalTexto, len(usedTools) > 0) {
+				// Só no primeiro turno: depois dele não sobra volta para a IA
+				// chamar a ferramenta e ainda responder.
+				refazer := i == 0
+				log.Printf("telemetry event=sucesso_falso intent=%s turno=%d refazer=%t texto=%q", loopIntent, i+1, refazer, finalTexto)
+				if refazer {
+					corrigir = true
+					history = history[:len(history)-1]
+					continue
+				}
+				finalTexto = textoNadaSalvo
+				history[len(history)-1].Content = finalTexto
 			}
 
 			if finalTexto != "" && o.OutputJudge != nil {
@@ -417,6 +443,10 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					respostasDiretas = append(respostasDiretas, d)
 				} else {
 					todasDiretas = false
+				}
+
+				if ferramentaGravou(tc.Nome, tc.Args, resMap) {
+					gravou = true
 				}
 
 				if resMap["motivo"] == mcp.MotivoConfirmacaoPendente {
