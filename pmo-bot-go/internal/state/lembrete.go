@@ -23,11 +23,16 @@ func pedeLembrete(texto string) bool {
 // janelaLembreteRecente: até quando um "já fiz" ainda pode ser resposta ao aviso.
 const janelaLembreteRecente = 24 * time.Hour
 
+// reRespostaAoAviso: o começo de quem responde a um aviso ("já fiz", "ainda não",
+// "depois eu vejo"). Com qualquer outra mensagem, a IA lia o aviso velho como
+// pedido e tentava agendar de novo enquanto o produtor registrava uma colheita.
+var reRespostaAoAviso = regexp.MustCompile(`^\W*(sim|nao|ok|okay|certo|beleza|blz|ja|fiz|feito|feita|pronto|prontinho|terminei|acabei|conclui|consegui|esqueci|ainda nao|depois|mais tarde|amanha (eu )?(faco|vejo|termino)|obrigad[oa])\b`)
+
 // relembrarAviso põe de volta na conversa o último lembrete enviado. A memória
 // dura 45 min e some quando o bot reinicia, mas o produtor avisado às 7h costuma
-// responder "já fiz" horas depois. Só age com a conversa vazia.
-func relembrarAviso(ctx context.Context, sb *supabase.Client, hist *history.Manager, phone, userID string) {
-	if sb == nil || hist == nil || len(hist.GetHistory(phone)) > 0 {
+// responder "já fiz" horas depois. Só age com a conversa vazia e com uma mensagem que pareça resposta.
+func relembrarAviso(ctx context.Context, sb *supabase.Client, hist *history.Manager, phone, userID, texto string) {
+	if sb == nil || !reRespostaAoAviso.MatchString(utils.Normalize(texto)) || hist == nil || len(hist.GetHistory(phone)) > 0 {
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)

@@ -29,7 +29,7 @@ func (s *Server) registrarFerramentasLembrete() {
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
 			Name:        "agendar_lembrete",
-			Description: "Agenda um aviso que o bot manda ao produtor no WhatsApp na data pedida. Use quando ele pedir para ser lembrado ou avisado de algo no futuro (ex: 'me lembra sexta de aplicar a calda', 'me avisa daqui a 2 horas'). NAO serve para registrar o que ja foi feito. Um aviso por chamada; nao repete sozinho.",
+			Description: "Agenda um aviso que o bot manda ao produtor no WhatsApp na data pedida. Use quando ele pedir para ser lembrado ou avisado de algo no futuro (ex: 'me lembra sexta de aplicar a calda', 'me avisa daqui a 2 horas'). NAO serve para registrar o que ja foi feito. Mensagem sua que comeca com '⏰ Lembrete' e um aviso JA entregue, nao um pedido: nao agende de novo. Um aviso por chamada; nao repete sozinho.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
