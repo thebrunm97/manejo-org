@@ -19,7 +19,7 @@ func TestTodoRegistroComDataEstaNoMapa(t *testing.T) {
 	vistas := 0
 	for _, f := range srv.ListTools() {
 		props, _ := f.Parameters["properties"].(map[string]interface{})
-		if _, confirma := props["confirmed"]; !confirma {
+		if _, confirma := props["confirmed"]; !confirma && f.Name != "registrar_avicultura" {
 			continue
 		}
 		for _, campo := range []string{"data", "data_compra"} {

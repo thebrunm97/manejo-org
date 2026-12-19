@@ -90,6 +90,7 @@ func (m *HITLMiddleware) Process(ctx context.Context, req *ToolRequest) (ToolRes
 		}
 	}
 	if needsHITL {
+		req.RawArgs = comData(ctx, llm.ChamadaFerramentaAgnostica{Nome: req.ToolName, Args: req.RawArgs}).Args
 		fp := hitlFingerprint(req.ToolName, req.RawArgs)
 		if m.HitlRequested[fp] {
 			log.Printf("🔄 [HITL-DEDUP] Confirmação já solicitada para tool=%s (fp=%s) — reutilizando synthetic result", req.ToolName, fp)

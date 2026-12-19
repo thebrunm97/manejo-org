@@ -100,6 +100,7 @@ var campoDaData = map[string]string{
 	"registrar_compostagem":        "data",
 	"registrar_compra_insumo":      "data_compra",
 	"registrar_propagacao_vegetal": "data_compra",
+	"registrar_avicultura":         "data", // só a entrada de aves e as vendas altas pedem SIM
 }
 
 // comData fixa a data do registro antes do SIM. Sem ela, a ferramenta usava o
