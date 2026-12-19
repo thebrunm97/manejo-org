@@ -31,3 +31,15 @@ func TestTextoPedidoConfirmacao(t *testing.T) {
 		}
 	}
 }
+
+// O local aparece com o mesmo nome e no mesmo lugar em todo registro: colheita
+// usa o campo "talhao" e os outros "talhao_nome", mas pode ser estufa ou canteiro.
+func TestPedidoConfirmacaoUsaLocalEmTodoRegistro(t *testing.T) {
+	for ferramenta, campo := range campoDoLocal {
+		texto := textoPedidoConfirmacao(llm.ChamadaFerramentaAgnostica{Nome: ferramenta,
+			Args: map[string]interface{}{campo: "Estufa 2", "unidade": "kg"}})
+		if !strings.Contains(texto, "• unidade: kg\n• local: Estufa 2\n\nResponda") || strings.Contains(strings.ToLower(texto), "talh") {
+			t.Errorf("%s: %s", ferramenta, texto)
+		}
+	}
+}

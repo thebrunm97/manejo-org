@@ -598,8 +598,8 @@ var nomesCampo = map[string]string{
 	"fornecedor": "Fornecedor", "cliente": "Cliente", "comprador": "Comprador",
 	"data_compra": "Data", "data": "Data", "data_venda": "Data", "nota_fiscal": "Nota fiscal",
 	"marca": "Marca", "composicao": "Composição", "procedencia": "Procedência",
-	"categoria_nome": "Categoria", "talhao_nome": "Talhão", "talhao": "Talhão",
-	"alocacoes_talhoes": "Por talhão", "destino": "Destino", "lote": "Lote",
+	"categoria_nome": "Categoria", "talhao_nome": "Local", "talhao": "Local",
+	"alocacoes_talhoes": "Por local", "destino": "Destino", "lote": "Lote",
 	"produto_insumo": "Insumo", "item_area": "Local", "observacoes": "Observações",
 	"#quantidade": "Quantidade", "#dose": "Dose", "nome": "Nome", "cidade": "Cidade", "uf": "Estado", "area": "Área",
 	"evento": "Evento", "finalidade": "Finalidade", "raca": "Raça", "vacina": "Vacina", "causa": "Causa",
@@ -630,8 +630,6 @@ func rotuloCampo(k string, mz bool) string {
 			return "Factura"
 		case "uf":
 			return "Província"
-		case "talhao_nome", "talhao":
-			return "Talhão"
 		}
 	}
 	if r, ok := nomesCampo[k]; ok {

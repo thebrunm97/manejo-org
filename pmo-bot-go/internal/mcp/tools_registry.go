@@ -44,7 +44,7 @@ var CalcularAdubacaoDef = llm.FerramentaAgnostica{
 // descLocal: campo obrigatório ou com exemplo fazia a IA inventar o local
 // ("Horta" para quem só disse "colhi 50 pés de alface"). Ver também
 // state/local_informado.go, que remove o que o produtor não disse.
-const descLocal = "Talhão, canteiro ou área, com o nome que o produtor usou. Só preencha se ele disse onde foi; se não disse, omita o campo e registre assim mesmo."
+const descLocal = "Talhão, canteiro, estufa, horta ou outra área, com o nome que o produtor usou. Só preencha se ele disse onde foi; se não disse, omita o campo e registre assim mesmo."
 
 // RegistrarPlantioDef defines the schema for the RegistrarPlantio mutation tool.
 var RegistrarPlantioDef = llm.FerramentaAgnostica{
