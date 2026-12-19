@@ -95,4 +95,8 @@ func TestLembretesPelaConversa(t *testing.T) {
 	require.Equal(t, "success", r["status"])
 	require.Contains(t, canceladoURL, "id=eq.b")
 	require.Contains(t, canceladoURL, "user_id=eq.u1")
+	require.Contains(t, r["feito"], "Lembrete cancelado: Irrigação da horta")
+
+	lista = `[]`
+	require.Equal(t, "not_found", chamar("cancelar_lembrete", map[string]interface{}{"busca": "calda"})["status"], "nada foi cancelado")
 }
