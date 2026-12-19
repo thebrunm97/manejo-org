@@ -715,6 +715,10 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 			log.Printf("⏩ [FSM] Pulando IntentChat em mensagem mista (%d intents totais)", len(unifiedRes.Intents))
 			continue
 		}
+		if registrosJaPedidos(ctx, intent, len(unifiedRes.Entities)) {
+			log.Printf("⏩ [FSM] Pulando %s: a confirmação de tudo já foi pedida", intent)
+			continue
+		}
 		// Se faltar algum dado, quem pergunta é a IA com as ferramentas de
 		// registro, e a resposta do produtor volta para ela. A entrevista que
 		// ficava aqui lia qualquer resposta ("Foi na horta", "não") como

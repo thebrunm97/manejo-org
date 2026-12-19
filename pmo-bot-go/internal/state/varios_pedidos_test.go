@@ -116,3 +116,36 @@ func TestPedidoEmMocambique(t *testing.T) {
 		t.Errorf("veio:\n%s", txt)
 	}
 }
+
+// Colheita e compra são duas intenções; a primeira passada já pediu as duas. A
+// segunda propunha as mesmas em lote, e o SIM gravava o lote, sem a quantidade.
+func TestSegundaIntencaoSoRodaSeFaltarAlgo(t *testing.T) {
+	ctx := comJaPedidos(context.Background())
+	if registrosJaPedidos(ctx, llm.IntentFinance, 0) {
+		t.Error("sem nada pedido, a intenção tem de rodar")
+	}
+	marcarPedido(ctx, "registrar_colheita")
+	if registrosJaPedidos(ctx, llm.IntentFinance, 2) {
+		t.Error("falta a compra, a intenção tem de rodar")
+	}
+	marcarPedido(ctx, "registrar_compra_insumo")
+	if !registrosJaPedidos(ctx, llm.IntentFinance, 2) || registrosJaPedidos(ctx, llm.IntentRAG, 2) {
+		t.Error("com as duas pedidas, só o registro é pulado; a pergunta continua")
+	}
+	marcarPedido(ctx, "RegistrarPlantio")
+	if !jaPedido(ctx, "registrar_plantio") {
+		t.Error("os dois nomes do plantio são a mesma ação")
+	}
+}
+
+// Só há um caminho de confirmação: o lote aceitava qualquer nome de campo e
+// gravava colheita sem produto nem quantidade.
+func TestIANaoRecebeFerramentaDeLote(t *testing.T) {
+	s := mcp.NewServer(nil, nil, nil, nil)
+	s.InitializeTools()
+	for _, f := range s.GetToolsForIntent("DATABASE") {
+		if strings.Contains(strings.ToLower(f.Name), "lote") || strings.Contains(f.Name, "batch") {
+			t.Errorf("ferramenta de lote oferecida: %s", f.Name)
+		}
+	}
+}

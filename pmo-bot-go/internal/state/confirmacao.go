@@ -69,8 +69,6 @@ var acoesConfirmacao = map[string]string{
 	"cadastrar_propriedade":        "o cadastro da propriedade",
 	"registrar_cota_cooperativa":   "o compromisso com a cooperativa",
 	"registrar_avicultura":         "o registro das aves",
-	"RegistrarLoteOperacoes":       "estes registros",
-	"registrar_lote_operacoes":     "estes registros",
 }
 
 func acaoConfirmacao(ferramenta string) string {
@@ -82,20 +80,35 @@ func acaoConfirmacao(ferramenta string) string {
 
 type chaveJaPedidos struct{}
 
-// comJaPedidos guarda, pela mensagem inteira, as ferramentas cuja confirmação já
-// foi pedida. Cada intenção roda o seu próprio loop com a mensagem completa.
+// comJaPedidos guarda, pela mensagem inteira, quantas confirmações já foram
+// pedidas por ação. Cada intenção roda o seu próprio loop com a mensagem completa.
 func comJaPedidos(ctx context.Context) context.Context {
-	return context.WithValue(ctx, chaveJaPedidos{}, map[string]bool{})
+	return context.WithValue(ctx, chaveJaPedidos{}, map[string]int{})
+}
+
+// registrosJaPedidos diz se a mensagem, com tantas ações, já teve a confirmação
+// de todas pedida. A primeira intenção de registro lê o texto inteiro com todas
+// as ferramentas; rodar a segunda só pediria as mesmas de novo.
+func registrosJaPedidos(ctx context.Context, intent llm.Intent, acoes int) bool {
+	if intent != llm.IntentDatabase && intent != llm.IntentFinance {
+		return false
+	}
+	m, _ := ctx.Value(chaveJaPedidos{}).(map[string]int)
+	total := 0
+	for _, n := range m {
+		total += n
+	}
+	return total > 0 && total >= acoes
 }
 
 func jaPedido(ctx context.Context, ferramenta string) bool {
-	m, _ := ctx.Value(chaveJaPedidos{}).(map[string]bool)
-	return m[ferramenta]
+	m, _ := ctx.Value(chaveJaPedidos{}).(map[string]int)
+	return m[nomeDaAcao(ferramenta)] > 0
 }
 
 func marcarPedido(ctx context.Context, ferramenta string) {
-	if m, ok := ctx.Value(chaveJaPedidos{}).(map[string]bool); ok {
-		m[ferramenta] = true
+	if m, ok := ctx.Value(chaveJaPedidos{}).(map[string]int); ok {
+		m[nomeDaAcao(ferramenta)]++
 	}
 }
 

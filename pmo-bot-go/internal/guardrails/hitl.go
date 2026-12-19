@@ -830,37 +830,3 @@ func (h *HITLController) RejectDraft(ctx context.Context, draftID string) error 
 	log.Printf("❌ [HITL] Rascunho rejeitado: draft_id=%s", draftID)
 	return nil
 }
-
-// BuildBatchConfirmationMessage builds a user-friendly Portuguese message summarizing a proposed batch of mutations.
-func BuildBatchConfirmationMessage(phone, summaryText string, operations []domain.BatchMutationItem) string {
-	mz := strings.HasPrefix(strings.TrimPrefix(phone, "+"), "258")
-	var sb strings.Builder
-	if mz {
-		sb.WriteString("*Confirma estes registos?*\n")
-	} else {
-		sb.WriteString("*Confirma estes registros?*\n")
-	}
-
-	if summaryText != "" {
-		sb.WriteString(summaryText)
-		sb.WriteString("\n")
-	}
-
-	for i, op := range operations {
-		opLabel := op.Type
-		if op.TipoOperacao != "" {
-			opLabel = fmt.Sprintf("%s (%s)", op.Type, op.TipoOperacao)
-		}
-		sb.WriteString(fmt.Sprintf("\n*%d. %s*\n", i+1, opLabel))
-		sb.WriteString(FormatArgsForHuman(phone, op.Payload))
-		sb.WriteString("\n")
-	}
-
-	acao := "registrar"
-	if mz {
-		acao = "registar"
-	}
-	sb.WriteString(fmt.Sprintf("\nResponda *SIM* para %s ou *NÃO* para cancelar.\n_Vale por 45 minutos._", acao))
-	return sb.String()
-}
-
