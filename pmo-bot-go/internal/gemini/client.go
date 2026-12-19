@@ -347,6 +347,21 @@ func (e *embeddingAdapter) GenerateQueryEmbedding(query string) ([]float32, erro
 	return e.GenerateEmbedding(query)
 }
 
+// googleSchemaDe aceita o esquema puro ou o envelope de schema.ForOpenRouter. O
+// envelope não tem "properties" na raiz: lido como esquema puro, o Gemini
+// recebia um objeto sem nenhum dos campos pedidos (cadastro por WhatsApp).
+func googleSchemaDe(m map[string]interface{}) (*genai.Schema, error) {
+	env, ok := m["json_schema"].(map[string]interface{})
+	if !ok {
+		return llm.MapToGenaiSchema(m, true), nil
+	}
+	raw, err := json.Marshal(env["schema"])
+	if err != nil {
+		return nil, fmt.Errorf("esquema do envelope: %w", err)
+	}
+	return schema.ForGoogle(raw)
+}
+
 // GenerateContent executes a full completion with history, tools and optional schema.
 // Encapsulates the Google → OpenRouter fallback internally.
 func (c *Client) GenerateContent(ctx context.Context, req llm.ContentRequest) (llm.RespostaAgnostica, error) {
@@ -355,8 +370,10 @@ func (c *Client) GenerateContent(ctx context.Context, req llm.ContentRequest) (l
 	var openrouterSchema map[string]interface{}
 
 	if req.Schema != nil {
-		// Build Google schema from raw JSON Schema map
-		googleSchema = llm.MapToGenaiSchema(req.Schema, true)
+		var err error
+		if googleSchema, err = googleSchemaDe(req.Schema); err != nil {
+			return llm.RespostaAgnostica{}, err
+		}
 		openrouterSchema = req.Schema
 	}
 
