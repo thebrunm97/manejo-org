@@ -385,7 +385,8 @@ func (h *Handler) handleHITLResponse(phone, texto string, verdict HITLVerdict, t
 			if err := h.cfg.HITLController.CancelarPendentes(ctx, phone); err != nil {
 				log.Printf("⚠️ [HITL] Erro ao rejeitar: %v", err)
 			}
-			respostas = append(respostas, porPais(phone, "✅ Cancelado. Nada foi salvo no seu caderno.", "✅ Cancelado. Nada foi guardado no seu caderno."))
+			respostas = append(respostas, porPais(phone, "✅ Cancelado. Não salvei o que esperava o seu SIM.", "✅ Cancelado. Não guardei o que esperava o seu SIM.")+
+				h.lembretesQueFicam(ctx, phone, rec))
 			break
 		}
 		msg, encerrado := h.executarConfirmado(ctx, phone, rec)
@@ -400,6 +401,28 @@ func (h *Handler) handleHITLResponse(phone, texto string, verdict HITLVerdict, t
 	log.Printf("telemetry event=confirmacao_sem_ia verdict=%s registros=%d", verdict, len(respostas))
 	h.responderConfirmacao(phone, texto, strings.Join(respostas, "\n\n"), textoNoPainel)
 	return true
+}
+
+// lembretesQueFicam avisa que o "Não" ao registro não cancelou o lembrete pedido
+// na mesma mensagem. Ele é criado segundos antes do pedido de confirmação, e
+// cada mensagem nova encerra o pedido: depois dele não há outro.
+func (h *Handler) lembretesQueFicam(ctx context.Context, phone string, rec *guardrails.HITLRecord) string {
+	expira, err := time.Parse(time.RFC3339, rec.ExpiresAt)
+	if err != nil || h.cfg.SupabaseClient == nil {
+		return ""
+	}
+	pedido := expira.Add(-guardrails.ValidadeConfirmacao)
+	ls, err := h.cfg.SupabaseClient.LembretesCriadosDesde(ctx, rec.UserID, pedido.Add(-time.Minute))
+	if err != nil {
+		log.Printf("⚠️ [HITL] Lembretes não consultados no cancelamento: %v", err)
+		return ""
+	}
+	agora := time.Now().In(utils.FusoDoTelefone(phone))
+	var b strings.Builder
+	for _, l := range ls {
+		fmt.Fprintf(&b, "\n\n🔔 O lembrete continua agendado: %s, %s.", l.Texto, mcp.DiaPorExtenso(l.Quando.In(agora.Location()), agora))
+	}
+	return b.String()
 }
 
 // responderPorAudio trata o "sim" falado, depois da transcrição.

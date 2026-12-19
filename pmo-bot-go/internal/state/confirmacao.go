@@ -87,6 +87,32 @@ func rotuloConfirmacao(campo string) string {
 	return strings.ReplaceAll(campo, "_", " ")
 }
 
+// valorConfirmacao mostra a data como o produtor escreve (19/12/2026).
+func valorConfirmacao(v interface{}) interface{} {
+	if s, ok := v.(string); ok {
+		if d, err := time.Parse(time.DateOnly, s); err == nil {
+			return d.Format("02/01/2006")
+		}
+	}
+	return v
+}
+
+// linhasFeitas diz ao produtor o que a mensagem dele já salvou. Nem toda
+// ferramenta devolve "feito"; pelas outras vai a linha generica.
+func linhasFeitas(gravaram, feitos []string, generica string) []string {
+	var linhas []string
+	for _, f := range feitos {
+		linhas = append(linhas, "✅ "+f)
+	}
+	if len(gravaram) > len(feitos) {
+		linhas = append(linhas, generica)
+	}
+	return linhas
+}
+
+// parteJaSalva vai no pedido de confirmação quando outra parte já foi salva.
+const parteJaSalva = "✅ Já salvei a outra parte do que você mandou."
+
 // campoDoLocal: nas ferramentas em que o local é opcional, o campo dele. Vazio,
 // a confirmação avisa que o registro vai sem local.
 var campoDoLocal = map[string]string{

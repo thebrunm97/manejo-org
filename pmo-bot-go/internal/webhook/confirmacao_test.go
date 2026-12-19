@@ -27,6 +27,8 @@ const telConf = "5534999990000"
 type bancoConf struct {
 	mu      sync.Mutex
 	pedidos []map[string]interface{}
+	// lembretes é a resposta às buscas de lembretes; desde, o filtro recebido.
+	lembretes, desde string
 }
 
 func (b *bancoConf) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -67,6 +69,9 @@ func (b *bancoConf) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			_ = json.NewEncoder(w).Encode(out)
 		}
+	case strings.HasSuffix(r.URL.Path, "/lembretes") && b.lembretes != "":
+		b.desde = r.URL.Query().Get("criado_em")
+		io.WriteString(w, b.lembretes)
 	default:
 		io.WriteString(w, `[]`)
 	}
@@ -284,4 +289,32 @@ func TestConfirmacaoSemIA(t *testing.T) {
 			t.Errorf("gravados=%v", *gravados)
 		}
 	})
+}
+
+// "Colhi alface e me lembra de regar" + "Não": o lembrete fica, e o produtor
+// tem de saber, ou recebe um aviso que julgava cancelado.
+func TestNaoDizQueOLembreteContinua(t *testing.T) {
+	banco := &bancoConf{lembretes: `[{"id":"l1","texto":"Regar a horta","quando":"2099-01-02T10:00:00Z"}]`}
+	srv := httptest.NewServer(banco)
+	defer srv.Close()
+	sb, err := supabase.NewClient(supabase.Config{URL: srv.URL, Key: "k"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hitl, zap := guardrails.NewHITLController(srv.URL, "k"), &zapConf{}
+	if _, err := hitl.RequestApproval(context.Background(), guardrails.HITLRecord{FromPhone: telConf, UserID: "u1", ToolName: "registrar_colheita"}); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHandler(Config{SupabaseClient: sb, HITLController: hitl, WhatsAppClient: zap})
+	if !h.handleHITLResponse(telConf, "não", HITLVerdictReject, false) {
+		t.Fatal("o não ficou sem resposta")
+	}
+	if r := zap.textos[len(zap.textos)-1]; !strings.Contains(r, "Cancelado") || !strings.Contains(r, "O lembrete continua agendado: Regar a horta") || !strings.Contains(r, "02/01 às 07:00") {
+		t.Errorf("resposta: %q", r)
+	}
+	// Só os lembretes desta mensagem: do minuto anterior ao pedido em diante.
+	desde, err := time.Parse(time.RFC3339, strings.TrimPrefix(banco.desde, "gte."))
+	if idade := time.Since(desde); err != nil || idade < 50*time.Second || idade > 2*time.Minute {
+		t.Errorf("filtro de data errado: %q", banco.desde)
+	}
 }

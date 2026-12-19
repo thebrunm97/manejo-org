@@ -267,7 +267,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 			if confirmacaoPendente != nil {
 				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação (texto original: %q)", confirmacaoPendente.Nome, finalTexto)
-				finalTexto = textoPedidoConfirmacao(pendentes.lista()...)
+				finalTexto = textoPedidoConfirmacao(linhasFeitas(gravaram, feitos, parteJaSalva), pendentes.lista()...)
 				textoDoBot = true
 				history[len(history)-1].Content = finalTexto
 				o.guardarConfirmacoes(ctx, profile, pendentes.lista())
@@ -528,7 +528,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 	// A IA gastou os turnos repetindo a ferramenta: o pedido vai assim mesmo.
 	if l := pendentes.lista(); len(l) > 0 {
-		pedido := textoPedidoConfirmacao(l...)
+		pedido := textoPedidoConfirmacao(linhasFeitas(gravaram, feitos, parteJaSalva), l...)
 		history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: pedido})
 		o.guardarConfirmacoes(ctx, profile, l)
 		return pedido, history, trace, usage, effectiveModel, nil
@@ -560,14 +560,7 @@ func buildJudgeBlockedMessage(verdict guardrails.JudgeVerdict, gravaram, feitos 
 	}
 
 	if len(gravaram) > 0 {
-		linhas := make([]string, 0, len(feitos)+1)
-		for _, f := range feitos {
-			linhas = append(linhas, "✅ "+f)
-		}
-		if len(feitos) < len(gravaram) {
-			linhas = append(linhas, "✅ O que você pediu foi salvo.")
-		}
-		return strings.Join(linhas, "\n") + fmt.Sprintf("\n\n⚠️ Não mostrei o resto da resposta porque a revisão automática apontou %s.", reason)
+		return strings.Join(linhasFeitas(gravaram, feitos, "✅ O que você pediu foi salvo."), "\n") + fmt.Sprintf("\n\n⚠️ Não mostrei o resto da resposta porque a revisão automática apontou %s.", reason)
 	}
 
 	return fmt.Sprintf(
@@ -716,9 +709,13 @@ func intentFromSystemPrompt(systemPrompt string) string {
 
 // textoPedidoConfirmacao monta, sem LLM, o pedido de confirmação de uma
 // ferramenta de gravação que ainda não executou, com os dados que serão
-// salvos — para o produtor conferir antes de responder SIM.
-func textoPedidoConfirmacao(tcs ...llm.ChamadaFerramentaAgnostica) string {
+// salvos — para o produtor conferir antes de responder SIM. feitas é o que a
+// mesma mensagem já salvou: sem isso, "não salvei nada" escondia o lembrete.
+func textoPedidoConfirmacao(feitas []string, tcs ...llm.ChamadaFerramentaAgnostica) string {
 	var b strings.Builder
+	if len(feitas) > 0 {
+		b.WriteString(strings.Join(feitas, "\n") + "\n\n")
+	}
 	for i, tc := range tcs {
 		if i > 0 {
 			b.WriteString("\n\n")
@@ -739,16 +736,22 @@ func textoPedidoConfirmacao(tcs ...llm.ChamadaFerramentaAgnostica) string {
 
 		fmt.Fprintf(&b, "📝 *Confirma o registro de %s?*\n", nomeDaAcao(tc.Nome))
 		for _, k := range chaves {
-			fmt.Fprintf(&b, "\n• %s: %v", rotuloConfirmacao(k), tc.Args[k])
+			fmt.Fprintf(&b, "\n• %s: %v", rotuloConfirmacao(k), valorConfirmacao(tc.Args[k]))
 		}
 		if campoLocal != "" && !slices.Contains(chaves, campoLocal) {
 			b.WriteString("\n• local: não informado (se quiser, diga onde foi)")
 		}
 	}
-	if len(tcs) > 1 {
-		fmt.Fprintf(&b, "\n\nResponda *SIM* para salvar os %d, ou me diga o que corrigir. Ainda não salvei nada.", len(tcs))
-	} else {
-		b.WriteString("\n\nResponda *SIM* para salvar, ou me diga o que corrigir. Ainda não salvei nada.")
+	quais, falta := "", "nada"
+	if len(feitas) > 0 {
+		falta = "este registro"
 	}
+	if len(tcs) > 1 {
+		quais = fmt.Sprintf(" os %d", len(tcs))
+		if len(feitas) > 0 {
+			falta = "estes registros"
+		}
+	}
+	fmt.Fprintf(&b, "\n\nResponda *SIM* para salvar%s, ou me diga o que corrigir. Ainda não salvei %s.", quais, falta)
 	return b.String()
 }

@@ -47,6 +47,18 @@ func (c *Client) ListarLembretes(ctx context.Context, userID string) ([]Lembrete
 	return out, json.Unmarshal(body, &out)
 }
 
+// LembretesCriadosDesde devolve os pendentes que o produtor pediu a partir de desde.
+func (c *Client) LembretesCriadosDesde(ctx context.Context, userID string, desde time.Time) ([]Lembrete, error) {
+	body, err := c.doRequestWithContext(ctx, http.MethodGet, fmt.Sprintf(
+		"%s/rest/v1/lembretes?user_id=eq.%s&status=eq.pendente&criado_em=gte.%s&select=id,telefone,texto,quando&order=quando.asc",
+		c.config.URL, url.QueryEscape(userID), url.QueryEscape(desde.UTC().Format(time.RFC3339))), nil)
+	if err != nil {
+		return nil, err
+	}
+	var out []Lembrete
+	return out, json.Unmarshal(body, &out)
+}
+
 // CancelarLembrete cancela um pendente. O filtro por user_id impede que um id
 // de outro produtor seja aceito.
 func (c *Client) CancelarLembrete(ctx context.Context, userID, id string) error {

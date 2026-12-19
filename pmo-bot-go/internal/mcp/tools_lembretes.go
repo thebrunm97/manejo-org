@@ -107,7 +107,7 @@ func (s *Server) handleAgendarLembrete(ctx context.Context, args map[string]inte
 		log.Printf("⚠️ [MCP] agendar_lembrete: falha ao gravar: %v", err)
 		return erroLembrete("Não consegui agendar agora. Diga ao produtor que o lembrete NÃO foi criado e peça para tentar mais tarde."), nil
 	}
-	dia := diaPorExtenso(quando, agora)
+	dia := DiaPorExtenso(quando, agora)
 	if !novo {
 		return map[string]interface{}{"status": "success", "feito": fmt.Sprintf("Lembrete já agendado: %s, %s.", texto, dia),
 			"message": fmt.Sprintf("Esse lembrete já estava agendado para %s. Avise o produtor.", dia)}, nil
@@ -166,7 +166,7 @@ func (s *Server) handleCancelarLembrete(ctx context.Context, args map[string]int
 	if err := s.supabase.CancelarLembrete(ctx, tenant.UserID, achados[0].ID); err != nil {
 		return nil, fmt.Errorf("erro ao cancelar lembrete: %w", err)
 	}
-	dia := diaPorExtenso(achados[0].Quando.In(fuso), utils.Agora(ctx))
+	dia := DiaPorExtenso(achados[0].Quando.In(fuso), utils.Agora(ctx))
 	return map[string]interface{}{"status": "success", "feito": fmt.Sprintf("Lembrete cancelado: %s, %s.", achados[0].Texto, dia),
 		"message": fmt.Sprintf("Lembrete cancelado: %q, de %s. Confirme em uma frase.", achados[0].Texto, dia)}, nil
 }
@@ -205,7 +205,8 @@ func quandoLembrar(agora time.Time, data, hora string, daquiMinutos int) (quando
 	return quando, ""
 }
 
-func diaPorExtenso(quando, agora time.Time) string {
+// DiaPorExtenso: "hoje às 15:00", "amanhã, 20/12 às 07:00", "sexta-feira, 25/12 às 07:00".
+func DiaPorExtenso(quando, agora time.Time) string {
 	dia := fmt.Sprintf("%s, %s", utils.DiaDaSemana(quando), quando.Format("02/01"))
 	switch quando.Format(time.DateOnly) {
 	case agora.Format(time.DateOnly):
@@ -220,7 +221,7 @@ func linhasLembretes(ctx context.Context, ls []supabase.Lembrete) string {
 	agora := utils.Agora(ctx)
 	var b strings.Builder
 	for _, l := range ls {
-		fmt.Fprintf(&b, "- *%s*: %s\n", diaPorExtenso(l.Quando.In(agora.Location()), agora), l.Texto)
+		fmt.Fprintf(&b, "- *%s*: %s\n", DiaPorExtenso(l.Quando.In(agora.Location()), agora), l.Texto)
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
