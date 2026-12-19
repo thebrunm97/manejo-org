@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -127,10 +126,9 @@ type Config struct {
 
 // Client wraps communication with Gemini using the official SDK
 type Client struct {
-	Config              Config
-	Client              *genai.Client
-	OpenAI              *openai.Client
-	OpenRouterTransport *openRouterTransport
+	Config Config
+	Client *genai.Client
+	OpenAI *openai.Client
 
 	// primaryCooldownUntil guarda (UnixNano) até quando o primário fica
 	// pulado após sobrecarga/stall. Zero = primário liberado. Ver primaryCooldown.
@@ -211,31 +209,35 @@ func NewClient(cfg Config) (*Client, error) {
 		}
 
 		c.OpenAI = openai.NewClientWithConfig(oaCfg)
-		c.OpenRouterTransport = transport
 		log.Printf("📡 [OpenRouter] Cliente OpenRouter inicializado (%s).", cfg.OpenRouterModel)
 	}
 
 	return c, nil
 }
 
-// openRouterTransport injeta headers obrigatórios e o campo "reasoning" no body de cada pedido à OpenRouter.
-// Também lida com a injeção dinâmica de "response_format" para Structured Output via Context.
-type openRouterTransport struct {
-	apiKey         string
-	responseFormat map[string]interface{}
-	mu             sync.RWMutex
+// chamadaOpenRouter é o que uma chamada troca com o transport: o formato pedido
+// (o SDK não leva "reasoning" nem o schema como mapa) e o cache_write_tokens da
+// resposta, que o SDK não lê (DT-37). Vai no contexto, e não no transport, que é
+// um só para o processo todo: duas mensagens ao mesmo tempo trocavam o formato.
+type chamadaOpenRouter struct {
+	formato          map[string]interface{}
+	cacheWriteTokens int
+}
 
-	// lastCacheWriteTokens guarda usage.prompt_tokens_details.cache_write_tokens
-	// da resposta mais recente (DT-37). O SDK go-openai não modela esse campo
-	// (só cached_tokens), então é preciso interceptar o body cru aqui — mesmo
-	// padrão set/read-and-clear já usado acima para responseFormat. Só é
-	// seguro porque CallOpenRouter é síncrono: seta antes de chamar, lê e zera
-	// logo depois de a chamada retornar, sem chamadas concorrentes na mesma
-	// goroutine.
-	lastCacheWriteTokens int
+type chaveChamadaOpenRouter struct{}
+
+// openRouterTransport injeta headers obrigatórios, o campo "reasoning" e, se a
+// chamada pedir, o "response_format" no body de cada pedido à OpenRouter.
+type openRouterTransport struct {
+	apiKey string
 }
 
 func (t *openRouterTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	chamada, _ := req.Context().Value(chaveChamadaOpenRouter{}).(*chamadaOpenRouter)
+	if chamada == nil {
+		chamada = &chamadaOpenRouter{}
+	}
+
 	// Injetar headers de autenticação e identificação
 	req.Header.Set("Authorization", "Bearer "+t.apiKey)
 	req.Header.Set("HTTP-Referer", "https://manejo.org")
@@ -252,13 +254,9 @@ func (t *openRouterTransport) RoundTrip(req *http.Request) (*http.Response, erro
 				// 1. Adicionar o campo de raciocínio com esforço reduzido
 				bodyMap["reasoning"] = map[string]interface{}{"effort": "low"}
 
-				// 2. Injetar Response Format se presente no transport (definido via closure no CallOpenRouter)
-				t.mu.RLock()
-				fmtReq := t.responseFormat
-				t.mu.RUnlock()
-
-				if fmtReq != nil {
-					bodyMap["response_format"] = fmtReq
+				// 2. Injetar Response Format, se esta chamada pediu um
+				if chamada.formato != nil {
+					bodyMap["response_format"] = chamada.formato
 				}
 
 				if enrichedBody, err := json.Marshal(bodyMap); err == nil {
@@ -276,7 +274,7 @@ func (t *openRouterTransport) RoundTrip(req *http.Request) (*http.Response, erro
 
 	// Tee do corpo da resposta: extrai cache_write_tokens sem consumir o body
 	// que o SDK ainda vai decodificar. Falha ao ler ou parsear não é fatal —
-	// apenas mantém lastCacheWriteTokens no valor anterior (default 0).
+	// apenas deixa cacheWriteTokens em 0.
 	bodyBytes, readErr := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
 	if readErr == nil {
@@ -288,9 +286,7 @@ func (t *openRouterTransport) RoundTrip(req *http.Request) (*http.Response, erro
 			} `json:"usage"`
 		}
 		if json.Unmarshal(bodyBytes, &probe) == nil {
-			t.mu.Lock()
-			t.lastCacheWriteTokens = probe.Usage.PromptTokensDetails.CacheWriteTokens
-			t.mu.Unlock()
+			chamada.cacheWriteTokens = probe.Usage.PromptTokensDetails.CacheWriteTokens
 		}
 		resp.Body = io.NopCloser(bytes.NewReader(bodyBytes))
 	} else {
@@ -754,18 +750,8 @@ func (c *Client) CallOpenRouter(ctx context.Context, sysInst string, history []l
 		return llm.RespostaAgnostica{}, fmt.Errorf("OpenRouter client not initialized (check API Key)")
 	}
 
-	// Injetar o schema no transport para esta chamada específica
-	if c.OpenRouterTransport != nil {
-		c.OpenRouterTransport.mu.Lock()
-		c.OpenRouterTransport.responseFormat = agnosticSchema
-		c.OpenRouterTransport.mu.Unlock()
-
-		defer func() {
-			c.OpenRouterTransport.mu.Lock()
-			c.OpenRouterTransport.responseFormat = nil
-			c.OpenRouterTransport.mu.Unlock()
-		}()
-	}
+	chamada := &chamadaOpenRouter{formato: agnosticSchema}
+	ctx = context.WithValue(ctx, chaveChamadaOpenRouter{}, chamada)
 
 	model := c.Config.OpenRouterModel
 	if model == "" {
@@ -794,18 +780,6 @@ func (c *Client) CallOpenRouter(ctx context.Context, sysInst string, history []l
 
 	resp, err := c.OpenAI.CreateChatCompletion(ctx, req)
 
-	// Lê e zera o cache_write_tokens capturado pelo tee do transport (ver
-	// openRouterTransport.RoundTrip) — mesmo padrão set/read-and-clear já
-	// usado acima para responseFormat. Feito incondicionalmente (erro ou não)
-	// para não deixar lixo de uma chamada anterior contaminar a próxima.
-	var cacheWriteTokens int
-	if c.OpenRouterTransport != nil {
-		c.OpenRouterTransport.mu.Lock()
-		cacheWriteTokens = c.OpenRouterTransport.lastCacheWriteTokens
-		c.OpenRouterTransport.lastCacheWriteTokens = 0
-		c.OpenRouterTransport.mu.Unlock()
-	}
-
 	if err != nil {
 		return llm.RespostaAgnostica{}, fmt.Errorf("openrouter error: %w", err)
 	}
@@ -824,7 +798,7 @@ func (c *Client) CallOpenRouter(ctx context.Context, sysInst string, history []l
 			CandidatesTokens: int32(resp.Usage.CompletionTokens),
 			TotalTokens:      int32(resp.Usage.TotalTokens),
 			CachedTokens:     cachedTokensFromDetails(resp.Usage.PromptTokensDetails),
-			CacheWriteTokens: int32(cacheWriteTokens),
+			CacheWriteTokens: int32(chamada.cacheWriteTokens),
 		},
 	}
 
