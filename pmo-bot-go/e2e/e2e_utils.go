@@ -40,6 +40,8 @@ const (
 	TestPMOID int64 = 9999
 	TestPhone       = "5511999999999"
 	TestPhoneMZ     = "258841234567" // produtor de Moçambique: machamba em Boane (fixture.sql)
+	TestPhoneNovo   = "5511900000001" // sem cadastro: nunca pode ganhar um perfil
+	TestPhoneNovoMZ = "258840000001"  // idem, em Moçambique
 
 	webhookToken = "test-e2e-token"
 
@@ -79,6 +81,8 @@ var limpezaE2E = []string{
 	fmt.Sprintf("farm_documents?pmo_id=eq.%d", TestPMOID),
 	fmt.Sprintf("messages?phone=eq.%s", TestPhone),
 	fmt.Sprintf("messages?phone=eq.%s", TestPhoneMZ),
+	fmt.Sprintf("messages?phone=eq.%s", TestPhoneNovo),
+	fmt.Sprintf("messages?phone=eq.%s", TestPhoneNovoMZ),
 }
 
 // TeardownE2E apaga o que os testes escreveram no fixture. Também é chamado
