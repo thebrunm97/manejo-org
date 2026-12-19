@@ -95,11 +95,77 @@ func TestFerramentaGravou(t *testing.T) {
 		{"agendar_lembrete", nil, m("error"), false},
 		{"registrar_colheita", nil, map[string]interface{}{"error": "x"}, false},
 		{"registrar_colheita", map[string]interface{}{"dry_run": true}, m("success"), false},
+		{"registrar_avicultura", nil, map[string]interface{}{"result": "Erro ao registar o evento das aves: x"}, false},
+		{"propose_batch_mutations", nil, m("pending_approval"), false},
 		{"consultar_registros", nil, m("success"), false},
 		{"ConsultarLeiOrganica_RAG", nil, m("success"), false},
 	} {
 		if got := ferramentaGravou(c.nome, c.args, c.res); got != c.quer {
 			t.Errorf("%s %v: veio %v", c.nome, c.res, got)
 		}
+	}
+}
+
+func TestCorrigirAnuncio(t *testing.T) {
+	lembrete, aves := []string{"agendar_lembrete"}, []string{"registrar_avicultura"}
+	for _, c := range []struct {
+		caso, texto string
+		gravaram    []string
+		consultou   bool
+		quer        string // vazio: não muda
+	}{
+		{"linha falsa sai", "✅ **Lembrete Agendado:** \"Regar\" amanhã às 07:00.\n✅ **Colheita Registrada:** 30 pés de alface.", lembrete, false,
+			"✅ **Lembrete Agendado:** \"Regar\" amanhã às 07:00.\n\n⚠️ Correção: ainda não salvei a colheita. Pode mandar de novo só essa parte?"},
+		{"linha mista fica, com a correção", "✅ Colheita registrada e lembrete agendado para amanhã.", lembrete, false,
+			"✅ Colheita registrada e lembrete agendado para amanhã.\n\n⚠️ Correção: ainda não salvei a colheita. Pode mandar de novo só essa parte?"},
+		{"lembrete inventado", "✅ 30 ovos registrados no Lote 1.\n✅ Lembrete agendado para amanhã.", aves, false,
+			"✅ 30 ovos registrados no Lote 1.\n\n⚠️ Correção: ainda não salvei o lembrete. Pode mandar de novo só essa parte?"},
+		{"duas faltas", "✅ Lembrete agendado.\n✅ Venda registrada.\nRegistrei também a colheita.", lembrete, false,
+			"✅ Lembrete agendado.\n\n⚠️ Correção: ainda não salvei a venda nem a colheita. Pode mandar de novo só essa parte?"},
+
+		{"assunto do lembrete", "✅ Lembrete agendado: colheita da alface, sexta às 07:00.", lembrete, false, ""},
+		{"assunto entre aspas", "✅ Lembrete \"aplicação da calda\" agendado para sexta.", lembrete, false, ""},
+		{"só o que gravou", "✅ Lembrete cancelado.", []string{"cancelar_lembrete"}, false, ""},
+		{"evento das aves", "✅ Venda de 20 ovos registrada no Lote 1.", aves, false, ""},
+		{"lote de operações", "✅ Colheita e venda registradas.", []string{"registrar_lote_operacoes"}, false, ""},
+		{"sugestão no plano", "✅ Plantio de couve salvo como sugestão no seu plano.", []string{"sugerir_cultura_plano"}, false, ""},
+		{"já diz que falta", "✅ Lembrete agendado.\nA colheita ainda não foi registrada: quantos pés?", lembrete, false, ""},
+		{"registro antigo consultado", "✅ Lembrete agendado.\nSua última colheita foi registrada em 12/12.", lembrete, true, ""},
+	} {
+		quer := c.quer
+		if quer == "" {
+			quer = c.texto
+		}
+		if got, _ := corrigirAnuncio(c.texto, c.gravaram, c.consultou); got != quer {
+			t.Errorf("%s:\nveio %q\nquer %q", c.caso, got, quer)
+		}
+	}
+}
+
+// O laço inteiro: o lembrete é gravado, e a IA anuncia também uma colheita.
+func TestAnuncioAMaisSaiDaRespostaEDaConversa(t *testing.T) {
+	srv := mcp.NewServer(nil, nil, nil, nil)
+	srv.InitializeTools()
+	chamadas := 0
+	srv.RegisterTool(mcp.Tool{Definition: llm.FerramentaAgnostica{Name: "agendar_lembrete"},
+		Handler: func(context.Context, map[string]interface{}, mcp.TenantCtx) (interface{}, error) {
+			chamadas++
+			return map[string]interface{}{"status": "success", "message": "Lembrete criado."}, nil
+		}})
+	o := NewOrchestrator(&llmRoteirizado{respostas: []llm.RespostaAgnostica{
+		{ToolCalls: []llm.ChamadaFerramentaAgnostica{{ID: "1", Nome: "agendar_lembrete", Args: map[string]interface{}{"texto": "Regar"}}}},
+		{Texto: "✅ **Lembrete Agendado:** Regar, amanhã às 07:00.\n✅ **Colheita Registrada:** 30 pés de alface."},
+	}}, nil, srv)
+	o.HITL, o.BusinessEvaluator, o.OutputJudge = nil, nil, nil
+	resp, hist, _, _, _, err := o.ExecuteAgenticLoop(context.Background(), &supabase.Profile{ID: "u1", PmoAtivoID: 1, Telefone: "5534999990000"}, "",
+		"Colhi 30 pés de alface e me lembra amanhã de regar", []llm.FerramentaAgnostica{{Name: "agendar_lembrete"}}, nil, mcp.NewLoopGuard(5), "", "", "", RouterResult{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(resp, "Colheita Registrada") || !strings.Contains(resp, "Lembrete Agendado") || !strings.Contains(resp, "ainda não salvei a colheita") {
+		t.Errorf("resposta: %q", resp)
+	}
+	if hist[len(hist)-1].Content != resp || chamadas != 1 {
+		t.Errorf("a conversa tem de guardar a resposta corrigida, e o lembrete ser criado uma vez (%d): %q", chamadas, hist[len(hist)-1].Content)
 	}
 }

@@ -83,9 +83,12 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	// tomate" são duas, e a IA repetir a mesma chamada continua sendo uma.
 	pendentes := newPendentes()
 	var usedTools []string
-	// gravou: alguma ferramenta salvou algo. corrigir: a resposta anterior
-	// afirmou que salvou sem isso, e a IA ganha uma chance de refazer.
-	gravou, corrigir := false, false
+	// gravaram: as ferramentas que salvaram algo. rascunho: o pedido de aprovação
+	// de um lote ainda não salvo. corrigir: a resposta anterior afirmou que
+	// salvou sem isso, e a IA ganha uma chance de refazer.
+	var gravaram []string
+	var rascunho string
+	corrigir := false
 	effectiveModel := o.LLM.ModelName()
 
 	hitlRequested := make(map[string]bool)
@@ -260,7 +263,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				finalTexto = textoPedidoConfirmacao(pendentes.lista()...)
 				history[len(history)-1].Content = finalTexto
 				o.guardarConfirmacoes(ctx, profile, pendentes.lista())
-			} else if !gravou && anunciaGravacao(finalTexto, len(usedTools) > 0) {
+			} else if len(gravaram) == 0 && anunciaGravacao(finalTexto, len(usedTools) > 0) {
 				// Só no primeiro turno: depois dele não sobra volta para a IA
 				// chamar a ferramenta e ainda responder.
 				refazer := i == 0
@@ -271,7 +274,16 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					continue
 				}
 				finalTexto = textoNadaSalvo
+				if rascunho != "" {
+					finalTexto = rascunho
+				}
 				history[len(history)-1].Content = finalTexto
+			} else if len(gravaram) > 0 {
+				if t, faltas := corrigirAnuncio(finalTexto, gravaram, slices.ContainsFunc(usedTools, soConsulta)); len(faltas) > 0 {
+					log.Printf("telemetry event=sucesso_falso intent=%s turno=%d parcial=true faltou=%q texto=%q", loopIntent, i+1, faltas, finalTexto)
+					finalTexto = t
+					history[len(history)-1].Content = finalTexto
+				}
 			}
 
 			if finalTexto != "" && o.OutputJudge != nil {
@@ -446,7 +458,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				}
 
 				if ferramentaGravou(tc.Nome, tc.Args, resMap) {
-					gravou = true
+					gravaram = append(gravaram, tc.Nome)
+				} else if m, ok := resMap["mensagem"].(string); ok && resMap["status"] == "pending_approval" {
+					rascunho = m
 				}
 
 				if resMap["motivo"] == mcp.MotivoConfirmacaoPendente {
