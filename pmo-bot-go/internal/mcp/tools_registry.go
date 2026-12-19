@@ -329,6 +329,7 @@ func (s *Server) InitializeTools() {
 					"tipo_limpeza":      map[string]interface{}{"type": "string", "description": "Como foi feito (Ex: Lavagem, Varrição, Desinfecção)."},
 					"produto_utilizado": map[string]interface{}{"type": "string", "description": "Produto usado, se houver (Ex: Sabão neutro, Álcool 70%)."},
 					"dosagem":           map[string]interface{}{"type": "string", "description": "Quantidade do produto usado."},
+					"data":              map[string]interface{}{"type": "string", "description": "Data da limpeza (YYYY-MM-DD). Omitir se foi hoje."},
 					"responsavel":       map[string]interface{}{"type": "string", "description": "Quem realizou a limpeza (Default: Produtor)."},
 				},
 				"required": []string{"item_area", "tipo_limpeza"},
@@ -394,6 +395,7 @@ func (s *Server) InitializeTools() {
 				"type": "object",
 				"properties": map[string]interface{}{
 					"acao":                map[string]interface{}{"type": "string", "description": "Ação realizada: 'Nova Pilha', 'Revirada', 'Temperatura', 'Agua' ou 'Uso'.", "enum": []string{"Nova Pilha", "Revirada", "Temperatura", "Agua", "Uso"}},
+					"data":                map[string]interface{}{"type": "string", "description": "Data em que foi feito (YYYY-MM-DD). Omitir se foi hoje."},
 					"identificador_pilha": map[string]interface{}{"type": "string", "description": "Identificador ou número da pilha (ex: 'Pilha 01')."},
 					"materiais":           map[string]interface{}{"type": "string", "description": "Apenas se acao = 'Nova Pilha'. Ingredientes adicionados."},
 					"temperatura":         map[string]interface{}{"type": "number", "description": "Apenas se fornecida temperatura (em ºC)."},

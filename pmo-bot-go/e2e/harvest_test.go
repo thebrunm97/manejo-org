@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -28,6 +29,9 @@ func TestHarvestMutationE2E(t *testing.T) {
 	}
 
 	confirmarSePedido(t, bot, registrouColheita)
+	if msgs := strings.Join(bot.whatsapp.Mensagens(), "\n"); strings.Contains(msgs, "Confirma o registro") && !strings.Contains(msgs, "• data: ") {
+		t.Errorf("o pedido de confirmação não mostra a data: %s", msgs)
+	}
 
 	if !registrouColheita() {
 		t.Fatalf("nenhum registro com quantidade_valor=30 em caderno_campo; registros: %v", restGet(t, consulta))

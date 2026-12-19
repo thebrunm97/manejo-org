@@ -82,6 +82,13 @@ func (s *Server) handleAdicionarInsumoPMO(ctx context.Context, args map[string]i
 	return fmt.Sprintf("Insumo '%s' registrado com sucesso na Seção 8 do seu plano.", record.ProdutoManejo), nil
 }
 
+func dataOuHoje(ctx context.Context, v interface{}) string {
+	if d := sanitize(v); d != "" {
+		return d
+	}
+	return utils.Hoje(ctx)
+}
+
 func (s *Server) handleRegistrarLimpeza(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
 	pmoID := tenant.PmoID
 	userID := tenant.UserID
@@ -98,7 +105,7 @@ func (s *Server) handleRegistrarLimpeza(ctx context.Context, args map[string]int
 		"dosagem":           sanitize(args["dosagem"]),
 		"responsavel":       sanitize(args["responsavel"]),
 		"observacao":        sanitize(args["observacao"]),
-		"data":              utils.Hoje(ctx),
+		"data":              dataOuHoje(ctx, args["data"]),
 	}
 	if rawPayloadID, ok := args["raw_payload_id"].(string); ok && rawPayloadID != "" {
 		payload["raw_payload_id"] = rawPayloadID
@@ -199,7 +206,7 @@ func (s *Server) handleRegistrarCompostagem(ctx context.Context, args map[string
 		"materiais":           sanitize(args["materiais"]),
 		"temperatura":         args["temperatura"],
 		"observacao":          sanitize(args["observacao"]),
-		"data":                utils.Hoje(ctx),
+		"data":                dataOuHoje(ctx, args["data"]),
 	}
 	if rawPayloadID, ok := args["raw_payload_id"].(string); ok && rawPayloadID != "" {
 		payload["raw_payload_id"] = rawPayloadID
