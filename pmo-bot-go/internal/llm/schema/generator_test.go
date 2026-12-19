@@ -54,7 +54,7 @@ func TestForOpenRouter(t *testing.T) {
 	assert.False(t, schema["additionalProperties"].(bool))
 
 	// Check nested additionalProperties
-	metadata := schema["properties"].(propriedades).nos["metadata"].(map[string]any)
+	metadata := schema["properties"].(map[string]any)["metadata"].(map[string]any)
 	assert.False(t, metadata["additionalProperties"].(bool))
 }
 

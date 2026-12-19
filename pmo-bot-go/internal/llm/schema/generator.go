@@ -37,7 +37,7 @@ func ForOpenRouter(jsonBytes []byte, name string) (map[string]any, error) {
 	// OpenAI 'strict' mode requires additionalProperties: false in all objects.
 	applyStrict(schemaMap)
 
-	if err := ordenarPropriedades(jsonBytes, schemaMap); err != nil {
+	if err := anotarOrdem(jsonBytes, schemaMap); err != nil {
 		return nil, fmt.Errorf("failed to keep property order for openrouter: %w", err)
 	}
 
@@ -95,7 +95,9 @@ func manterOrdem(jsonBytes []byte, s *genai.Schema) error {
 	if err != nil {
 		return err
 	}
-	s.PropertyOrdering = nomes
+	if len(s.PropertyOrdering) == 0 { // ForOpenRouter já pode ter posto a ordem
+		s.PropertyOrdering = nomes
+	}
 	for _, nome := range nomes {
 		if filho := s.Properties[nome]; filho != nil {
 			if err := manterOrdem(valores[nome], filho); err != nil {
@@ -130,39 +132,10 @@ func lerEmOrdem(objeto []byte) ([]string, map[string]json.RawMessage, error) {
 	return nomes, valores, nil
 }
 
-// propriedades é um "properties" que vira JSON na ordem da struct Go. Um map
-// sairia em ordem alfabética, e o modelo do OpenRouter escreve nessa ordem: o
-// mesmo travamento do DT-148.
-type propriedades struct {
-	nomes []string
-	nos   map[string]any
-}
-
-func (p propriedades) MarshalJSON() ([]byte, error) {
-	var b bytes.Buffer
-	b.WriteByte('{')
-	for i, nome := range p.nomes {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		chave, err := json.Marshal(nome)
-		if err != nil {
-			return nil, err
-		}
-		valor, err := json.Marshal(p.nos[nome])
-		if err != nil {
-			return nil, err
-		}
-		b.Write(chave)
-		b.WriteByte(':')
-		b.Write(valor)
-	}
-	b.WriteByte('}')
-	return b.Bytes(), nil
-}
-
-// ordenarPropriedades troca cada "properties" de no pela versão em ordem.
-func ordenarPropriedades(jsonBytes []byte, no map[string]any) error {
+// anotarOrdem põe em cada objeto o campo propertyOrdering, com a ordem da struct
+// Go. O OpenRouter repassa ao Gemini esse campo, mas não a ordem em que as
+// propriedades vêm no JSON: sem ele, valem as letras do alfabeto (DT-152).
+func anotarOrdem(jsonBytes []byte, no map[string]any) error {
 	var bruto struct {
 		Properties json.RawMessage `json:"properties"`
 		Items      json.RawMessage `json:"items"`
@@ -171,11 +144,11 @@ func ordenarPropriedades(jsonBytes []byte, no map[string]any) error {
 		return err
 	}
 	if itens, ok := no["items"].(map[string]any); ok {
-		if err := ordenarPropriedades(bruto.Items, itens); err != nil {
+		if err := anotarOrdem(bruto.Items, itens); err != nil {
 			return err
 		}
 	}
-	nos, ok := no["properties"].(map[string]any)
+	props, ok := no["properties"].(map[string]any)
 	if !ok {
 		return nil
 	}
@@ -183,14 +156,14 @@ func ordenarPropriedades(jsonBytes []byte, no map[string]any) error {
 	if err != nil {
 		return err
 	}
-	for nome, filho := range nos {
+	for nome, filho := range props {
 		if f, ok := filho.(map[string]any); ok {
-			if err := ordenarPropriedades(valores[nome], f); err != nil {
+			if err := anotarOrdem(valores[nome], f); err != nil {
 				return err
 			}
 		}
 	}
-	no["properties"] = propriedades{nomes: nomes, nos: nos}
+	no["propertyOrdering"] = nomes
 	return nil
 }
 
