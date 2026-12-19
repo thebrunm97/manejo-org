@@ -137,6 +137,16 @@ type RegistrarVendaToolSchema struct {
 	Destinacao string `json:"destinacao" validate:"required"`
 }
 
+type RegistrarPlantioToolSchema struct {
+	Especies          string  `json:"especies" validate:"required"`
+	QuantidadeValor   float64 `json:"quantidade_valor" validate:"required,gt=0"`
+	QuantidadeUnidade string  `json:"quantidade_unidade" validate:"required"`
+}
+
+type RegistrarManejoCampoToolSchema struct {
+	TipoManejo string `json:"tipo_manejo" validate:"required"`
+}
+
 type OperacaoLoteItem struct {
 	Tipo        string                      `json:"tipo" validate:"required"`
 	Limpeza     *RegistrarLimpezaSchema     `json:"limpeza,omitempty"`

@@ -48,6 +48,65 @@ func TestHandleRegistrarManejoCampo_SemLocal(t *testing.T) {
 	assert.Contains(t, corpo, `"talhao_nome":""`)
 }
 
+// Plantio e manejo pedem o SIM como a colheita, e o produto e a quantidade vão
+// nos campos que o caderno mostra.
+func TestPlantioEManejoPedemConfirmacao(t *testing.T) {
+	var corpos []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		corpos = append(corpos, string(b))
+		io.WriteString(w, `{"status":"success","id":"1","message":"Aplicação de  registrada com sucesso."}`)
+	}))
+	defer srv.Close()
+	sb, err := supabase.NewClient(supabase.Config{URL: srv.URL, Key: "k"})
+	assert.NoError(t, err)
+	s := NewServer(sb, nil, nil, nil)
+	s.InitializeTools()
+	chamar := func(nome string, args map[string]interface{}) map[string]interface{} {
+		t.Helper()
+		res, err := s.CallTool(context.Background(), nome, args, &supabase.Profile{ID: "u1", PmoAtivoID: 1, PropriedadeAtivaID: 1})
+		assert.NoError(t, err)
+		m, _ := res.(map[string]interface{})
+		return m
+	}
+	plantio := func() map[string]interface{} {
+		return map[string]interface{}{"especies": "Couve", "quantidade_valor": 200.0, "quantidade_unidade": "mudas"}
+	}
+	manejo := func() map[string]interface{} {
+		return map[string]interface{}{"tipo_manejo": "Adubação", "produto_utilizado": "Composto", "dosagem_valor": "20", "dosagem_unidade": "kg"}
+	}
+	casos := []struct {
+		nome  string
+		args  func() map[string]interface{}
+		grava []string
+	}{
+		{"registrar_plantio", plantio, []string{`"produto":"Couve"`, `"quantidade_valor":200`}},
+		{"RegistrarPlantio", plantio, []string{`"produto":"Couve"`}},
+		{"registrar_manejo_campo", manejo, []string{`"produto":"Composto"`, `"insumo":"Composto"`, `"quantidade_valor":20`, `"quantidade_unidade":"kg"`}},
+	}
+	for _, c := range casos {
+		corpos = nil
+		assert.Equal(t, MotivoConfirmacaoPendente, chamar(c.nome, c.args())["motivo"], c.nome)
+		assert.Empty(t, corpos, "%s gravou sem o SIM", c.nome)
+
+		args := c.args()
+		args["confirmed"] = true // o que o webhook faz depois do SIM
+		chamar(c.nome, args)
+		if assert.Len(t, corpos, 1, c.nome) {
+			for _, trecho := range c.grava {
+				assert.Contains(t, corpos[0], trecho, c.nome)
+			}
+		}
+	}
+
+	semQtd := plantio()
+	semQtd["quantidade_valor"] = 0.0
+	assert.Contains(t, chamar("registrar_plantio", semQtd)["message"], "Faltam campos obrigatórios")
+
+	capina := chamar("registrar_manejo_campo", map[string]interface{}{"tipo_manejo": "Capina", "confirmed": true})
+	assert.Equal(t, "Manejo gravado no caderno: Capina.", capina["message"])
+}
+
 func TestHandleRegistrarCotaCooperativa_Validation(t *testing.T) {
 	server := &Server{}
 	ctx := context.Background()

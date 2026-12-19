@@ -6,6 +6,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 	"github.com/thebrunm97/pmo-bot-go/internal/zae"
 	"log"
+	"strings"
 	"time"
 )
 
@@ -23,6 +24,7 @@ func (s *Server) handleRegistrarPlantio(ctx context.Context, args map[string]int
 	// A RPC espera um "payload_arg" JSONB que mapeie os campos
 	payloadArg := map[string]interface{}{
 		"especies":           args["especies"],
+		"produto":            args["especies"], // o caderno lê "produto"
 		"quantidade":         fmt.Sprintf("%v %v", args["quantidade_valor"], args["quantidade_unidade"]),
 		"quantidade_valor":   args["quantidade_valor"],
 		"quantidade_unidade": args["quantidade_unidade"],
@@ -145,6 +147,20 @@ func (s *Server) handleRegistrarManejoCampo(ctx context.Context, args map[string
 		"observacoes":       args["observacoes"],
 		"canteiro_numero":   args["canteiro_numero"],
 	}
+	// Os nomes que a RPC lê. Só com os de cima, o caderno ficava sem o produto e
+	// sem a quantidade.
+	produto := sanitize(args["produto_utilizado"])
+	payloadArg["metodo_aplicacao"] = tipoManejo
+	if produto != "" {
+		payloadArg["produto"] = produto
+		payloadArg["insumo"] = produto
+	}
+	if qtd, err := parseArgToFloat(args["dosagem_valor"]); err == nil && qtd > 0 {
+		unidade := sanitize(args["dosagem_unidade"])
+		payloadArg["quantidade_valor"] = qtd
+		payloadArg["quantidade_unidade"] = unidade
+		payloadArg["quantidade"] = strings.TrimSpace(fmt.Sprintf("%v %s", qtd, unidade))
+	}
 
 	if data, ok := args["data"].(string); ok && data != "" {
 		payloadArg["data"] = data
@@ -170,6 +186,15 @@ func (s *Server) handleRegistrarManejoCampo(ctx context.Context, args map[string
 	result, err := s.supabase.RegistrarOperacaoCampoRPC(ctx, rpcArgs, payloadArg["data"].(string))
 	if err != nil {
 		return nil, fmt.Errorf("falha ao registrar manejo de campo via RPC: %w", err)
+	}
+
+	// A mensagem da RPC é "Aplicação de <insumo>", vazia numa capina.
+	if result["status"] == "success" {
+		feito := tipoManejo
+		if produto != "" {
+			feito += " com " + produto
+		}
+		result["message"] = fmt.Sprintf("Manejo gravado no caderno: %s.", feito)
 	}
 
 	return result, nil

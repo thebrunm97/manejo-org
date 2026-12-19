@@ -113,6 +113,7 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: RegistrarPlantioDef,
 		Category:   CategoryDBWrite,
+		Options:    &ToolOptions{Schema: &RegistrarPlantioToolSchema{}, RequiresConfirmation: true},
 		Handler:    s.handleRegistrarPlantio,
 	})
 	regPlantioSnake := RegistrarPlantioDef
@@ -120,6 +121,7 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: regPlantioSnake,
 		Category:   CategoryDBWrite,
+		Options:    &ToolOptions{Schema: &RegistrarPlantioToolSchema{}, RequiresConfirmation: true},
 		Handler:    s.handleRegistrarPlantio,
 	})
 
@@ -992,6 +994,7 @@ func (s *Server) InitializeTools() {
 			},
 		},
 		Category: CategoryDBWrite,
+		Options:  &ToolOptions{Schema: &RegistrarManejoCampoToolSchema{}, RequiresConfirmation: true},
 		Handler:  s.handleRegistrarManejoCampo,
 	})
 

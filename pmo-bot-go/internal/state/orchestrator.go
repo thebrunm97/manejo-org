@@ -664,9 +664,9 @@ func textoPedidoConfirmacao(tcs ...llm.ChamadaFerramentaAgnostica) string {
 
 		fmt.Fprintf(&b, "📝 *Confirma o registro de %s?*\n", nomeDaAcao(tc.Nome))
 		for _, k := range chaves {
-			fmt.Fprintf(&b, "\n• %s: %v", strings.ReplaceAll(k, "_", " "), tc.Args[k])
+			fmt.Fprintf(&b, "\n• %s: %v", rotuloConfirmacao(k), tc.Args[k])
 		}
-		if tc.Nome == "registrar_colheita" && !slices.Contains(chaves, "talhao") {
+		if campo := campoDoLocal[tc.Nome]; campo != "" && !slices.Contains(chaves, campo) {
 			b.WriteString("\n• local: não informado (se quiser, diga onde foi)")
 		}
 	}

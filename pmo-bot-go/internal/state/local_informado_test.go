@@ -81,3 +81,18 @@ func TestConfirmacaoAvisaLocalNaoInformado(t *testing.T) {
 		t.Error(textoPedidoConfirmacao(c))
 	}
 }
+
+func TestPedidoDeConfirmacaoDePlantioEManejo(t *testing.T) {
+	txt := textoPedidoConfirmacao(
+		llm.ChamadaFerramentaAgnostica{Nome: "registrar_plantio", Args: map[string]interface{}{"especies": "Couve", "quantidade_valor": 200.0, "quantidade_unidade": "mudas"}},
+		llm.ChamadaFerramentaAgnostica{Nome: "registrar_manejo_campo", Args: map[string]interface{}{"tipo_manejo": "Capina", "talhao_nome": "Horta"}},
+	)
+	for _, trecho := range []string{"registro de plantio?", "• cultura: Couve", "• quantidade: 200", "• unidade: mudas", "• local: não informado", "registro de manejo?", "• manejo: Capina", "• local: Horta"} {
+		if !strings.Contains(txt, trecho) {
+			t.Errorf("falta %q em:\n%s", trecho, txt)
+		}
+	}
+	if strings.Count(txt, "não informado") != 1 {
+		t.Errorf("o manejo tem local:\n%s", txt)
+	}
+}
