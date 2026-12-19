@@ -480,9 +480,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				}
 
 				if resMap["motivo"] == mcp.MotivoConfirmacaoPendente {
-					pendente := tc
+					pendente := comData(ctx, tc)
 					confirmacaoPendente = &pendente
-					pendentes.incluir(groupKey, tc, i)
+					pendentes.incluir(groupKey, pendente, i)
 				} else if pendentes.remover(tc.Nome) {
 					// a mesma ferramenta executou depois
 					if l := pendentes.lista(); len(l) == 0 {

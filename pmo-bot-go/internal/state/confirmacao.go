@@ -3,12 +3,14 @@ package state
 import (
 	"context"
 	"log"
+	"maps"
 	"strings"
 	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 // Confirmações sem IA: o registro que espera um "sim" fica guardado em
@@ -78,6 +80,7 @@ var rotulosConfirmacao = map[string]string{
 	"talhao_nome":        "local",
 	"talhao":             "local",
 	"canteiro_numero":    "canteiro",
+	"data_compra":        "data",
 }
 
 func rotuloConfirmacao(campo string) string {
@@ -85,6 +88,49 @@ func rotuloConfirmacao(campo string) string {
 		return r
 	}
 	return strings.ReplaceAll(campo, "_", " ")
+}
+
+// campoDaData: o campo da data em cada registro que espera o SIM.
+var campoDaData = map[string]string{
+	"registrar_colheita":           "data",
+	"registrar_venda":              "data",
+	"registrar_despesa":            "data",
+	"registrar_plantio":            "data",
+	"RegistrarPlantio":             "data",
+	"registrar_manejo_campo":       "data",
+	"registrar_limpeza":            "data",
+	"registrar_compostagem":        "data",
+	"registrar_compra_insumo":      "data_compra",
+	"registrar_propagacao_vegetal": "data_compra",
+}
+
+// comData fixa a data do registro antes do SIM. Sem ela, a ferramenta usava o
+// dia do SIM, que pode já ser o seguinte, e o produtor não a via no pedido. A IA
+// também pode copiar a data do pedido anterior (19/12/2026), que o banco recusa
+// ou lê com o dia e o mês trocados.
+func comData(ctx context.Context, tc llm.ChamadaFerramentaAgnostica) llm.ChamadaFerramentaAgnostica {
+	campo, ok := campoDaData[tc.Nome]
+	if !ok {
+		return tc
+	}
+	dia := utils.Hoje(ctx)
+	if s, ok := tc.Args[campo].(string); ok {
+		s = strings.TrimSpace(s)
+		if len(s) > len(time.DateOnly) {
+			s = s[:len(time.DateOnly)] // "2026-12-19T00:00:00Z"
+		}
+		for _, formato := range []string{time.DateOnly, "02/01/2006"} {
+			if d, err := time.Parse(formato, s); err == nil {
+				dia = d.Format(time.DateOnly)
+			}
+		}
+	}
+	// Cópia: os argumentos originais ficam na conversa e no trace.
+	args := map[string]interface{}{}
+	maps.Copy(args, tc.Args)
+	args[campo] = dia
+	tc.Args = args
+	return tc
 }
 
 // valorConfirmacao mostra a data como o produtor escreve (19/12/2026).
