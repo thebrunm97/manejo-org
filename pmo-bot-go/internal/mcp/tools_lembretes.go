@@ -109,11 +109,13 @@ func (s *Server) handleAgendarLembrete(ctx context.Context, args map[string]inte
 	}
 	dia := diaPorExtenso(quando, agora)
 	if !novo {
-		return map[string]interface{}{"status": "success", "message": fmt.Sprintf("Esse lembrete já estava agendado para %s. Avise o produtor.", dia)}, nil
+		return map[string]interface{}{"status": "success", "feito": fmt.Sprintf("Lembrete já agendado: %s, %s.", texto, dia),
+			"message": fmt.Sprintf("Esse lembrete já estava agendado para %s. Avise o produtor.", dia)}, nil
 	}
 	return map[string]interface{}{
 		"status": "success",
 		"quando": quando.Format("2006-01-02 15:04"),
+		"feito":  fmt.Sprintf("Lembrete agendado: %s, %s.", texto, dia),
 		// A data vai por extenso para o produtor notar se a IA errou o dia.
 		"message": fmt.Sprintf("Lembrete criado: %q, %s. Confirme em uma frase, citando exatamente esse dia e essa hora.", texto, dia),
 	}, nil
@@ -144,7 +146,7 @@ func (s *Server) handleCancelarLembrete(ctx context.Context, args map[string]int
 		return nil, fmt.Errorf("erro ao listar lembretes: %w", err)
 	}
 	if len(pendentes) == 0 {
-		return map[string]interface{}{"status": "success", "message": "O produtor não tem lembretes pendentes. Avise-o."}, nil
+		return map[string]interface{}{"status": "not_found", "message": "O produtor não tem lembretes pendentes: nada foi cancelado. Avise-o."}, nil
 	}
 
 	busca, data := utils.Normalize(sanitize(args["busca"])), sanitize(args["data"])
@@ -164,8 +166,9 @@ func (s *Server) handleCancelarLembrete(ctx context.Context, args map[string]int
 	if err := s.supabase.CancelarLembrete(ctx, tenant.UserID, achados[0].ID); err != nil {
 		return nil, fmt.Errorf("erro ao cancelar lembrete: %w", err)
 	}
-	return map[string]interface{}{"status": "success",
-		"message": fmt.Sprintf("Lembrete cancelado: %q, de %s. Confirme em uma frase.", achados[0].Texto, diaPorExtenso(achados[0].Quando.In(fuso), utils.Agora(ctx)))}, nil
+	dia := diaPorExtenso(achados[0].Quando.In(fuso), utils.Agora(ctx))
+	return map[string]interface{}{"status": "success", "feito": fmt.Sprintf("Lembrete cancelado: %s, %s.", achados[0].Texto, dia),
+		"message": fmt.Sprintf("Lembrete cancelado: %q, de %s. Confirme em uma frase.", achados[0].Texto, dia)}, nil
 }
 
 // quandoLembrar resolve o horário no fuso de agora. pedido != "" é o que

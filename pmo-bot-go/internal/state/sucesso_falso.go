@@ -69,7 +69,7 @@ func ferramentaGravou(ferramenta string, args, resultado map[string]interface{})
 		return false
 	}
 	switch resultado["status"] {
-	case "error", "requires_user_input", "unavailable", "pending_approval":
+	case "error", "requires_user_input", "unavailable", "pending_approval", "not_found":
 		return false
 	}
 	return true

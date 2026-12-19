@@ -66,3 +66,19 @@ func TestBuildJudgePrompt_RAGSetsBothSignals(t *testing.T) {
 		t.Errorf("RAG também é fonte externa.\nPrompt:\n%s", prompt)
 	}
 }
+
+// Em 2026-12-19 o juiz barrou "Lembrete cancelado: Regar a horta, 20/12": a
+// ferramenta tinha devolvido os dois dados, mas ele só recebia o nome dela.
+func TestBuildJudgePrompt_LevaResultadoEData(t *testing.T) {
+	prompt := buildJudgePrompt(JudgeRequest{
+		UserInput:   "Cancela o lembrete de regar",
+		ToolsUsed:   []string{"cancelar_lembrete"},
+		ToolResults: []string{`cancelar_lembrete: {"feito":"Lembrete cancelado: Regar a horta, amanhã, 20/12 às 07:00."}`, "longa: " + strings.Repeat("ã", maxResultadoFerramenta+1)},
+		Hoje:        "19/12/2026 07:59",
+	})
+	for _, quer := range []string{"[HOJE]: 19/12/2026 07:59", "Regar a horta, amanhã, 20/12", "ã (cortado)"} {
+		if !strings.Contains(prompt, quer) {
+			t.Errorf("faltou %q no prompt", quer)
+		}
+	}
+}

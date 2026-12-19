@@ -87,6 +87,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	// de um lote ainda não salvo. corrigir: a resposta anterior afirmou que
 	// salvou sem isso, e a IA ganha uma chance de refazer.
 	var gravaram []string
+	// feitos: o que as ferramentas que salvaram têm a dizer ao produtor.
+	// resultados: o que cada uma devolveu, para o avaliador de saída.
+	var feitos, resultados []string
 	var rascunho string
 	corrigir := false
 	effectiveModel := o.LLM.ModelName()
@@ -258,9 +261,14 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 			finalTexto = sanitizeResponse(finalTexto)
 
+			// Texto que o próprio bot monta não passa pelo avaliador: bloqueado, o
+			// registro ficaria à espera de um SIM que o produtor não viu pedirem.
+			textoDoBot := false
+
 			if confirmacaoPendente != nil {
 				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação (texto original: %q)", confirmacaoPendente.Nome, finalTexto)
 				finalTexto = textoPedidoConfirmacao(pendentes.lista()...)
+				textoDoBot = true
 				history[len(history)-1].Content = finalTexto
 				o.guardarConfirmacoes(ctx, profile, pendentes.lista())
 			} else if len(gravaram) == 0 && anunciaGravacao(finalTexto, len(usedTools) > 0) {
@@ -274,8 +282,10 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					continue
 				}
 				finalTexto = textoNadaSalvo
+				textoDoBot = true
 				if rascunho != "" {
 					finalTexto = rascunho
+					textoDoBot = false
 				}
 				history[len(history)-1].Content = finalTexto
 			} else if len(gravaram) > 0 {
@@ -286,7 +296,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				}
 			}
 
-			if finalTexto != "" && o.OutputJudge != nil {
+			if finalTexto != "" && o.OutputJudge != nil && !textoDoBot {
 				// Mesma derivação usada pela telemetria (loopIntent): manter as
 				// duas cópias em sincronia era convite a divergência silenciosa.
 				judgeIntent := loopIntent
@@ -304,11 +314,14 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 						Intent:       judgeIntent,
 						ModalityFarm: profile.ModalidadePredominante,
 						ToolsUsed:    usedTools,
+						ToolResults:  resultados,
+						Hoje:         utils.Agora(ctx).Format("02/01/2006 15:04"),
 					})
 					log.Printf("⏱️ [TRACING] Sub-passo: Output Judge: %v", time.Since(startJudge))
 					if !verdict.Approved {
 						log.Printf("🚨 [Judge] Resposta BLOQUEADA — violations=%v reason=%s", verdict.Violations, verdict.Reason)
-						finalTexto = buildJudgeBlockedMessage(verdict)
+						finalTexto = buildJudgeBlockedMessage(verdict, gravaram, feitos)
+						history[len(history)-1].Content = finalTexto
 					}
 				}
 			}
@@ -459,6 +472,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 				if ferramentaGravou(tc.Nome, tc.Args, resMap) {
 					gravaram = append(gravaram, tc.Nome)
+					if f, ok := resMap["feito"].(string); ok && f != "" {
+						feitos = append(feitos, f)
+					}
 				} else if m, ok := resMap["mensagem"].(string); ok && resMap["status"] == "pending_approval" {
 					rascunho = m
 				}
@@ -486,6 +502,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			}
 
 			outputJSON, _ := json.Marshal(resMap)
+			resultados = append(resultados, tc.Nome+": "+string(outputJSON))
 
 			history = append(history, llm.MensagemAgnostica{
 				Role:     llm.PapelTool,
@@ -520,10 +537,11 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	return "Desculpe, excedi o limite de passos para processar sua solicitação.", history, trace, usage, effectiveModel, nil
 }
 
-// buildJudgeBlockedMessage constructs a safe, user-facing message when the
-// OutputJudge blocks a response. It avoids alarming language while being
-// honest that the content was reviewed and a specialist will follow up.
-func buildJudgeBlockedMessage(verdict guardrails.JudgeVerdict) string {
+// buildJudgeBlockedMessage é o que o produtor lê quando o avaliador de saída
+// barra a resposta. Só o texto foi barrado: o que as ferramentas já salvaram
+// continua valendo, e vai dito aqui. Ninguém é avisado do bloqueio, então a
+// mensagem não promete contato.
+func buildJudgeBlockedMessage(verdict guardrails.JudgeVerdict, gravaram, feitos []string) string {
 	// Map policy codes to Portuguese user-friendly explanations
 	policyExplanations := map[string]string{
 		"PESTICIDAS_PROIBIDOS":   "menção a pesticidas proibidos no sistema orgânico",
@@ -541,12 +559,20 @@ func buildJudgeBlockedMessage(verdict guardrails.JudgeVerdict) string {
 		}
 	}
 
+	if len(gravaram) > 0 {
+		linhas := make([]string, 0, len(feitos)+1)
+		for _, f := range feitos {
+			linhas = append(linhas, "✅ "+f)
+		}
+		if len(feitos) < len(gravaram) {
+			linhas = append(linhas, "✅ O que você pediu foi salvo.")
+		}
+		return strings.Join(linhas, "\n") + fmt.Sprintf("\n\n⚠️ Não mostrei o resto da resposta porque a revisão automática apontou %s.", reason)
+	}
+
 	return fmt.Sprintf(
-		"⚠️ *Atenção:* A resposta gerada foi revisada e continha %s.\n\n"+
-			"Para garantir a conformidade do seu sistema *orgânico*, "+
-			"um especialista será notificado e entrará em contato em breve.\n\n"+
-			"Enquanto isso, reformule sua pergunta ou consulte diretamente "+
-			"o seu técnico de campo. 🌱",
+		"⚠️ Não mostrei a resposta porque a revisão automática apontou %s.\n\n"+
+			"Pode perguntar de outro jeito? Se for uma dúvida de manejo, confirme com o seu técnico de campo. 🌱",
 		reason,
 	)
 }
