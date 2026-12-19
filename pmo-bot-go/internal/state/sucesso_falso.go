@@ -2,6 +2,7 @@ package state
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
@@ -63,9 +64,101 @@ func ferramentaGravou(ferramenta string, args, resultado map[string]interface{})
 	if _, erro := resultado["error"]; erro {
 		return false
 	}
+	// Algumas ferramentas devolvem a falha como texto, sem erro.
+	if r, ok := resultado["result"].(string); ok && strings.HasPrefix(r, "Erro") {
+		return false
+	}
 	switch resultado["status"] {
-	case "error", "requires_user_input", "unavailable":
+	case "error", "requires_user_input", "unavailable", "pending_approval":
 		return false
 	}
 	return true
+}
+
+// tema é um tipo de registro que a IA pode anunciar. raiz é como ele aparece no
+// texto e, sem acento, no nome da ferramenta que o grava.
+type tema struct {
+	nome, ferramenta     string
+	antes, depois, euFiz *regexp.Regexp
+}
+
+func novoTema(nome, ferramenta, raiz string) tema {
+	raiz = `\b(` + raiz + `)\w*`
+	return tema{nome: nome, ferramenta: ferramenta,
+		antes:  regexp.MustCompile(raiz + `[^\n]{0,60}?\b` + participioGravado),
+		depois: regexp.MustCompile(`\b` + participioGravado + `[^\n]{0,60}?` + raiz),
+		euFiz:  regexp.MustCompile(`(\S+\s+)?\b(registrei|registei|agendei|cadastrei|salvei|gravei|guardei|lancei|cancelei)\s+(\w+\s+){0,3}?` + raiz),
+	}
+}
+
+var (
+	temaLembrete = novoTema("o lembrete", "lembrete", `lembrete`)
+	temasCaderno = []tema{
+		novoTema("a colheita", "colheita", `colheita`),
+		novoTema("o plantio", "plantio", `planti|sementeira`),
+		novoTema("a venda", "venda", `venda`),
+		novoTema("a compra", "compra", `compra`),
+		novoTema("a despesa", "despesa", `despesa`),
+		novoTema("o manejo", "manejo", `manejo|adubacao|aplicacao`),
+		novoTema("a limpeza", "limpeza", `limpeza`),
+		novoTema("a compostagem", "compostagem", `compostagem`),
+	}
+	reEntreAspas = regexp.MustCompile(`"[^"\n]*"|“[^”\n]*”`)
+	reAves       = regexp.MustCompile(`\b(ave|ovo|galinha|frango|pint(o|inho)|poedeira|postura|lote)s?\b|\bvacin`)
+	rePlano      = regexp.MustCompile(`\b(plano|suges|suger)`)
+)
+
+func (tm tema) anunciado(linha string, consultou, comLembrete bool) bool {
+	if afirma(tm.euFiz, linha) {
+		return true
+	}
+	if consultou && !strings.Contains(linha, "✅") {
+		return false // pode ser um registro antigo
+	}
+	// "Lembrete agendado: colheita da alface": depois do verbo é o assunto do aviso.
+	return afirma(tm.antes, linha) || (!comLembrete && afirma(tm.depois, linha))
+}
+
+// feito diz se alguma ferramenta que gravou explica o anúncio do tema.
+func (tm tema) feito(linha string, gravaram []string) bool {
+	return slices.ContainsFunc(gravaram, func(f string) bool {
+		f = strings.ToLower(f)
+		return strings.Contains(f, tm.ferramenta) ||
+			(tm.ferramenta != "lembrete" && (strings.Contains(f, "lote") ||
+				(strings.Contains(f, "avicultura") && reAves.MatchString(linha)) ||
+				(strings.Contains(f, "sugerir") && rePlano.MatchString(linha))))
+	})
+}
+
+// corrigirAnuncio trata o caso em que algo foi gravado, mas a IA anunciou mais do
+// que isso. Não há segunda tentativa: ela repetiria o que já gravou. Sai a linha
+// falsa e o produtor lê o que faltou; linha que mistura as duas coisas fica.
+func corrigirAnuncio(texto string, gravaram []string, consultou bool) (string, []string) {
+	var ficam, faltas []string
+	for _, original := range strings.Split(texto, "\n") {
+		linha := reEntreAspas.ReplaceAllString(utils.Normalize(original), "")
+		comLembrete := strings.Contains(linha, "lembrete")
+		verdade, mentira := false, false
+		for _, tm := range append([]tema{temaLembrete}, temasCaderno...) {
+			if !tm.anunciado(linha, consultou, comLembrete && tm.ferramenta != "lembrete") {
+				continue
+			}
+			if tm.feito(linha, gravaram) {
+				verdade = true
+				continue
+			}
+			mentira = true
+			if !slices.Contains(faltas, tm.nome) {
+				faltas = append(faltas, tm.nome)
+			}
+		}
+		if !mentira || verdade {
+			ficam = append(ficam, original)
+		}
+	}
+	if len(faltas) == 0 {
+		return texto, nil
+	}
+	aviso := "⚠️ Correção: ainda não salvei " + strings.Join(faltas, " nem ") + ". Pode mandar de novo só essa parte?"
+	return strings.TrimSpace(strings.TrimSpace(strings.Join(ficam, "\n")) + "\n\n" + aviso), faltas
 }
