@@ -120,16 +120,6 @@ func handleDuvidaFallback(ctx context.Context, wpClient ports.ChannelSender, tts
 	botResponse, newHistory, trace, usage, modelUsed, err := orchestrator.ExecuteAgenticLoop(ctx, profile, specPrompt, body, tools, agnosticHistory, guard, agentDomain, userMemories, activeBlock, routerResult)
 	trace = marcoRoteador(ctx, trace)
 	if err != nil {
-		if err.Error() == "hitl_pending" {
-			log.Printf("⏸️ [FSM] HITL pendente. Salvando histórico e silenciando resposta conversacional.")
-			if historyManager != nil {
-				historyManager.AppendAgnosticHistory(phone, newHistory)
-				historyManager.TriggerAsyncCompression(phone, llmClient.(llm.LLMProvider), 1500) // 1500 tokens threshold
-			}
-			recordLog(sbClient, profile, body, "[HITL PENDING]", llmClient.ModelName(), modelUsed, int(usage.PromptTokens), int(usage.CandidatesTokens), int(usage.CachedTokens), int(usage.CacheWriteTokens), finalIntent, map[string]interface{}{"status": "hitl_pending"}, startTime, true, trace)
-			return "", ProcessResult{Success: false, Reason: "hitl_pending"}
-		}
-
 		// Tratar erro do Guardrail Determinístico (mensagem iniciando com "Atenção:")
 		if strings.HasPrefix(err.Error(), "Atenção:") {
 			log.Printf("🚨 [Guardrail] Abortando fluxo agêntico devido a restrições de negócio: %v", err)

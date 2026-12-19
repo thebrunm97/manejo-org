@@ -140,7 +140,7 @@ func TestE2EHITLFlow(t *testing.T) {
 		t.Fatalf("Erro ao solicitar HITL: %v", err)
 	}
 
-	mockWP.Send(context.Background(), ports.OutboundEnvelope{To: phone, Type: ports.OutboundTypeText, Text: guardrails.BuildConfirmationMessage(phone, label, toolArgs)})
+	mockWP.Send(context.Background(), ports.OutboundEnvelope{To: phone, Type: ports.OutboundTypeText, Text: label + "\n" + guardrails.FormatArgsForHuman(phone, toolArgs)})
 
 	// 2. Webhook recebe a string "SIM"
 	fmt.Println("\n[Passo 2] Usuário responde 'SIM' via WhatsApp")

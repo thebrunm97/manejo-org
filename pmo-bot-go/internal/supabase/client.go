@@ -2466,60 +2466,6 @@ func (c *Client) SetPropriedadeAtiva(ctx context.Context, userID string, propID,
 	return nil
 }
 
-// CreateOrSupersedeMutationDraftRPC calls public.create_or_supersede_mutation_draft RPC.
-func (c *Client) CreateOrSupersedeMutationDraftRPC(ctx context.Context, pmoID int64, userID, phone string, operations interface{}, summaryText string, ttlMinutes int) (map[string]interface{}, error) {
-	reqURL := fmt.Sprintf("%s/rest/v1/rpc/create_or_supersede_mutation_draft", c.config.URL)
-
-	if ttlMinutes <= 0 {
-		ttlMinutes = 45
-	}
-
-	payload := map[string]interface{}{
-		"p_pmo_id":       pmoID,
-		"p_user_id":      userID,
-		"p_from_phone":   phone,
-		"p_operations":   operations,
-		"p_summary_text": summaryText,
-		"p_ttl_minutes":  ttlMinutes,
-	}
-
-	bodyBytes, err := json.Marshal(payload)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal mutation draft payload: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, reqURL, bytes.NewReader(bodyBytes))
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("apikey", c.config.Key)
-	req.Header.Set("Authorization", "Bearer "+c.config.Key)
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to execute HTTP request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response: %w", err)
-	}
-
-	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("Supabase RPC error (%d): %s", resp.StatusCode, string(respBody))
-	}
-
-	var result map[string]interface{}
-	if err := json.Unmarshal(respBody, &result); err != nil {
-		return nil, fmt.Errorf("failed to parse RPC response: %w", err)
-	}
-
-	return result, nil
-}
-
 // CommitMutationDraftRPC calls public.commit_mutation_draft RPC.
 func (c *Client) CommitMutationDraftRPC(ctx context.Context, draftID, userID string, pmoID int64) (map[string]interface{}, error) {
 	reqURL := fmt.Sprintf("%s/rest/v1/rpc/commit_mutation_draft", c.config.URL)

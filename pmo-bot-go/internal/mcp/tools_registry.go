@@ -1,13 +1,8 @@
 package mcp
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
-	"strings"
 
-	"github.com/thebrunm97/pmo-bot-go/internal/domain"
-	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
@@ -85,25 +80,6 @@ var RegistrarPlantioDef = llm.FerramentaAgnostica{
 // InitializeTools registers the initial set of tools to the MCP server.
 func (s *Server) InitializeTools() {
 	s.registrarFerramentasLembrete()
-	s.RegisterTool(Tool{
-		Definition: ProposeBatchMutationsDef,
-		Category:   CategoryDBWrite,
-		Handler:    s.handleProposeBatchMutations,
-	})
-
-	s.RegisterTool(Tool{
-		Definition: RegistrarLoteOperacoesDef,
-		Category:   CategoryDBWrite,
-		Handler:    s.handleRegistrarLote,
-	})
-	regLoteSnake := RegistrarLoteOperacoesDef
-	regLoteSnake.Name = "registrar_lote_operacoes"
-	s.RegisterTool(Tool{
-		Definition: regLoteSnake,
-		Category:   CategoryDBWrite,
-		Handler:    s.handleRegistrarLote,
-	})
-
 	s.RegisterTool(Tool{
 		Definition: CalcularAdubacaoDef,
 		Category:   CategoryDBWrite,
@@ -517,7 +493,7 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
 			Name:        "registrar_avicultura",
-			Description: "Regista um evento das galinhas/frangos/pintos do produtor, um por chamada: entrada de aves num lote (compra ou nascimento de pintos), ovos recolhidos, aves mortas, vacinação, pesagem, abate, ou saída (venda, consumo, doação de aves vivas). Use esta ferramenta para aves em vez de propose_batch_mutations ou registrar_colheita. Venda de ovos é registrar_venda. O lote é escolhido sozinho quando o produtor só tem um; se a ferramenta perguntar, repasse a pergunta.",
+			Description: "Regista um evento das galinhas/frangos/pintos do produtor, um por chamada: entrada de aves num lote (compra ou nascimento de pintos), ovos recolhidos, aves mortas, vacinação, pesagem, abate, ou saída (venda, consumo, doação de aves vivas). Use esta ferramenta para aves em vez de registrar_colheita. Venda de ovos é registrar_venda. O lote é escolhido sozinho quando o produtor só tem um; se a ferramenta perguntar, repasse a pergunta.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
@@ -1034,128 +1010,4 @@ func (s *Server) InitializeTools() {
 		Category: CategoryDBWrite,
 		Handler:  s.handleRegistrarCotaCooperativa,
 	})
-}
-
-var RegistrarLoteOperacoesDef = llm.FerramentaAgnostica{
-	Name:        "RegistrarLoteOperacoes",
-	Description: "Registra múltiplas operações agrícolas em lote (colheita, plantio, venda, manejo, limpeza, compostagem, compra). Use esta ferramenta quando o usuário relatar mais de uma operação simultaneamente para otimizar o tempo e reduzir chamadas.",
-	Parameters: map[string]interface{}{
-		"type": "object",
-		"properties": map[string]interface{}{
-			"operacoes": map[string]interface{}{
-				"type":        "array",
-				"description": "Lista de operações a serem registradas.",
-				"items": map[string]interface{}{
-					"type": "object",
-					"properties": map[string]interface{}{
-						"tipo": map[string]interface{}{
-							"type": "string",
-							"enum": []string{"Limpeza", "Propagacao", "Compostagem", "Compra", "Colheita", "Venda"},
-						},
-						"limpeza":     map[string]interface{}{"type": "object", "description": "Dados da limpeza, se tipo=Limpeza"},
-						"propagacao":  map[string]interface{}{"type": "object"},
-						"compostagem": map[string]interface{}{"type": "object"},
-						"compra":      map[string]interface{}{"type": "object"},
-						"colheita":    map[string]interface{}{"type": "object"},
-						"venda":       map[string]interface{}{"type": "object"},
-					},
-					"required": []string{"tipo"},
-				},
-			},
-		},
-		"required": []string{"operacoes"},
-	},
-}
-
-func (s *Server) handleRegistrarLote(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
-	// SECURE SESSION INJECTION — pmo_id/user_id do TenantCtx, nunca dos args (DT-67)
-	pmoID := int(tenant.PmoID)
-	userID := tenant.UserID
-
-	var payload RegistrarLoteOperacoesSchema
-	payloadBytes, _ := json.Marshal(args)
-	if err := json.Unmarshal(payloadBytes, &payload); err != nil {
-		return nil, fmt.Errorf("formato inválido para lote: %w", err)
-	}
-
-	result, err := s.agriRepo.RegistrarLoteOperacoes(context.WithoutCancel(ctx), pmoID, tenant.PropriedadeID, userID, payload.Operacoes)
-	if err != nil {
-		return nil, fmt.Errorf("erro no processamento do lote: %w", err)
-	}
-
-	return result, nil
-}
-
-// ProposeBatchMutationsDef defines the tool for proposing batch mutations in Two-Phase Commit HITL.
-var ProposeBatchMutationsDef = llm.FerramentaAgnostica{
-	Name:        "propose_batch_mutations",
-	Description: "Propõe uma ou mais operações de mutação (caderno_campo, compra_insumo, transacoes_com_rateio, cotas_produtores) em lote para aprovação humana do produtor (Two-Phase Commit HITL). Utilize esta ferramenta sempre que o produtor relatar ações concluídas como compras, plantios, colheitas, manejos ou despesas para criar um rascunho seguro para confirmação.",
-	Parameters: map[string]interface{}{
-		"type": "object",
-		"properties": map[string]interface{}{
-			"operacoes": map[string]interface{}{
-				"type":        "array",
-				"description": "Lista de operações a serem validadas e propostas.",
-				"items": map[string]interface{}{
-					"type": "object",
-					"properties": map[string]interface{}{
-						"type": map[string]interface{}{
-							"type":        "string",
-							"enum":        []string{"caderno_campo", "compra_insumo", "transacoes_com_rateio", "cotas_produtores"},
-							"description": "Tipo de mutação no banco de dados.",
-						},
-						"tipo_operacao": map[string]interface{}{
-							"type":        "string",
-							"description": "Subtipo para caderno_campo (ex: plantio, colheita, manejo, limpeza, compostagem).",
-						},
-						"payload": map[string]interface{}{
-							"type":        "object",
-							"description": "Dados da operação (ex: produto, quantidade_valor, quantidade_unidade, talhao_nome, valor_total, etc.). talhao_nome: " + descLocal,
-						},
-					},
-					"required": []string{"type", "payload"},
-				},
-			},
-			"resumo_amigavel": map[string]interface{}{
-				"type":        "string",
-				"description": "Resumo curto em português das operações propostas (opcional).",
-			},
-		},
-		"required": []string{"operacoes"},
-	},
-}
-
-func (s *Server) handleProposeBatchMutations(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
-	pmoID := tenant.PmoID
-	userID := tenant.UserID
-	phone := tenant.Telefone
-
-	var payload domain.ProposeBatchMutationsPayload
-	payloadBytes, _ := json.Marshal(args)
-	if err := json.Unmarshal(payloadBytes, &payload); err != nil {
-		return nil, fmt.Errorf("formato inválido para propose_batch_mutations: %w", err)
-	}
-
-	if len(payload.Operacoes) == 0 {
-		return nil, fmt.Errorf("lista de operações não pode ser vazia")
-	}
-
-	res, err := s.supabase.CreateOrSupersedeMutationDraftRPC(ctx, pmoID, userID, phone, payload.Operacoes, payload.ResumoAmigavel, 45)
-	if err != nil {
-		return nil, fmt.Errorf("erro ao criar rascunho de mutação: %w", err)
-	}
-
-	draftID, _ := res["draft_id"].(string)
-	confirmationMsg := guardrails.BuildBatchConfirmationMessage(phone, payload.ResumoAmigavel, payload.Operacoes)
-	if avisos := s.avisosDuplicata(ctx, pmoID, phone, payload.Operacoes); len(avisos) > 0 {
-		confirmationMsg = strings.Join(avisos, "\n") + "\n\n" + confirmationMsg
-	}
-
-	return map[string]interface{}{
-		"status":          "pending_approval",
-		"draft_id":        draftID,
-		"mensagem":        confirmationMsg,
-		"operacoes_count": len(payload.Operacoes),
-		"message":         confirmationMsg,
-	}, nil
 }

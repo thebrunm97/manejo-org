@@ -2,8 +2,6 @@ package state
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -12,7 +10,6 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
-	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
@@ -26,6 +23,7 @@ type ToolRequest struct {
 	Provider       string
 	IdempotencyKey string
 	OccurrenceIdx  int
+	PedeSIM        bool // não executa: o registro fica à espera do produtor
 	TraceEvents    *[]TraceEvent
 	History        *[]llm.MensagemAgnostica
 }
@@ -47,11 +45,9 @@ type ToolHandler interface {
 // ---------------------------------------------------------------------------
 
 type HITLMiddleware struct {
-	Controller    guardrails.HITLHandler
-	Phone         string
-	WhatsApp      ports.ChannelSender
-	Profile       *supabase.Profile
-	HitlRequested map[string]bool
+	Controller guardrails.HITLHandler
+	Phone      string
+	Profile    *supabase.Profile
 
 	// BuscarDuplicata procura no caderno um registro igual (mesmo produto e
 	// quantidade) desde o instante dado. Nil desliga a checagem.
@@ -76,88 +72,23 @@ func (m *HITLMiddleware) duplicata(ctx context.Context, req *ToolRequest) (bool,
 	return true, guardrails.TextoDuplicata(m.Phone, produto, qtd, tipo, quando, agora)
 }
 
-func (m *HITLMiddleware) Process(ctx context.Context, req *ToolRequest) (ToolResponse, error) {
+// Process diz se o registro precisa do SIM mesmo que a ferramenta não o exija:
+// valor alto, quantidade grande, criação de áreas ou registro repetido (aviso).
+// Só classifica; quem pede é o orquestrador, junto com o resto da mensagem.
+// Antes ele mandava a própria pergunta e parava tudo ali: em "comprei adubo por
+// 800 e me lembra de regar", o lembrete se perdia sem aviso.
+func (m *HITLMiddleware) Process(ctx context.Context, req *ToolRequest) (pede bool, aviso string) {
 	if m.Controller == nil {
-		return ToolResponse{}, nil
+		return false, ""
 	}
-
-	needsHITL, label := guardrails.RequiresHITL(m.Phone, req.ToolName, req.RawArgs)
-	if dup, aviso := m.duplicata(ctx, req); dup {
-		if needsHITL {
-			label = aviso + "\n" + label
-		} else {
-			needsHITL, label = true, aviso
-		}
+	pede, rotulo := guardrails.RequiresHITL(m.Phone, req.ToolName, req.RawArgs)
+	if dup, texto := m.duplicata(ctx, req); dup {
+		pede, aviso = true, texto
 	}
-	if needsHITL {
-		req.RawArgs = comData(ctx, llm.ChamadaFerramentaAgnostica{Nome: req.ToolName, Args: req.RawArgs}).Args
-		fp := hitlFingerprint(req.ToolName, req.RawArgs)
-		if m.HitlRequested[fp] {
-			log.Printf("🔄 [HITL-DEDUP] Confirmação já solicitada para tool=%s (fp=%s) — reutilizando synthetic result", req.ToolName, fp)
-			synthResult := map[string]interface{}{
-				"status":  "awaiting_confirmation",
-				"message": fmt.Sprintf("Ação '%s' já aguarda confirmação do produtor via WhatsApp.", label),
-			}
-			synthJSON, _ := json.Marshal(synthResult)
-			*req.History = append(*req.History, llm.MensagemAgnostica{
-				Role:     llm.PapelTool,
-				Content:  string(synthJSON),
-				ToolID:   req.ToolID,
-				ToolName: req.ToolName,
-			})
-			return ToolResponse{Result: synthResult, IsSynthetic: true}, fmt.Errorf("hitl_pending")
-		}
-
-		token, hitlErr := m.Controller.RequestApproval(ctx, guardrails.HITLRecord{
-			FromPhone:   m.Phone,
-			PmoID:       &m.Profile.PmoAtivoID,
-			UserID:      m.Profile.ID,
-			ToolName:    req.ToolName,
-			ToolArgs:    req.RawArgs,
-			ActionLabel: label,
-		})
-		if hitlErr == nil {
-			m.HitlRequested[fp] = true
-			log.Printf("⏸️ [HITL] Aprovação solicitada — tool=%s token=%s phone=%s", req.ToolName, token, m.Phone)
-			if m.WhatsApp != nil {
-				// Texto puro: os botões não aparecem pela Evolution, e o
-				// fallback deles repetia título, "Responda SIM ou NÃO" e rodapé.
-				env := ports.OutboundEnvelope{
-					ConversationID: "", // Legacy orchestrator doesn't have convID yet
-					To:             m.Phone,
-					Type:           ports.OutboundTypeText,
-					Text:           guardrails.BuildConfirmationMessage(m.Phone, label, req.RawArgs),
-				}
-
-				if err := m.WhatsApp.Send(context.Background(), env); err != nil {
-					log.Printf("⚠️ [HITL] Falha ao enviar botões de confirmação: %v", err)
-				}
-			}
-
-			synthResult := map[string]interface{}{
-				"status":  "awaiting_confirmation",
-				"message": fmt.Sprintf("Ação '%s' aguarda confirmação do produtor via WhatsApp.", label),
-				"token":   token,
-			}
-			synthJSON, _ := json.Marshal(synthResult)
-			*req.History = append(*req.History, llm.MensagemAgnostica{
-				Role:     llm.PapelTool,
-				Content:  string(synthJSON),
-				ToolID:   req.ToolID,
-				ToolName: req.ToolName,
-			})
-			*req.TraceEvents = append(*req.TraceEvents, TraceEvent{
-				Action: "hitl_requested",
-				Tool:   req.ToolName,
-				Output: synthResult,
-				Time:   time.Now(),
-			})
-			return ToolResponse{Result: synthResult, IsSynthetic: true}, fmt.Errorf("hitl_pending")
-		}
-		log.Printf("⚠️ [HITL] Falha ao solicitar aprovação — executando ferramenta diretamente: %v", hitlErr)
+	if pede {
+		log.Printf("⏸️ [HITL] %s precisa do SIM: %s%s", req.ToolName, rotulo, aviso)
 	}
-
-	return ToolResponse{}, nil
+	return pede, aviso
 }
 
 // ---------------------------------------------------------------------------
@@ -242,6 +173,14 @@ func (h *MCPExecutionHandler) Execute(ctx context.Context, req *ToolRequest) (To
 	// Trata tool-specific raw payload info se necessário
 	if rawPayloadID, ok := ctx.Value("raw_payload_id").(string); ok && rawPayloadID != "" {
 		req.RawArgs["raw_payload_id"] = rawPayloadID
+	}
+
+	if req.PedeSIM {
+		return ToolResponse{Result: map[string]interface{}{
+			"status":  "requires_user_input",
+			"motivo":  mcp.MotivoConfirmacaoPendente,
+			"message": "O sistema vai pedir a confirmação deste registro ao produtor. Não chame de novo; siga com o que mais ele pediu na mensagem.",
+		}}, nil
 	}
 
 	// Fallback específico de query (RAG Lei Orgânica)

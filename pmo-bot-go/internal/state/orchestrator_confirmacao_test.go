@@ -8,7 +8,7 @@ import (
 )
 
 func TestTextoPedidoConfirmacao(t *testing.T) {
-	txt := textoPedidoConfirmacao("", nil, llm.ChamadaFerramentaAgnostica{
+	txt := textoPedidoConfirmacao("", nil, nil, llm.ChamadaFerramentaAgnostica{
 		Nome: "registrar_colheita",
 		Args: map[string]interface{}{
 			"cultura":         "tomate",
@@ -36,7 +36,7 @@ func TestTextoPedidoConfirmacao(t *testing.T) {
 // usa o campo "talhao" e os outros "talhao_nome", mas pode ser estufa ou canteiro.
 func TestPedidoConfirmacaoUsaLocalEmTodoRegistro(t *testing.T) {
 	for ferramenta, campo := range campoDoLocal {
-		texto := textoPedidoConfirmacao("", nil, llm.ChamadaFerramentaAgnostica{Nome: ferramenta,
+		texto := textoPedidoConfirmacao("", nil, nil, llm.ChamadaFerramentaAgnostica{Nome: ferramenta,
 			Args: map[string]interface{}{campo: "Estufa 2", "quantidade": 3, "unidade": "kg", "observacoes": "x"}})
 		if !strings.Contains(texto, "\n• *Local:* Estufa 2\n\nResponda") || strings.Contains(strings.ToLower(texto), "talh") {
 			t.Errorf("%s: %s", ferramenta, texto)
@@ -49,11 +49,11 @@ func TestPedidoConfirmacaoUsaLocalEmTodoRegistro(t *testing.T) {
 func TestPedidoConfirmacaoDizOQueJaFoiSalvo(t *testing.T) {
 	colheita := llm.ChamadaFerramentaAgnostica{Nome: "registrar_colheita", Args: map[string]interface{}{"data": "2026-12-19", "talhao": "estufa"}}
 	lembrete := "Lembrete agendado: Regar a horta, amanhã, 20/12 às 07:00."
-	um := textoPedidoConfirmacao("", linhasFeitas([]string{"agendar_lembrete"}, []string{lembrete}, parteJaSalva), colheita)
+	um := textoPedidoConfirmacao("", linhasFeitas([]string{"agendar_lembrete"}, []string{lembrete}, parteJaSalva), nil, colheita)
 	if quer := "✅ " + lembrete + "\n\n📝 *Confirma o registro de colheita?*\n\n• *Data:* 19/12/2026\n• *Local:* estufa\n\nResponda *SIM* para salvar, ou me diga o que corrigir. Ainda não salvei este registro."; um != quer {
 		t.Errorf("veio:\n%s\nquer:\n%s", um, quer)
 	}
-	dois := textoPedidoConfirmacao("", linhasFeitas([]string{"registrar_avicultura"}, nil, parteJaSalva), colheita, colheita)
+	dois := textoPedidoConfirmacao("", linhasFeitas([]string{"registrar_avicultura"}, nil, parteJaSalva), nil, colheita, colheita)
 	if !strings.HasPrefix(dois, parteJaSalva+"\n\n📝") || !strings.HasSuffix(dois, "Ainda não salvei estes registros.") {
 		t.Errorf("veio:\n%s", dois)
 	}
@@ -74,11 +74,11 @@ func TestLayoutDoPedidoDeConfirmacao(t *testing.T) {
 			"📝 *Confirma o registro de venda?*\n\n• *Produto:* Alface\n• *Quantidade:* 30 pés\n• *Valor:* R$ 1.200,50\n• *Cliente:* Feira\n• *Data:* 19/12/2026\n• *Destinação:* Doação"},
 		{"258841234567", "registrar_compra_insumo",
 			map[string]interface{}{"produto": "adubo", "quantidade_valor": 2.5, "quantidade_unidade": "kg", "valor_total": 300.0, "nota_fiscal": "12", "confirmed": false},
-			"📝 *Confirma o registro de compra?*\n\n• *Produto:* adubo\n• *Quantidade:* 2,5 kg\n• *Valor:* 300,00 MT\n• *Factura:* 12"},
+			"📝 *Confirma o registo de compra?*\n\n• *Produto:* adubo\n• *Quantidade:* 2,5 kg\n• *Valor:* 300,00 MT\n• *Factura:* 12"},
 		{"", "criar_talhao", map[string]interface{}{"nome_talhao": "Gleba 1", "area_hectares": 0.5},
 			"📝 *Confirma a criação do talhão?*\n\n• *Talhão:* Gleba 1\n• *Área (ha):* 0,5"},
 	} {
-		txt := textoPedidoConfirmacao(c.phone, nil, llm.ChamadaFerramentaAgnostica{Nome: c.ferramenta, Args: c.args})
+		txt := textoPedidoConfirmacao(c.phone, nil, nil, llm.ChamadaFerramentaAgnostica{Nome: c.ferramenta, Args: c.args})
 		if !strings.HasPrefix(txt, c.quer+"\n\nResponda") {
 			t.Errorf("%s veio:\n%s\n\nqueria:\n%s", c.ferramenta, txt, c.quer)
 		}
