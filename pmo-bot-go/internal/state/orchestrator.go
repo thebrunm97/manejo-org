@@ -661,12 +661,17 @@ func textoPedidoConfirmacao(tcs ...llm.ChamadaFerramentaAgnostica) string {
 			chaves = append(chaves, k)
 		}
 		sort.Strings(chaves)
+		campoLocal := campoDoLocal[tc.Nome]
+		// O local vai sempre por último, informado ou não.
+		if i := slices.Index(chaves, campoLocal); i >= 0 {
+			chaves = append(slices.Delete(chaves, i, i+1), campoLocal)
+		}
 
 		fmt.Fprintf(&b, "📝 *Confirma o registro de %s?*\n", nomeDaAcao(tc.Nome))
 		for _, k := range chaves {
 			fmt.Fprintf(&b, "\n• %s: %v", rotuloConfirmacao(k), tc.Args[k])
 		}
-		if campo := campoDoLocal[tc.Nome]; campo != "" && !slices.Contains(chaves, campo) {
+		if campoLocal != "" && !slices.Contains(chaves, campoLocal) {
 			b.WriteString("\n• local: não informado (se quiser, diga onde foi)")
 		}
 	}

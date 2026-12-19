@@ -76,6 +76,7 @@ var rotulosConfirmacao = map[string]string{
 	"dosagem_valor":      "quantidade",
 	"dosagem_unidade":    "unidade",
 	"talhao_nome":        "local",
+	"talhao":             "local",
 	"canteiro_numero":    "canteiro",
 }
 

@@ -186,7 +186,7 @@ func TestDeterministicEvaluator_EvaluateManejo(t *testing.T) {
 			t.Fatal("esperava erro por falta de talhão, mas obteve sucesso")
 		}
 
-		if !strings.Contains(err.Error(), "obrigatório especificar o talhão") {
+		if !strings.Contains(err.Error(), "obrigatório especificar o local") {
 			t.Errorf("mensagem de erro inesperada: %v", err)
 		}
 	})

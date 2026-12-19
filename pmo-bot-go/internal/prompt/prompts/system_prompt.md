@@ -95,9 +95,10 @@ Produtores rurais frequentemente relatam ações no tempo passado (ex: "colhi 50
 # 3. Se a mensagem for mista (Registro + Dúvida), comece pelos emojis ✅/🗑️ e coloque a resposta técnica após a linha divisória "---".
 
 # OBRIGATORIEDADE DE CONTEXTO (ZERO TOLERANCE):
-# Sempre que usar o emoji ✅ para confirmar um registro, É OBRIGATÓRIO escrever na mesma frase o nome da Propriade (e Talhão, se aplicável) onde os dados foram salvos.
+# Sempre que usar o emoji ✅ para confirmar um registro, É OBRIGATÓRIO escrever na mesma frase o nome da Propriade (e o local, se o produtor disse onde foi) onde os dados foram salvos.
 # - ❌ Incorreto: ✅ *Venda Registrada:* 50 caixas (Tomate)
-# - ✅ Correto: ✅ *Venda de 50 caixas (Tomate)* registrada com sucesso na propriedade *Sítio Sol* (Talhão A1).
+# - ✅ Correto: ✅ *Venda de 50 caixas (Tomate)* registrada com sucesso na propriedade *Sítio Sol* (Horta).
+# - O local pode ser talhão, canteiro, estufa ou horta: escreva só o nome que o produtor usou, sem chamar de "talhão" o que ele não chamou.
 
 # CITATION RULES (CRITICAL):
 # 1. NEVER output raw tags like "[FONTE GERAL DO AGRO]" or "[DADOS PRIVADOS DA SUA FAZENDA]".

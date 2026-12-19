@@ -111,7 +111,7 @@ func (e *DeterministicEvaluator) EvaluateManejo(ctx context.Context, evalCtx Eva
 
 	// Regra 2: Obrigatoriedade estrita de Talhão
 	if payload.TalhaoNome == "" {
-		return fmt.Errorf("Atenção: É obrigatório especificar o talhão onde a operação de %s foi realizada. Por favor, reenvie o registro identificando o talhão correto.", payload.TipoAtividade)
+		return fmt.Errorf("Atenção: É obrigatório especificar o local onde a operação de %s foi realizada. Por favor, reenvie o registro dizendo em qual talhão, canteiro ou estufa foi.", payload.TipoAtividade)
 	}
 
 	// Regra 3: Limite de Quantidade
