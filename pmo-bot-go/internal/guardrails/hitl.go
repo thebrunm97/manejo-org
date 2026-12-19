@@ -78,7 +78,7 @@ func RequiresHITL(phone, toolName string, rawArgs map[string]interface{}) (bool,
 	}
 
 	// Rule 4: Batch Operations
-	if toolName == "RegistrarLoteOperacoes" {
+	if toolName == "RegistrarLoteOperacoes" || toolName == "registrar_lote_operacoes" {
 		if rawArgs != nil {
 			if ops, ok := rawArgs["operacoes"].([]interface{}); ok && len(ops) >= 2 {
 				return true, fmt.Sprintf("Lote de %d Operações Agrícolas", len(ops))

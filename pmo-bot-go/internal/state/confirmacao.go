@@ -57,7 +57,42 @@ func (o *Orchestrator) guardarConfirmacoes(ctx context.Context, profile *supabas
 }
 
 func nomeDaAcao(ferramenta string) string {
+	switch ferramenta {
+	case "RegistrarPlantio":
+		return "plantio"
+	case "registrar_manejo_campo":
+		return "manejo"
+	}
 	return strings.ReplaceAll(strings.TrimPrefix(ferramenta, "registrar_"), "_", " ")
+}
+
+// rotulosConfirmacao troca o nome interno do campo pelo que o produtor entende.
+var rotulosConfirmacao = map[string]string{
+	"especies":           "cultura",
+	"tipo_manejo":        "manejo",
+	"produto_utilizado":  "produto",
+	"quantidade_valor":   "quantidade",
+	"quantidade_unidade": "unidade",
+	"dosagem_valor":      "quantidade",
+	"dosagem_unidade":    "unidade",
+	"talhao_nome":        "local",
+	"canteiro_numero":    "canteiro",
+}
+
+func rotuloConfirmacao(campo string) string {
+	if r, ok := rotulosConfirmacao[campo]; ok {
+		return r
+	}
+	return strings.ReplaceAll(campo, "_", " ")
+}
+
+// campoDoLocal: nas ferramentas em que o local é opcional, o campo dele. Vazio,
+// a confirmação avisa que o registro vai sem local.
+var campoDoLocal = map[string]string{
+	"registrar_colheita":     "talhao",
+	"registrar_plantio":      "talhao_nome",
+	"RegistrarPlantio":       "talhao_nome",
+	"registrar_manejo_campo": "talhao_nome",
 }
 
 // pendentes guarda, na ordem, as chamadas que pararam esperando confirmação.

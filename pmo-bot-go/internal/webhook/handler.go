@@ -512,6 +512,19 @@ func mensagemDoResultadoAprovado(result interface{}) (string, bool) {
 		default:
 			return falha, false
 		}
+	case *ports.BatchResult:
+		if r == nil || len(r.Sucessos) == 0 {
+			return falha, false
+		}
+		if len(r.Erros) > 0 {
+			var itens []string
+			for _, e := range r.Erros { // "Erro no item 2 (Colheita): detalhe técnico"
+				item, _, _ := strings.Cut(e, "):")
+				itens = append(itens, strings.TrimPrefix(item, "Erro no ")+")")
+			}
+			return fmt.Sprintf("⚠️ Gravei %d de %d. Não consegui gravar: %s. Por favor, envie de novo só o que faltou.",
+				len(r.Sucessos), len(r.Sucessos)+len(r.Erros), strings.Join(itens, ", ")), true
+		}
 	}
 	return "✅ *Registro confirmado e gravado.*", true
 }
