@@ -73,17 +73,17 @@ func TestLocalPerguntadoPelaIA(t *testing.T) {
 
 func TestConfirmacaoAvisaLocalNaoInformado(t *testing.T) {
 	c := llm.ChamadaFerramentaAgnostica{Nome: "registrar_colheita", Args: map[string]interface{}{"cultura": "alface"}}
-	if !strings.Contains(textoPedidoConfirmacao(c), "• local: não informado") {
-		t.Error(textoPedidoConfirmacao(c))
+	if !strings.Contains(textoPedidoConfirmacao(nil, c), "• local: não informado") {
+		t.Error(textoPedidoConfirmacao(nil, c))
 	}
 	c.Args["talhao"] = "Horta"
-	if strings.Contains(textoPedidoConfirmacao(c), "não informado") {
-		t.Error(textoPedidoConfirmacao(c))
+	if strings.Contains(textoPedidoConfirmacao(nil, c), "não informado") {
+		t.Error(textoPedidoConfirmacao(nil, c))
 	}
 }
 
 func TestPedidoDeConfirmacaoDePlantioEManejo(t *testing.T) {
-	txt := textoPedidoConfirmacao(
+	txt := textoPedidoConfirmacao(nil,
 		llm.ChamadaFerramentaAgnostica{Nome: "registrar_plantio", Args: map[string]interface{}{"especies": "Couve", "quantidade_valor": 200.0, "quantidade_unidade": "mudas"}},
 		llm.ChamadaFerramentaAgnostica{Nome: "registrar_manejo_campo", Args: map[string]interface{}{"tipo_manejo": "Capina", "talhao_nome": "Horta"}},
 	)
