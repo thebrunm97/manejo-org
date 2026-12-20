@@ -1,6 +1,6 @@
 # ADR-012: Dois números de WhatsApp na mesma propriedade
 
-## Status: Proposto
+## Status: Aceito (2026-12-20), ainda não implementado
 
 ## Contexto
 
@@ -85,7 +85,7 @@ Regras do convite:
 | Registrar compra, venda e despesa | Sim | Sim |
 | Consultar os registros e as áreas | Sim | Sim |
 | Previsão do tempo, dúvidas técnicas, lembretes próprios | Sim | Sim |
-| Ver o balanço financeiro | Sim | Não (decisão 1) |
+| Ver o balanço financeiro | Sim | Não |
 | Criar ou mudar áreas, propriedade, localização e plano de manejo | Sim | Não |
 | Ofertar à cooperativa | Sim | Não |
 | Entrar no app pelo link | Sim | Não, na primeira versão |
@@ -158,7 +158,7 @@ PMO é o ativo do dono, se for daquela propriedade; se não, o mais recente dela
 | Item | De quem é |
 |---|---|
 | Dados do sítio, limites de segurança | Propriedade |
-| Cota diária de mensagens | Dono (decisão 2) |
+| Cota diária de mensagens | Dono |
 | Aceite dos termos, lembretes, formato de resposta, histórico da conversa, áudios | Pessoa |
 | Memória de contexto (`pmo_memory_cache` e Redis) | Hoje é por PMO; passa a separar por pessoa, para a conversa de um não aparecer na resposta ao outro |
 
@@ -246,14 +246,14 @@ Com banco real, não só com mocks:
 - (-) O convite manda mensagem a quem não escreveu antes. O risco de bloqueio
   diminui com as regras acima, mas não some.
 
-## Decisões em aberto
+## Decisões de produto (2026-12-20)
 
-1. **O ajudante vê o balanço financeiro?** Recomendação: não por padrão, porque o
-   ajudante também pode ser um empregado. O dono poderia liberar depois.
-2. **A cota de mensagens do ajudante sai de quem?** Recomendação: do dono, para o
-   plano valer pela propriedade.
-3. **Quem tem sítio próprio pode ajudar em outro?** Recomendação: não na primeira
-   versão, para o bot não gravar no sítio errado.
+1. **O ajudante não vê o balanço financeiro.** Ele também pode ser um empregado.
+   O dono poderá liberar numa versão futura.
+2. **As mensagens do ajudante descontam da cota do dono**, para o plano valer pela
+   propriedade.
+3. **Quem tem sítio próprio não ajuda em outro na primeira versão**, para o bot
+   não gravar no sítio errado.
 
 Referências: [ADR-010](./010-multitenancy-por-organizacao.md),
 [ADR-002](./002-fat-database.md),
