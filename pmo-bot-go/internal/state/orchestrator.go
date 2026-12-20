@@ -44,7 +44,7 @@ type Orchestrator struct {
 	Phone string
 	// WhatsApp is the message sender port to deliver confirmation prompts.
 	WhatsApp ports.ChannelSender
-	// BusinessEvaluator validates business rules and limits deterministically before tool execution.
+	// BusinessEvaluator avisa, no pedido de confirmação, do registro acima do limite de segurança.
 	BusinessEvaluator guardrails.BusinessEvaluator
 	// History guarda o estado da conversa quando uma compra gravada pede
 	// complemento (StateAguardandoDetalheCompra). Nil desliga a pergunta.
@@ -168,10 +168,13 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			return quando, achou
 		}
 	}
-	bizMw := &BusinessGuardrailMiddleware{
-		Evaluator: o.BusinessEvaluator,
-		Profile:   profile,
-		SB:        o.SB,
+	if o.BusinessEvaluator != nil && profile != nil {
+		evalCtx := guardrails.EvaluationContext{
+			PmoID: profile.PmoAtivoID, PropriedadeID: profile.PropriedadeAtivaID, UserID: profile.ID, Telefone: o.Phone,
+		}
+		hitlMw.AvisoLimite = func(ctx context.Context, ferramenta string, args map[string]interface{}) string {
+			return o.BusinessEvaluator.AvisoLimite(ctx, evalCtx, ferramenta, args)
+		}
 	}
 
 	seenToolCounts := make(map[string]int)
@@ -373,11 +376,6 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				Time:     time.Now(),
 			})
 
-			parsedArgs, errParse := llm.ParseToolArgs(tc.Nome, tc.Args)
-			if errParse != nil {
-				log.Printf("⚠️ [Orchestrator] Erro ao parsear args da ferramenta %s: %v", tc.Nome, errParse)
-			}
-
 			// Gerar IdempotencyKey determinística por grupo (tool_name + canonical_args)
 			cJSON, _ := guardrails.NormalizeCanonicalJSON(tc.Args)
 			groupKey := tc.Nome + ":" + string(cJSON)
@@ -407,7 +405,6 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				ToolName:       tc.Nome,
 				ToolID:         tc.ID,
 				RawArgs:        tc.Args,
-				ParsedArgs:     parsedArgs,
 				Provider:       resp.Provider,
 				IdempotencyKey: idempKey,
 				OccurrenceIdx:  occurrenceIdx,
@@ -424,24 +421,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			if aviso != "" && !slices.Contains(avisos, aviso) {
 				avisos = append(avisos, aviso)
 			}
-			var toolResp ToolResponse
-			var errChain error
-			if !pede {
-				// 3. Business Guardrail
-				toolResp, errChain = bizMw.Process(ctx, &req)
-			}
-			if !toolResp.IsSynthetic {
-				// 4. Executar Ferramenta
-				toolResp, errChain = mcpHandler.Execute(ctx, &req)
-			}
 
-			if toolResp.IsSynthetic {
-				if errChain != nil {
-					return toolResp.ErrorMessage, history, trace, usage, effectiveModel, errChain
-				}
-				todasDiretas = false
-				continue
-			}
+			// 3. Executar Ferramenta
+			toolResp, errChain := mcpHandler.Execute(ctx, &req)
 
 			var resMap map[string]interface{}
 			if errChain != nil {

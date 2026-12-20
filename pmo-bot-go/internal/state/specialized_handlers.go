@@ -120,16 +120,6 @@ func handleDuvidaFallback(ctx context.Context, wpClient ports.ChannelSender, tts
 	botResponse, newHistory, trace, usage, modelUsed, err := orchestrator.ExecuteAgenticLoop(ctx, profile, specPrompt, body, tools, agnosticHistory, guard, agentDomain, userMemories, activeBlock, routerResult)
 	trace = marcoRoteador(ctx, trace)
 	if err != nil {
-		// Tratar erro do Guardrail Determinístico (mensagem iniciando com "Atenção:")
-		if strings.HasPrefix(err.Error(), "Atenção:") {
-			log.Printf("🚨 [Guardrail] Abortando fluxo agêntico devido a restrições de negócio: %v", err)
-			if historyManager != nil {
-				historyManager.ClearFSMState(phone)
-			}
-			recordLog(sbClient, profile, body, err.Error(), llmClient.ModelName(), modelUsed, int(usage.PromptTokens), int(usage.CandidatesTokens), int(usage.CachedTokens), int(usage.CacheWriteTokens), finalIntent, map[string]interface{}{"status": "guardrail_failed", "error": err.Error()}, startTime, false, trace)
-			return err.Error(), ProcessResult{Success: false, Reason: "guardrail_blocked"}
-		}
-
 		log.Printf("❌ [CRITICAL FSM ERROR] Orchestrator Loop failed: %v", err)
 		return "⚠️ Ocorreu um erro interno ao processar sua dúvida. Por favor, tente novamente.", ProcessResult{Success: false, Reason: "orchestrator_failed"}
 	}

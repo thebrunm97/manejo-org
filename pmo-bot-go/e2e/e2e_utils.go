@@ -240,6 +240,7 @@ func novoBotE2E(t *testing.T, client *supabase.Client) *botE2E {
 	// Como em produção: o "Sim, confirmo" grava sem passar pela IA.
 	hitl := guardrails.NewHITLController(os.Getenv("SUPABASE_URL"), os.Getenv("SUPABASE_KEY"))
 	state.SetHITL(hitl)
+	state.SetBusinessEvaluator(guardrails.NewDeterministicEvaluator(client))
 
 	handler := webhook.NewHandler(webhook.Config{
 		HITLController: hitl,

@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thebrunm97/pmo-bot-go/internal/domain"
 	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
@@ -19,7 +18,6 @@ type ToolRequest struct {
 	ToolName       string
 	ToolID         string
 	RawArgs        map[string]interface{}
-	ParsedArgs     any
 	Provider       string
 	IdempotencyKey string
 	OccurrenceIdx  int
@@ -30,9 +28,7 @@ type ToolRequest struct {
 
 // ToolResponse encapsulates the execution outcome.
 type ToolResponse struct {
-	Result       interface{}
-	IsSynthetic  bool
-	ErrorMessage string
+	Result interface{}
 }
 
 // ToolHandler processes a tool request.
@@ -52,6 +48,10 @@ type HITLMiddleware struct {
 	// BuscarDuplicata procura no caderno um registro igual (mesmo produto e
 	// quantidade) desde o instante dado. Nil desliga a checagem.
 	BuscarDuplicata func(ctx context.Context, produto string, qtd float64, desde time.Time) (time.Time, bool)
+
+	// AvisoLimite devolve o aviso do registro acima do limite de segurança. Nil
+	// desliga a checagem.
+	AvisoLimite func(ctx context.Context, ferramenta string, args map[string]interface{}) string
 }
 
 // duplicata transforma um registro igual recente em pedido de confirmação.
@@ -73,7 +73,8 @@ func (m *HITLMiddleware) duplicata(ctx context.Context, req *ToolRequest) (bool,
 }
 
 // Process diz se o registro precisa do SIM mesmo que a ferramenta não o exija:
-// valor alto, quantidade grande, criação de áreas ou registro repetido (aviso).
+// valor alto, quantidade grande, criação de áreas, registro repetido ou acima do
+// limite de segurança da propriedade (os dois últimos com aviso).
 // Só classifica; quem pede é o orquestrador, junto com o resto da mensagem.
 // Antes ele mandava a própria pergunta e parava tudo ali: em "comprei adubo por
 // 800 e me lembra de regar", o lembrete se perdia sem aviso.
@@ -85,6 +86,11 @@ func (m *HITLMiddleware) Process(ctx context.Context, req *ToolRequest) (pede bo
 	if dup, texto := m.duplicata(ctx, req); dup {
 		pede, aviso = true, texto
 	}
+	if m.AvisoLimite != nil {
+		if texto := m.AvisoLimite(ctx, req.ToolName, req.RawArgs); texto != "" {
+			pede, aviso = true, strings.TrimSpace(aviso+"\n"+texto)
+		}
+	}
 	if pede {
 		log.Printf("⏸️ [HITL] %s precisa do SIM: %s%s", req.ToolName, rotulo, aviso)
 	}
@@ -92,65 +98,7 @@ func (m *HITLMiddleware) Process(ctx context.Context, req *ToolRequest) (pede bo
 }
 
 // ---------------------------------------------------------------------------
-// 3. BusinessGuardrailMiddleware
-// ---------------------------------------------------------------------------
-
-type BusinessGuardrailMiddleware struct {
-	Evaluator guardrails.BusinessEvaluator
-	Profile   *supabase.Profile
-	SB        *supabase.Client
-}
-
-func (m *BusinessGuardrailMiddleware) Process(ctx context.Context, req *ToolRequest) (ToolResponse, error) {
-	if m.Evaluator == nil || req.ParsedArgs == nil {
-		return ToolResponse{}, nil
-	}
-
-	startEvaluator := time.Now()
-	evalCtx := guardrails.EvaluationContext{
-		PmoID:         m.Profile.PmoAtivoID,
-		PropriedadeID: m.Profile.PropriedadeAtivaID,
-		UserID:        m.Profile.ID,
-		Telefone:      m.Profile.Telefone,
-	}
-
-	var evalErr error
-
-	// Polymorphic Type Assertion
-	if finOp, ok := req.ParsedArgs.(domain.FinancialOperation); ok {
-		evalErr = m.Evaluator.EvaluateTransaction(ctx, evalCtx, guardrails.TransactionPayload{
-			ValorTotal: finOp.GetValorTotal(),
-			Produto:    finOp.GetProduto(),
-		})
-	} else if agriOp, ok := req.ParsedArgs.(domain.AgriculturalOperation); ok {
-		evalErr = m.Evaluator.EvaluateManejo(ctx, evalCtx, guardrails.ManejoPayload{
-			Quantidade:    agriOp.GetQuantidade(),
-			Unidade:       agriOp.GetUnidade(),
-			Produto:       agriOp.GetProduto(),
-			TalhaoNome:    agriOp.GetTalhao(),
-			TipoAtividade: agriOp.GetTipoAtividade(),
-		})
-	}
-
-	log.Printf("⏱️ [TRACING] Sub-passo: Business Evaluator: %v", time.Since(startEvaluator))
-
-	if evalErr != nil {
-		log.Printf("🚨 [Guardrail-Business] Payload REPROVADO para a ferramenta %s: %v", req.ToolName, evalErr)
-		if rawPayloadID, ok := ctx.Value("raw_payload_id").(string); ok && rawPayloadID != "" {
-			_ = m.SB.UpdateRawPayloadStatus(ctx, rawPayloadID, "FAILED", evalErr.Error())
-		}
-		*req.History = append(*req.History, llm.MensagemAgnostica{
-			Role:    llm.PapelAssistant,
-			Content: "Bloqueio do Guardrail: " + evalErr.Error(),
-		})
-		return ToolResponse{ErrorMessage: evalErr.Error(), IsSynthetic: true}, evalErr
-	}
-
-	return ToolResponse{}, nil
-}
-
-// ---------------------------------------------------------------------------
-// 4. MCPExecutionHandler
+// 3. MCPExecutionHandler
 // ---------------------------------------------------------------------------
 
 type MCPExecutionHandler struct {

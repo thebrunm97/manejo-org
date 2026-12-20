@@ -48,6 +48,7 @@ type ManejoPayload struct {
 type BusinessEvaluator interface {
 	EvaluateTransaction(ctx context.Context, evalCtx EvaluationContext, payload TransactionPayload) error
 	EvaluateManejo(ctx context.Context, evalCtx EvaluationContext, payload ManejoPayload) error
+	AvisoLimite(ctx context.Context, evalCtx EvaluationContext, ferramenta string, args map[string]interface{}) string
 }
 
 // LimitesProvider define o contrato para obter os limites customizados do banco de dados
