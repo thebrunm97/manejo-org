@@ -39,6 +39,8 @@ func (m *PromptManager) BuildSystemInstruction(profile *supabase.Profile, basePr
 		}
 		if profile.Ajudante {
 			farmContext += "- Esta pessoa AJUDA no sítio de outra: pode registrar o trabalho, consultar registros e áreas e pedir lembretes. Balanço financeiro, link do app, caderno em PDF, cooperativa e mudanças em áreas, propriedade ou plano de manejo são só da pessoa responsável pelo sítio; se pedir, diga isso em uma frase.\n"
+		} else if profile.PropriedadeAtivaID > 0 {
+			farmContext += "- Se quiser que outra pessoa (marido, filha, funcionário) também anote pelo WhatsApp dela, você não faz isso: diga para mandar *adicionar ajudante*. Para tirar alguém, *remover ajudante*.\n"
 		}
 	}
 

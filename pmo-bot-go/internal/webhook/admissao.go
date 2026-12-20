@@ -114,6 +114,10 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 		payload.Body, payload.MidiaSemSuporte = state.TextoDoPonto(*payload.Localizacao), ""
 	}
 
+	if payload.Contato != nil && state.EsperaContato(h.cfg.HistoryManager, h.telefoneDe(payload.From)) {
+		payload.Body, payload.MidiaSemSuporte = state.TextoDoContato(*payload.Contato), ""
+	}
+
 	if payload.MidiaSemSuporte != "" {
 		h.avisarMidiaSemSuporte(ctx, payload.From, payload.MidiaSemSuporte)
 		return admissao{status: admSemConteudo}
@@ -177,11 +181,15 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 }
 
 func (h *Handler) esperaPonto(from string) bool {
-	phone := utils.SanitizePhone(from)
+	return state.EsperaPontoBR(h.cfg.HistoryManager, h.telefoneDe(from))
+}
+
+func (h *Handler) telefoneDe(from string) string {
 	if h.cfg.SupabaseClient != nil {
-		phone, _ = h.cfg.SupabaseClient.ResolvePhone(from)
+		phone, _ := h.cfg.SupabaseClient.ResolvePhone(from)
+		return phone
 	}
-	return state.EsperaPontoBR(h.cfg.HistoryManager, phone)
+	return utils.SanitizePhone(from)
 }
 
 // avisarMidiaSemSuporte diz ao produtor que o bot não abre aquele tipo de

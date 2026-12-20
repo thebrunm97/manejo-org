@@ -189,7 +189,8 @@ func (w *AIWorker) processAIJob(ctx context.Context, job *Job, start time.Time) 
 	// para todo mundo (visto em produção: usuária com cadastro respondia
 	// "Sim" e nunca conseguia linkar a conta). Nesses dois estados o texto é
 	// justamente o dado sensível que o próprio fluxo pediu, então a redação
-	// não faz sentido — pula o guardrail e usa o corpo original.
+	// não faz sentido — pula o guardrail e usa o corpo original. O mesmo vale
+	// para o telefone de quem vai ajudar no sítio (ADR-012).
 	var pulaGuardrailPII bool
 	if w.cfg.History != nil && w.cfg.Supabase != nil {
 		// GetFSMState é indexado pelo telefone já resolvido (sem "@s.whatsapp.net",
@@ -197,7 +198,8 @@ func (w *AIWorker) processAIJob(ctx context.Context, job *Job, start time.Time) 
 		// job.FromPhone (o JID cru) direto aqui nunca bateria com a chave salva.
 		phoneResolvido, _ := w.cfg.Supabase.ResolvePhone(job.FromPhone)
 		estadoAtual, _, _ := w.cfg.History.GetFSMState(phoneResolvido)
-		pulaGuardrailPII = estadoAtual == state.StateAguardandoEmail || estadoAtual == state.StateAguardandoOTPEmail
+		pulaGuardrailPII = estadoAtual == state.StateAguardandoEmail || estadoAtual == state.StateAguardandoOTPEmail ||
+			state.TrazNumeroDeAjudante(w.cfg.History, phoneResolvido, msg.Body)
 	}
 	if w.cfg.GuardrailPipeline != nil && !pulaGuardrailPII {
 		startInputGuardrail := time.Now()

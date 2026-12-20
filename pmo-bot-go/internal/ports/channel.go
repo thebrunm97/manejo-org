@@ -65,6 +65,12 @@ const (
 	OutboundTypeDocument OutboundType = "document"
 )
 
+// Contato é um cartão enviado pela agenda do telefone.
+type Contato struct {
+	Nome     string
+	Telefone string // só dígitos, com DDI
+}
+
 // Ponto é uma coordenada em graus decimais.
 type Ponto struct{ Latitude, Longitude float64 }
 
@@ -82,6 +88,7 @@ type IncomingEnvelope struct {
 	IsImage                 bool
 	MidiaSemSuporte         string // "fotos", "vídeos"…: mensagem que o bot não abre; o produtor é avisado
 	Localizacao             *Ponto // pino do WhatsApp; só o cadastro do sítio usa
+	Contato                 *Contato // cartão de contato; só o convite de ajudante usa
 	RespondWithAudio        bool
 	HasExplicitResponseMode bool
 	Timestamp               time.Time

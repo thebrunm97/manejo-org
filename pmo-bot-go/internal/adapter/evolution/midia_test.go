@@ -24,3 +24,33 @@ func TestLocalizacao(t *testing.T) {
 		}
 	}
 }
+
+func TestContato(t *testing.T) {
+	const um = `"displayName":"José  Lima","vcard":"BEGIN:VCARD\nVERSION:3.0\nN:Lima;José;;;\nFN:José Lima\nitem1.TEL;waid=553499991234:+55 34 9999-1234\nitem1.X-ABLabel:Celular\nEND:VCARD"`
+	const semWaid = `"displayName":"Ana","vcard":"BEGIN:VCARD\nFN:Ana\nTEL;type=CELL:+258 84 123 4567\nEND:VCARD"`
+	for corpo, quer := range map[string]string{
+		`{"contactMessage":{` + um + `}}`:                                        "José Lima 553499991234",
+		`{"contactsArrayMessage":{"contacts":[{` + semWaid + `}]}}`:              "Ana 258841234567",
+		`{"contactsArrayMessage":{"contacts":[{` + um + `},{` + semWaid + `}]}}`: "",
+		`{"contactMessage":{"displayName":"X","vcard":"BEGIN:VCARD\nTEL:99\n"}}`: "",
+		`{"conversation":"oi"}`:                                                  "",
+	} {
+		got := ""
+		if c := contato(json.RawMessage(corpo)); c != nil {
+			got = c.Nome + " " + c.Telefone
+		}
+		if got != quer {
+			t.Errorf("%s: %q, queria %q", corpo, got, quer)
+		}
+	}
+}
+
+// Quem chega identificado por código (@lid) é reconhecido pelo telefone, quando ele vem.
+func TestParseWebhookLIDUsaOTelefone(t *testing.T) {
+	for alt, quer := range map[string]string{"553499991234@s.whatsapp.net": "553499991234@s.whatsapp.net", "": "111222333@lid", "444@lid": "111222333@lid"} {
+		env, err := ParseWebhook([]byte(`{"event":"Message","data":{"Info":{"ID":"1","Chat":"111222333@lid","Sender":"111222333@lid","SenderAlt":"` + alt + `"},"Message":{"conversation":"oi"}}}`))
+		if err != nil || env == nil || env.From != quer {
+			t.Errorf("SenderAlt %q: %+v %v", alt, env, err)
+		}
+	}
+}

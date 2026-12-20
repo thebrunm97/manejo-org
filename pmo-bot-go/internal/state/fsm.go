@@ -12,6 +12,7 @@ import (
 
 	"github.com/Flagsmith/flagsmith-go-client/v3"
 	"github.com/thebrunm97/pmo-bot-go/internal/groq"
+	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
 	"github.com/thebrunm97/pmo-bot-go/internal/history"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
@@ -159,7 +160,11 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		}
 	}
 
-	if profileParaGuard != nil && !msg.IsAudio && !msg.IsImage && msg.Body != "" {
+	// Quem foi convidado para ajudar num sítio (ADR-012): um "oi" aqui recebe o
+	// convite, não a saudação.
+	convite := conviteParaResponder(ctx, sbClient, historyManager, phone, profileParaGuard)
+
+	if profileParaGuard != nil && !msg.IsAudio && !msg.IsImage && msg.Body != "" && !convite.Pendente() {
 		cleanBody := strings.ToUpper(strings.TrimSpace(msg.Body))
 		greetings := map[string]bool{
 			"OI": true, "OLA": true, "OLÁ": true, "BOM DIA": true,
@@ -297,8 +302,20 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		cancel()
 	}
 
+	// 2b. Resposta a um convite. Sempre também em áudio: a pessoa pode não ler.
+	if convite != nil && !msg.IsImage {
+		if r, tratado := responderAoConvite(ctx, msg, convite, phone, body, profile, sbClient, historyManager, func(texto string) {
+			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, true)
+		}); tratado {
+			return r
+		}
+	}
+
 	// 3. Unauthenticated Flow
 	if profile == nil {
+		if TrazNumeroDeAjudante(historyManager, phone, body) {
+			body = guardrails.RedactPII(body) // passou pelo filtro por engano: quem não tem conta não convida
+		}
 		// O vínculo por código continua sendo o caminho de quem JÁ tem conta
 		// no portal web — é verificado primeiro justamente para que o
 		// onboarding não sequestre esse fluxo.
@@ -339,6 +356,23 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	cancelarConfirmacoes(ctx, phone)
 
 	bodyLower := strings.ToLower(strings.TrimSpace(body))
+
+	if historyManager != nil {
+		fluxo := &fluxoAjudantes{phone: phone, profile: profile, sb: sbClient, hist: historyManager, enviar: func(texto string) {
+			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
+		}}
+		r, aviso, tratado := fluxo.tratar(ctx, body)
+		if tratado {
+			return r
+		}
+		if aviso != "" {
+			defer func() {
+				if res.Success {
+					fluxo.enviar(aviso)
+				}
+			}()
+		}
+	}
 
 	if profile.Ajudante {
 		if texto, motivo := respostaAoAjudante(profile, phone, body, historyManager); texto != "" {
