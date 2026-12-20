@@ -85,7 +85,7 @@ func (s *Server) resultadoCompra(ctx context.Context, tenant TenantCtx, compraID
 
 	faltaTipo, faltaPeso := FaltasDaCompra(produto, unidade, marca, composicao)
 	if faltaPeso {
-		if peso, ok := s.supabase.PesoUnidadeConhecido(ctx, tenant.UserID, produto, unidade); ok {
+		if peso, ok := s.supabase.PesoUnidadeConhecido(ctx, tenant.DonoID, produto, unidade); ok {
 			if err := s.supabase.ComplementarCompraInsumo(ctx, compraID, tenant.UserID, "", peso); err != nil {
 				log.Printf("⚠️ [Compra] Falha ao aplicar peso conhecido: %v", err)
 			} else {

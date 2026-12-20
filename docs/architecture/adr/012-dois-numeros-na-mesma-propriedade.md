@@ -1,6 +1,6 @@
 # ADR-012: Dois números de WhatsApp na mesma propriedade
 
-## Status: Aceito (2026-12-20), ainda não implementado
+## Status: Aceito (2026-12-20). Etapa 1 em produção e etapa 2 pronta; sem efeito para o produtor até a etapa 3, que cria os convites
 
 ## Contexto
 
@@ -83,15 +83,18 @@ Regras do convite:
 |---|---|---|
 | Registrar plantio, manejo, colheita, criação, compostagem, limpeza, propagação | Sim | Sim |
 | Registrar compra, venda e despesa | Sim | Sim |
-| Consultar os registros e as áreas | Sim | Sim |
+| Consultar os registros e as áreas | Sim | Sim, sem os valores em dinheiro |
 | Previsão do tempo, dúvidas técnicas, lembretes próprios | Sim | Sim |
 | Ver o balanço financeiro | Sim | Não |
 | Criar ou mudar áreas, propriedade, localização e plano de manejo | Sim | Não |
 | Ofertar à cooperativa | Sim | Não |
-| Entrar no app pelo link | Sim | Não, na primeira versão |
+| Entrar no app pelo link, receber o caderno em PDF | Sim | Não, na primeira versão |
 | Corrigir ou apagar registros no app | Sim, todos | Não |
 | Convidar, remover pessoas, apagar a propriedade | Sim | Não |
 | Sair da propriedade | Não se aplica | Sim |
+
+Os valores saem da consulta do ajudante porque a soma das compras e vendas é
+quase o balanço, que ele não vê. O PDF traz os mesmos valores.
 
 A lista do ajudante é de **permissão**: uma ferramenta nova nasce proibida para
 ele até ser incluída. A checagem fica na execução, não só na lista enviada à IA,
@@ -160,10 +163,18 @@ PMO é o ativo do dono, se for daquela propriedade; se não, o mais recente dela
 | Dados do sítio, limites de segurança | Propriedade |
 | Cota diária de mensagens | Dono |
 | Aceite dos termos, lembretes, formato de resposta, histórico da conversa, áudios | Pessoa |
-| Memória de contexto (`pmo_memory_cache` e Redis) | Hoje é por PMO; passa a separar por pessoa, para a conversa de um não aparecer na resposta ao outro |
+| Memória de contexto (`pmo_memory_cache` e Redis) | Dono. O ajudante não lê nem escreve nela, para a conversa de um não aparecer na resposta ao outro |
+
+A memória é por PMO, e separá-la por pessoa exigiria mudar tabela e RPCs. Em
+2026-12-20 a tabela estava vazia em produção, e o histórico da conversa já é por
+pessoa: deixar o ajudante fora resolve sem migration.
 
 As buscas de compra por `user_id` (`PesoUnidadeConhecido`) passam a usar o id do
 dono.
+
+Se a consulta do vínculo falhar, a pessoa sem propriedade própria recebe "não
+consegui abrir o sítio agora". Tratá-la como produtor novo abriria o cadastro de
+uma propriedade que ela não tem.
 
 ## Três armadilhas a evitar
 
@@ -209,8 +220,11 @@ Cada etapa é um PR, com aprovação própria antes de ir para produção.
 1. **Banco**: tabelas, `registrado_por`, `dono_para_registro` e as cinco RPCs.
    Para quem já usa, nada muda. Migration
    `20261220210000_propriedade_ajudantes.sql`.
-2. **Bot reconhece o ajudante**: vínculo, lista de permissão, cota, memória por
-   pessoa, recusa do link. Ainda sem convite.
+2. **Bot reconhece o ajudante**: vínculo, lista de permissão, cota, recusa do
+   link, aviso de repetido com o nome de quem registrou. Ainda sem convite.
+   Conferida em 2026-12-20 com Postgres e PostgREST reais: os registros ficam no
+   nome do dono com `registrado_por` do ajudante, e o ajudante removido tem tudo
+   recusado.
 3. **Convite, aceite e remoção pelo WhatsApp**, com áudio e contato da agenda.
 4. **App**: pessoas da propriedade, botão de remover e "registrado por" no
    caderno e no PDF.

@@ -154,7 +154,7 @@ func (s *Server) handleRegistrarPropagacaoVegetal(ctx context.Context, args map[
 		"origem":           sanitize(args["origem"]),
 		"quantidade":       sanitize(args["quantidade"]),
 		"sistema_organico": args["sistema_organico"],
-		"data":             sanitize(args["data_compra"]),
+		"data":             dataOuHoje(ctx, args["data_compra"]),
 		"valor_total":      valorTotal,
 	}
 	if rawPayloadID, ok := args["raw_payload_id"].(string); ok && rawPayloadID != "" {

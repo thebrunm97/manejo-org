@@ -45,9 +45,9 @@ type HITLMiddleware struct {
 	Phone      string
 	Profile    *supabase.Profile
 
-	// BuscarDuplicata procura no caderno um registro igual (mesmo produto e
+	// BuscarDuplicata (quando, quem, achou) procura no caderno um registro igual (mesmo produto e
 	// quantidade) desde o instante dado. Nil desliga a checagem.
-	BuscarDuplicata func(ctx context.Context, produto string, qtd float64, desde time.Time) (time.Time, bool)
+	BuscarDuplicata func(ctx context.Context, produto string, qtd float64, desde time.Time) (time.Time, string, bool)
 
 	// AvisoLimite devolve o aviso do registro acima do limite de segurança. Nil
 	// desliga a checagem.
@@ -64,12 +64,12 @@ func (m *HITLMiddleware) duplicata(ctx context.Context, req *ToolRequest) (bool,
 		return false, ""
 	}
 	agora := utils.Agora(ctx)
-	quando, achou := m.BuscarDuplicata(ctx, produto, qtd, agora.Add(-guardrails.JanelaDuplicata))
+	quando, quem, achou := m.BuscarDuplicata(ctx, produto, qtd, agora.Add(-guardrails.JanelaDuplicata))
 	if !achou {
 		return false, ""
 	}
 	log.Printf("🔁 [Duplicata] %s de %s (%v) igual a registro de %s — pedindo confirmação", req.ToolName, produto, qtd, quando.Format(time.RFC3339))
-	return true, guardrails.TextoDuplicata(m.Phone, produto, qtd, tipo, quando, agora)
+	return true, guardrails.TextoDuplicata(m.Phone, quem, produto, qtd, tipo, quando, agora)
 }
 
 // Process diz se o registro precisa do SIM mesmo que a ferramenta não o exija:
@@ -123,7 +123,8 @@ func (h *MCPExecutionHandler) Execute(ctx context.Context, req *ToolRequest) (To
 		req.RawArgs["raw_payload_id"] = rawPayloadID
 	}
 
-	if req.PedeSIM {
+	// O que o ajudante não pode fazer é recusado já, sem pedir um SIM à toa.
+	if req.PedeSIM && !mcp.Barrada(h.Profile, req.ToolName) {
 		return ToolResponse{Result: map[string]interface{}{
 			"status":  "requires_user_input",
 			"motivo":  mcp.MotivoConfirmacaoPendente,

@@ -37,6 +37,9 @@ func (m *PromptManager) BuildSystemInstruction(profile *supabase.Profile, basePr
 		if profile.PmoAtivoID > 0 {
 			farmContext += fmt.Sprintf("- pmo_id: %d\n", profile.PmoAtivoID)
 		}
+		if profile.Ajudante {
+			farmContext += "- Esta pessoa AJUDA no sítio de outra: pode registrar o trabalho, consultar registros e áreas e pedir lembretes. Balanço financeiro, link do app, caderno em PDF, cooperativa e mudanças em áreas, propriedade ou plano de manejo são só da pessoa responsável pelo sítio; se pedir, diga isso em uma frase.\n"
+		}
 	}
 
 	toolCallGuardrail := "\n\n[REGRA ABSOLUTA DE SAÍDA]: NUNCA inclua JSON de chamadas de ferramenta (tool_calls, function_call, {\"name\":..., \"args\":...}, etc.) na sua resposta final ao usuário. A sua resposta deve ser APENAS texto amigável em Português. Se uma ferramenta foi executada, descreva o RESULTADO da ação com palavras simples."

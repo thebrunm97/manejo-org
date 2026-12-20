@@ -275,7 +275,8 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	}
 
 	// [NOVO] Cache assíncrono — não bloqueia o fluxo de resposta
-	if memoryCache != nil && profile != nil && profile.PmoAtivoID > 0 && routerText != "" {
+	// Ajudante fica de fora: a memória é por plano, e o dono leria as mensagens dele.
+	if memoryCache != nil && profile != nil && profile.PmoAtivoID > 0 && !profile.Ajudante && routerText != "" {
 		source := "text_message"
 		if msg.IsAudio {
 			source = "audio_transcription"
@@ -338,6 +339,13 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	cancelarConfirmacoes(ctx, phone)
 
 	bodyLower := strings.ToLower(strings.TrimSpace(body))
+
+	if profile.Ajudante {
+		if texto, motivo := respostaAoAjudante(profile, phone, body, historyManager); texto != "" {
+			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
+			return ProcessResult{Success: true, Reason: motivo}
+		}
+	}
 
 	// 3.0 Moçambique: resposta à pergunta da localização feita logo após o
 	// registo. Vem antes da auto-seleção porque a machamba ainda não existe.
@@ -427,7 +435,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 
 	// 5. Direct Commands (Quota, Status)
 	if isSaldoQuery(body) {
-		u, l, _ := sbClient.CheckSaldo(profile.ID)
+		u, l, _ := sbClient.CheckSaldo(profile.DonoDosDados())
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, fmt.Sprintf("🪙 Créditos: %d/%d", u, l), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "status_checked"}
 	}
@@ -488,7 +496,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 
 	g.Go(func() error {
 		var quotaErr error
-		authQuota, _, quotaErr = sbClient.CheckAndDeductQuota(profile.ID, profile.PmoAtivoID, respondWithAudio)
+		authQuota, _, quotaErr = sbClient.CheckAndDeductQuota(profile.DonoDosDados(), profile.PmoAtivoID, respondWithAudio)
 		if quotaErr != nil {
 			log.Printf("⚠️ [FSM] Falha ao descontar/verificar quota: %v", quotaErr)
 		}
@@ -788,7 +796,7 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	// Nenhuma intenção foi atendida porque o LLM falhou: o produtor só recebe o
 	// aviso de erro, então devolve os créditos descontados no passo 6.
 	if sbClient != nil && profile != nil && authQuota && intentsAnswered == 0 && (lastRes.Reason == "orchestrator_failed" || len(finalResponses) == 0) {
-		if err := sbClient.RefundQuota(profile.ID, profile.PmoAtivoID, respondWithAudio); err != nil {
+		if err := sbClient.RefundQuota(profile.DonoDosDados(), profile.PmoAtivoID, respondWithAudio); err != nil {
 			log.Printf("⚠️ [FSM] Falha ao estornar quota (user=%s): %v", profile.ID, err)
 		}
 	}
