@@ -25,6 +25,7 @@ import { cn } from '../utils/cn';
 import PropertySelectorModal from './Common/PropertySelectorModal';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { emailVisivel } from '../utils/emailTecnico';
 
 interface SidebarProps {
   mobileOpen?: boolean;
@@ -61,13 +62,15 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
     };
   }, [profile?.avatar_url]);
 
+  const email = emailVisivel(user?.email);
+
   const getDisplayName = () => {
     if (profile?.nome) {
       const parts = profile.nome.trim().split(/\s+/);
       if (parts.length === 1) return parts[0];
       return `${parts[0]} ${parts[parts.length - 1]}`;
     }
-    return user?.email?.split('@')[0] || 'Produtor';
+    return email.split('@')[0] || 'Produtor';
   };
 
   const displayName = getDisplayName();
@@ -238,9 +241,9 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
         <div className="mt-4 px-4 flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-agro-ouro/20 flex items-center justify-center text-agro-ouro font-semibold text-xs shrink-0 overflow-hidden">
             {profile?.avatar_url ? (
-              avatarSrc ? <img src={avatarSrc} alt="Avatar" className="w-full h-full object-cover" /> : (user?.email ? user.email.charAt(0).toUpperCase() : <UserIcon size={14} />)
-            ) : user?.email ? (
-              user.email.charAt(0).toUpperCase()
+              avatarSrc ? <img src={avatarSrc} alt="Avatar" className="w-full h-full object-cover" /> : (email ? email.charAt(0).toUpperCase() : <UserIcon size={14} />)
+            ) : email ? (
+              email.charAt(0).toUpperCase()
             ) : (
               <UserIcon size={14} />
             )}

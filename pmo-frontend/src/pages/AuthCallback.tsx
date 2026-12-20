@@ -6,11 +6,13 @@ import { clsx } from 'clsx';
 
 // Destinos que o link do WhatsApp pode abrir depois do login. Lista fechada:
 // aceitar qualquer caminho viraria redirecionamento aberto.
-const DESTINOS_PERMITIDOS = ['/caderno', '/financeiro', '/dashboard'];
+const DESTINOS_PERMITIDOS = ['/caderno', '/financeiro', '/dashboard', '/mapa'];
 
+// Sem destino é o link do fim do cadastro, que promete o mapa. A raiz não serve:
+// "/" leva à página de divulgação, mesmo com a pessoa já dentro da conta.
 export function destinoSeguro(next: string | null): string {
-    if (!next) return '/';
-    return DESTINOS_PERMITIDOS.includes(next) ? next : '/';
+    if (!next) return '/mapa';
+    return DESTINOS_PERMITIDOS.includes(next) ? next : '/dashboard';
 }
 
 const AuthCallback: React.FC = () => {
@@ -78,7 +80,7 @@ const AuthCallback: React.FC = () => {
 
             // Recarga completa em vez de navigate(): o AuthContext relê a sessão
             // recém-gravada ao subir, sem corrida com o RouteGuard, e o código
-            // sai do histórico (replace). Sem destino, a raiz.
+            // sai do histórico (replace).
             window.location.replace(destinoSeguro(searchParams.get('next')));
 
         } catch (err: any) {
@@ -113,12 +115,12 @@ const AuthCallback: React.FC = () => {
                             <div className="w-12 h-12 rounded-full bg-rose-100 flex items-center justify-center mb-4">
                                 <AlertCircle className="w-6 h-6 text-rose-600" />
                             </div>
-                            <h2 className="text-lg font-bold text-slate-800 mb-2">Este link não é mais válido</h2>
+                            <h2 className="text-lg font-bold text-slate-800 mb-2">Não foi possível entrar</h2>
                             <p className="text-slate-600 mb-6">{error}</p>
                             
                             <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-700 w-full text-left">
                                 <p className="font-medium mb-1">Como resolver?</p>
-                                <p>Por segurança, este link expirou. Mande um <strong>"Oi"</strong> no WhatsApp para o bot para gerar um novo acesso.</p>
+                                <p>Cada link funciona uma vez só, por 10 minutos. Para receber outro, mande <strong>"quero o link do mapa"</strong> para o bot no WhatsApp.</p>
                             </div>
                             
                             <button 

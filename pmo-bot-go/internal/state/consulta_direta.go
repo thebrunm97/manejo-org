@@ -55,7 +55,7 @@ var (
 	reComoFoi   = regexp.MustCompile(`^como (?:foi|esta|vai) (?:(?:o )?(?:meu )?mes( passado)?|(?:a )?(?:minha )?(semana))$`)
 	reResumo    = regexp.MustCompile(`^(?:` + rePedir + `|(?:quero|queria) )?(?:o |um )?resumo ` + rePeriodo + `$`)
 	reBalanco   = regexp.MustCompile(`^(?:` + rePedir + `|(?:quero|queria|qual e|qual) )?(?:o )?(?:meu )?balanco(?: financeiro)?(?: ` + rePeriodo + `)?$`)
-	reLink      = regexp.MustCompile(`^(?:` + rePedir + `|(?:quero|queria) )(?:o )?link d[oe] (caderno(?: de campo)?|app|aplicativo|financeiro)$`)
+	reLink      = regexp.MustCompile(`^(?:` + rePedir + `|(?:quero|queria) )(?:o )?link d[oe] (caderno(?: de campo)?|app|aplicativo|financeiro|mapa)$`)
 	rePDF       = regexp.MustCompile(`^(?:` + rePedir + `|(?:quero|queria) )?(?:(?:o )?(?:meu )?caderno(?: de campo)?(?: ` + rePeriodo + `)? em pdf(?: ` + rePeriodo + `)?|(?:o )?pdf do (?:meu )?caderno(?: de campo)?(?: ` + rePeriodo + `)?)$`)
 	reLembretes = regexp.MustCompile(`^(?:(?:` + rePedir + `|(?:quais|quero|queria)(?: sao)? )?(?:os )?meus lembretes|(?:eu )?tenho (?:algum )?lembretes?|(?:que|quais) lembretes (?:eu )?tenho)(?: (?:agendad|pendente|marcad)\w*)?$`)
 )
@@ -143,8 +143,8 @@ func reconhecerConsulta(texto string, agora time.Time) *consultaDireta {
 	}
 	if m := reLink.FindStringSubmatch(t); m != nil {
 		destino := "caderno"
-		if m[1] == "financeiro" {
-			destino = "financeiro"
+		if m[1] == "financeiro" || m[1] == "mapa" {
+			destino = m[1]
 		}
 		return &consultaDireta{"enviar_link_app", map[string]interface{}{"destino": destino}}
 	}
@@ -238,6 +238,11 @@ func responderConsulta(ctx context.Context, srv *mcp.Server, profile *supabase.P
 	if c.ferramenta == ferramentaPrevisao {
 		dia, _ := c.args["dia"].(string)
 		resposta, err = srv.PrevisaoPronta(ctx, profile, dia)
+	} else if c.ferramenta == "enviar_link_app" && profile.PmoAtivoID == 0 && !ehTelefoneMZ(phone) {
+		// Sem plano ativo a ferramenta recusa, e é justamente quem acabou de se
+		// cadastrar que pede outro link.
+		destino, _ := c.args["destino"].(string)
+		resposta, err = srv.LinkPronto(profile.ID, phone, destino)
 	} else {
 		var r interface{}
 		if r, err = srv.CallTool(ctx, c.ferramenta, c.args, profile); err == nil {

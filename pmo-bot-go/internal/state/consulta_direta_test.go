@@ -2,12 +2,19 @@ package state
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
+	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
 )
 
 // Sexta-feira, 18/12/2026.
@@ -50,6 +57,7 @@ func TestReconhecerConsulta(t *testing.T) {
 		"Quanto gastei esta semana?":                     ia,
 		"me manda o caderno de campo de novembro em PDF": `enviar_caderno_pdf {"data_fim":"2026-11-30","data_inicio":"2026-11-01"}`,
 		"quero o link do financeiro":                     `enviar_link_app {"destino":"financeiro"}`,
+		"Quero o link do mapa.":                          `enviar_link_app {"destino":"mapa"}`,
 		"tenho algum lembrete?":                          `consultar_lembretes {}`,
 		"mostra meus lembretes":                          `consultar_lembretes {}`,
 
@@ -129,5 +137,24 @@ func TestConsultaDiretaContraMensagensReais(t *testing.T) {
 	t.Logf("%d de %d sem IA", direto, total)
 	if direto < 18 {
 		t.Errorf("só %d mensagens reconhecidas", direto)
+	}
+}
+
+// Quem acabou de se cadastrar ainda não tem plano ativo, e a ferramenta recusa
+// sem ele. O link tem de sair mesmo assim: é o caminho para entrar no app.
+func TestResponderConsulta_LinkSemPlanoAtivo(t *testing.T) {
+	banco := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusCreated)
+		w.Write([]byte(`[]`))
+	}))
+	defer banco.Close()
+	t.Setenv("FRONTEND_URL", "https://app.exemplo")
+	sb, _ := supabase.NewClient(supabase.Config{URL: banco.URL, Key: "k"})
+	srv := mcp.NewServer(sb, nil, nil, nil)
+	telefone := "5511999999999"
+
+	resposta, _ := responderConsulta(context.Background(), srv, &supabase.Profile{ID: "u1", Telefone: telefone}, nil, telefone, "Quero o link do mapa.")
+	if !strings.Contains(resposta, "https://app.exemplo/auth/callback?code=") || !strings.Contains(resposta, "next=%2Fmapa") {
+		t.Errorf("resposta: %q", resposta)
 	}
 }

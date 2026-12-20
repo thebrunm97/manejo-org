@@ -17,6 +17,7 @@ import {
 import { supabase } from '../../supabaseClient';
 import { cn } from '../../utils/cn';
 import { SignedAudioPlayer } from '../shared/SignedAudioPlayer';
+import { emailVisivel } from '../../utils/emailTecnico';
 
 export interface LogData {
     id: string;
@@ -173,7 +174,7 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
                                                     {userProfile?.nome || 'Proprietário Desconhecido'}
                                                 </h4>
                                                 <p className="text-xs font-bold text-agro-floresta/40 mt-0.5 font-sans">
-                                                    {userProfile?.email || log.user_id}
+                                                    {emailVisivel(userProfile?.email) || log.user_id}
                                                 </p>
                                                 {fetchError && (
                                                     <p className="text-[10px] text-rose-500 mt-2 font-bold uppercase flex items-center gap-1">
