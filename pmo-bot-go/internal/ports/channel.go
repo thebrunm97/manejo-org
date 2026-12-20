@@ -65,6 +65,9 @@ const (
 	OutboundTypeDocument OutboundType = "document"
 )
 
+// Ponto é uma coordenada em graus decimais.
+type Ponto struct{ Latitude, Longitude float64 }
+
 // IncomingEnvelope (anteriormente IncomingEnvelope) representa uma mensagem recebida de forma agnóstica ao canal.
 type IncomingEnvelope struct {
 	ID                      string      // ID único local para a mensagem
@@ -78,6 +81,7 @@ type IncomingEnvelope struct {
 	IsAudio                 bool
 	IsImage                 bool
 	MidiaSemSuporte         string // "fotos", "vídeos"…: mensagem que o bot não abre; o produtor é avisado
+	Localizacao             *Ponto // pino do WhatsApp; só o cadastro do sítio usa
 	RespondWithAudio        bool
 	HasExplicitResponseMode bool
 	Timestamp               time.Time

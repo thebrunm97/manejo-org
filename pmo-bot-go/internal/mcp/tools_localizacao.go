@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/zae"
+	"github.com/thebrunm97/pmo-bot-go/internal/zarc"
 )
 
 // DT-130: 14 das 16 propriedades de produção estavam sem cidade ou UF, e o
@@ -138,4 +139,13 @@ func (s *Server) validarDistrito(distrito, prov string) string {
 		nomes = append(nomes, zae.Provincias[p])
 	}
 	return fmt.Sprintf("O distrito %q fica em %s, não em %s. Confirme com o produtor a província.", distrito, strings.Join(nomes, " ou "), zae.Provincias[prov])
+}
+
+// MunicipiosPorNome consulta a base do ZARC para o cadastro guiado. Sem a base,
+// devolve erro, e quem chama pede o estado ao produtor.
+func (s *Server) MunicipiosPorNome(ctx context.Context, nome string) ([]zarc.Municipio, error) {
+	if s == nil || s.zarc == nil {
+		return nil, fmt.Errorf("base de municípios indisponível")
+	}
+	return s.zarc.MunicipiosPorNome(ctx, nome)
 }

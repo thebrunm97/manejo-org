@@ -875,6 +875,7 @@ func ParseWebhook(rawBody []byte) (*ports.IncomingEnvelope, error) {
 
 	return &ports.IncomingEnvelope{
 		MidiaSemSuporte:         midia,
+		Localizacao:             localizacao(payload.Data.Message),
 		ID:                      payload.Data.Info.ID,
 		From:                    from,
 		Body:                    body,

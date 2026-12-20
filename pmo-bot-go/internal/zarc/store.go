@@ -104,6 +104,28 @@ func (s *Store) ResolverMunicipio(ctx context.Context, cidade, uf string) (strin
 	return geo, nil
 }
 
+// Municipio é um município do Brasil.
+type Municipio struct{ Nome, UF string }
+
+// MunicipiosPorNome devolve os municípios com aquele nome, um por estado. Vazio
+// sem erro quando não há nenhum.
+func (s *Store) MunicipiosPorNome(ctx context.Context, nome string) ([]Municipio, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT nome, uf FROM municipios WHERE nome_norm = ? ORDER BY uf`, Normalizar(nome))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ms []Municipio
+	for rows.Next() {
+		var m Municipio
+		if err := rows.Scan(&m.Nome, &m.UF); err != nil {
+			return nil, err
+		}
+		ms = append(ms, m)
+	}
+	return ms, rows.Err()
+}
+
 // BuscarJanelas devolve as janelas de plantio para o município e a cultura.
 //
 // A cultura casa por PREFIXO, não por igualdade. Os nomes do MAPA são longos e

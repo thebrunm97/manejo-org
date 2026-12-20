@@ -147,3 +147,11 @@ func (c *Client) AtualizarPropriedade(ctx context.Context, propriedadeID int64, 
 	_, err := c.doRequestWithContext(ctx, http.MethodPatch, reqURL, payload)
 	return err
 }
+
+// SalvarPontoPropriedade grava a localização exata, onde o mapa do painel abre.
+func (c *Client) SalvarPontoPropriedade(ctx context.Context, propriedadeID int64, latitude, longitude float64) error {
+	reqURL := fmt.Sprintf("%s/rest/v1/propriedades?id=eq.%d", c.config.URL, propriedadeID)
+	payload, _ := json.Marshal(map[string]float64{"latitude": latitude, "longitude": longitude})
+	_, err := c.doRequestWithContext(ctx, http.MethodPatch, reqURL, payload)
+	return err
+}
