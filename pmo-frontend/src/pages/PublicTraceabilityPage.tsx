@@ -6,10 +6,8 @@ import { Leaf, MapPin, User, Calendar, ShieldCheck, Box } from 'lucide-react';
 interface TraceabilityData {
     produto: string;
     data_operacao: string | null;
-    fazenda_nome: string;
     municipio: string | null;
     estado: string | null;
-    produtor_nome: string | null;
     cooperativa_nome: string | null;
     tipo_atividade: string;
 }
@@ -106,7 +104,7 @@ const PublicTraceabilityPage: React.FC = () => {
                             <div>
                                 <h3 className="text-xs text-neutral-500 font-medium uppercase tracking-wider">Quem Produziu</h3>
                                 <p className="text-lg font-bold text-neutral-800 leading-tight">
-                                    {data.produtor_nome || 'Produtor Rural'}
+                                    Produtor rural
                                 </p>
                                 {data.cooperativa_nome && (
                                     <p className="text-sm text-emerald-600 font-medium mt-0.5">
@@ -121,9 +119,9 @@ const PublicTraceabilityPage: React.FC = () => {
                         <div className="flex items-start space-x-3">
                             <MapPin size={20} className="text-neutral-400 mt-0.5" />
                             <div>
-                                <p className="font-semibold text-neutral-700">{data.fazenda_nome || 'Propriedade'}</p>
-                                <p className="text-neutral-500 text-sm">
-                                    {[data.municipio, data.estado].filter(Boolean).join(' - ')}
+                                <p className="text-xs text-neutral-500 font-medium uppercase tracking-wider">Onde</p>
+                                <p className="font-semibold text-neutral-700">
+                                    {[data.municipio, data.estado].filter(Boolean).join(' - ') || 'Município não informado'}
                                 </p>
                             </div>
                         </div>

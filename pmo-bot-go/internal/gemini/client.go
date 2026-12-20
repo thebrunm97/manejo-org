@@ -254,6 +254,9 @@ func (t *openRouterTransport) RoundTrip(req *http.Request) (*http.Response, erro
 				// 1. Adicionar o campo de raciocínio com esforço reduzido
 				bodyMap["reasoning"] = map[string]interface{}{"effort": "low"}
 
+				// A mensagem do produtor só vai a provedor que não guarda nem treina com ela.
+				llm.RecusarColetaDeDados(bodyMap)
+
 				// 2. Injetar Response Format, se esta chamada pediu um
 				if chamada.formato != nil {
 					bodyMap["response_format"] = chamada.formato
@@ -408,7 +411,7 @@ func (c *Client) ClassifyIntent(ctx context.Context, text string) (llm.UnifiedIn
 	googleSchema, _ := schema.ForGoogle(jsonSchemaBytes)
 	openRouterSchema, _ := schema.ForOpenRouter(jsonSchemaBytes, "UnifiedIntentResult")
 
-	log.Printf("🧭 [UNIFIED-ROUTER] Analisando: '%s'", truncateStr(strings.TrimSpace(text), 60))
+	log.Printf("🧭 [UNIFIED-ROUTER] Analisando %d caracteres", len([]rune(text)))
 
 	sysInst := prompt.RouterSystemPrompt(ctx)
 
@@ -433,7 +436,7 @@ func (c *Client) ClassifyIntent(ctx context.Context, text string) (llm.UnifiedIn
 
 	result, err := schema.DecodeAndValidate[llm.UnifiedIntentResult](agnosticResp.Texto)
 	if err != nil {
-		log.Printf("⚠️ [ROUTER] Erro de Validação/Schema: %v. Raw: %s", err, agnosticResp.Texto)
+		log.Printf("⚠️ [ROUTER] Erro de Validação/Schema: %v", err)
 		return llm.UnifiedIntentResult{Intents: []llm.Intent{llm.IntentRAG}, Confidence: 0.5, Reasoning: "schema_validation_error"}, modelUsed, nil
 	}
 
@@ -446,7 +449,7 @@ func (c *Client) ClassifyIntent(ctx context.Context, text string) (llm.UnifiedIn
 		firstIntencao = result.Entities[0].Intencao
 	}
 
-	log.Printf("🧭 [ROUTER] Intents: %v (Primeira Entidade: %s) | Conf: %.2f | Reasoning: %s | Total: %d", result.Intents, firstIntencao, result.Confidence, result.Reasoning, len(result.Entities))
+	log.Printf("🧭 [ROUTER] Intents: %v (Primeira Entidade: %s) | Conf: %.2f | Total: %d", result.Intents, firstIntencao, result.Confidence, len(result.Entities))
 
 	return result, modelUsed, nil
 }
@@ -1224,7 +1227,7 @@ func (c *Client) EvaluateEvidenceListwise(ctx context.Context, query string, chu
 	agnosticResp := res.(llm.RespostaAgnostica)
 	result, err := schema.DecodeAndValidate[llm.MetaRAGResult](agnosticResp.Texto)
 	if err != nil {
-		log.Printf("⚠️ [META-RAG] Validation error: %v. Raw response: %s", err, agnosticResp.Texto)
+		log.Printf("⚠️ [META-RAG] Validation error: %v", err)
 		return emptyResult, fmt.Errorf("schema decode/validation error: %w", err)
 	}
 

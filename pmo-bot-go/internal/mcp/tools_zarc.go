@@ -44,7 +44,7 @@ func (s *Server) handleConsultarJanelaPlantio(ctx context.Context, args map[stri
 		}, nil
 	}
 
-	log.Printf("🌱 [MCP] handleConsultarJanelaPlantio executado com args: %v", args)
+	log.Printf("🌱 [MCP] handleConsultarJanelaPlantio executado com args: %v", camposDe(args))
 
 	cidade, uf, pais, resposta := s.localizacaoParaZarc(args, tenant)
 	if resposta != nil {

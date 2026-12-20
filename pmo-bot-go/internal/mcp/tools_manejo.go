@@ -46,7 +46,7 @@ func (s *Server) handleAdicionarInsumoPMO(ctx context.Context, args map[string]i
 	// SECURE SESSION INJECTION — pmo_id vem do TenantCtx, nunca dos args (DT-67)
 	pmoID := tenant.PmoID
 
-	log.Printf("🚨 [DEBUG TOOL] handleAdicionarInsumoPMO Args recebidos do LLM: %+v", args)
+	log.Printf("🚨 [DEBUG TOOL] handleAdicionarInsumoPMO Args recebidos do LLM: %v", camposDe(args))
 
 	// SECURITY: pmo_id sempre do TenantCtx, args value is ignored
 	pmoIDVal := pmoID
@@ -97,7 +97,7 @@ func (s *Server) handleRegistrarLimpeza(ctx context.Context, args map[string]int
 	_ = userID
 	_ = propID
 
-	log.Printf("🧽 [MCP-TOOL] handleRegistrarLimpeza Args: %+v", args)
+	log.Printf("🧽 [MCP-TOOL] handleRegistrarLimpeza Args: %v", camposDe(args))
 	payload := map[string]interface{}{
 		"item_area":         sanitize(args["item_area"]),
 		"tipo_limpeza":      sanitize(args["tipo_limpeza"]),
@@ -145,7 +145,7 @@ func (s *Server) handleRegistrarPropagacaoVegetal(ctx context.Context, args map[
 	_ = userID
 	_ = propID
 
-	log.Printf("🌱 [MCP-TOOL] handleRegistrarPropagacaoVegetal Args: %+v", args)
+	log.Printf("🌱 [MCP-TOOL] handleRegistrarPropagacaoVegetal Args: %v", camposDe(args))
 	valorTotal, _ := parseArgToFloat(args["valor_total"])
 
 	payload := map[string]interface{}{
@@ -199,7 +199,7 @@ func (s *Server) handleRegistrarCompostagem(ctx context.Context, args map[string
 	_ = userID
 	_ = propID
 
-	log.Printf("🍂 [MCP-TOOL] handleRegistrarCompostagem Args: %+v", args)
+	log.Printf("🍂 [MCP-TOOL] handleRegistrarCompostagem Args: %v", camposDe(args))
 	payload := map[string]interface{}{
 		"acao":                sanitize(args["acao"]),
 		"identificador_pilha": sanitize(args["identificador_pilha"]),
@@ -250,7 +250,7 @@ func (s *Server) handleRegistrarCompraInsumo(ctx context.Context, args map[strin
 	_ = userID
 	_ = propID
 
-	log.Printf("🛒 [MCP-TOOL] handleRegistrarCompraInsumo Args: %+v", args)
+	log.Printf("🛒 [MCP-TOOL] handleRegistrarCompraInsumo Args: %v", camposDe(args))
 	var qtdValorPtr *float64
 	if val, ok := args["quantidade_valor"]; ok && val != nil {
 		if f, err := parseArgToFloat(val); err == nil && f > 0 {

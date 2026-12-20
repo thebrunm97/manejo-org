@@ -52,8 +52,8 @@ type admissao struct {
 // pausada, avisar o produtor para reenviar) aconteceria em dobro. Vale também
 // para o limite por produtor: a segunda entrega é nossa, não dele.
 func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEnvelope, rawBody []byte, canal string) admissao {
-	log.Printf("📨 [%s] Recebida De: %s | Tipo: %s | Body: %.100s",
-		canal, payload.From, payload.Type, payload.Body)
+	log.Printf("📨 [%s] Recebida De: %s | Tipo: %s | %d caracteres",
+		canal, payload.From, payload.Type, len([]rune(payload.Body)))
 
 	if payload.Body == "" && !payload.IsAudio && !payload.IsImage && payload.MidiaSemSuporte == "" {
 		log.Println("⏭️  Mensagem sem conteúdo para o bot (figurinha, reação, edição…) — ignorando")

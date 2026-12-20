@@ -135,7 +135,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 		// Aqui a IA não tem ferramentas, então não há o que refazer.
 		if afirma(reSeloGravado, utils.Normalize(resp.Texto)) {
-			log.Printf("telemetry event=sucesso_falso intent=CHAT corrigido=false texto=%q", resp.Texto)
+			log.Printf("telemetry event=sucesso_falso intent=CHAT corrigido=false")
 			resp.Texto = textoNadaSalvo
 		}
 
@@ -280,7 +280,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			textoDoBot := false
 
 			if l := pendentes.lista(); len(l) > 0 {
-				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação (texto original: %q)", l[len(l)-1].Nome, finalTexto)
+				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação", l[len(l)-1].Nome)
 				finalTexto = textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), avisos, l...)
 				textoDoBot = true
 				history[len(history)-1].Content = finalTexto
@@ -289,7 +289,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				// Só no primeiro turno: depois dele não sobra volta para a IA
 				// chamar a ferramenta e ainda responder.
 				refazer := i == 0
-				log.Printf("telemetry event=sucesso_falso intent=%s turno=%d refazer=%t texto=%q", loopIntent, i+1, refazer, finalTexto)
+				log.Printf("telemetry event=sucesso_falso intent=%s turno=%d refazer=%t", loopIntent, i+1, refazer)
 				if refazer {
 					corrigir = true
 					history = history[:len(history)-1]
@@ -304,7 +304,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				history[len(history)-1].Content = finalTexto
 			} else if len(gravaram) > 0 {
 				if t, faltas := corrigirAnuncio(finalTexto, gravaram, slices.ContainsFunc(usedTools, soConsulta)); len(faltas) > 0 {
-					log.Printf("telemetry event=sucesso_falso intent=%s turno=%d parcial=true faltou=%q texto=%q", loopIntent, i+1, faltas, finalTexto)
+					log.Printf("telemetry event=sucesso_falso intent=%s turno=%d parcial=true faltou=%q", loopIntent, i+1, faltas)
 					finalTexto = t
 					history[len(history)-1].Content = finalTexto
 				}

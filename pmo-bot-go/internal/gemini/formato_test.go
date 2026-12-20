@@ -21,8 +21,14 @@ func TestChamadasSimultaneasNaoTrocamFormato(t *testing.T) {
 		var pedido struct {
 			Messages       []struct{ Content string }
 			ResponseFormat struct{ Type string } `json:"response_format"`
+			Provider       struct {
+				DataCollection string `json:"data_collection"`
+			}
 		}
 		_ = json.NewDecoder(r.Body).Decode(&pedido)
+		if pedido.Provider.DataCollection != "deny" {
+			t.Errorf("o pedido não recusou a coleta de dados")
+		}
 		time.Sleep(5 * time.Millisecond)
 		n := 0
 		_, _ = fmt.Sscanf(pedido.Messages[len(pedido.Messages)-1].Content, "m%d", &n)

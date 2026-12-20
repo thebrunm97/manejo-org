@@ -254,7 +254,6 @@ func (c *Client) doRequest(payload []byte) (*ExtractionResult, error) {
 		chatResp.Usage.CompletionTokens,
 		chatResp.Usage.TotalTokens,
 	)
-	log.Printf("🚨 [DEBUG GROQ] JSON bruto do LLM: %s", content)
 
 	// Parse the LLM's JSON output into our struct
 	var result ExtractionResult

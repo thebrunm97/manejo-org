@@ -123,7 +123,7 @@ func (w *AIWorker) tick(ctx context.Context, workerID string) (bool, error) {
 		return false, nil
 	}
 
-	log.Printf("🤖 [AIWorker-%s] Processando job %s (parts=%d, text: %.80s...)", workerID, job.ID, job.PartsCount, job.BodyText)
+	log.Printf("🤖 [AIWorker-%s] Processando job %s (parts=%d, %d caracteres)", workerID, job.ID, job.PartsCount, len([]rune(job.BodyText)))
 
 	// DT-68: observabilidade da coalescência. PartsCount==1 (turno de mensagem
 	// única) entra no histograma de distribuição, mas não na de latência

@@ -247,7 +247,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 			return ProcessResult{Success: false, Reason: "empty_audio_content"}
 		}
 
-		log.Printf("[AUDIO-DEBUG] Transcrição concluída: \"%s\"", cleanText)
+		log.Printf("[AUDIO-DEBUG] Transcrição concluída: %d caracteres", len([]rune(cleanText)))
 		routerText = cleanText
 		body = cleanText
 		// Áudio de entrada não implica mais áudio de resposta: só para quem
@@ -512,7 +512,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 			fastLatency := time.Since(startFast).Milliseconds()
 
 			if routerCfg.EnableFastRouterShadow {
-				log.Printf("👻 [FSM] Shadow Mode: FastRouter result = %+v, err = %v", fastRouterRes, fastRouterErr)
+				log.Printf("👻 [FSM] Shadow Mode: FastRouter err = %v", fastRouterErr)
 				// RUN LEGACY
 				startLegacy := time.Now()
 				legacyCtx, legacyCancel := context.WithTimeout(gCtx, 30*time.Second)

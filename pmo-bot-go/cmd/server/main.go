@@ -39,6 +39,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/jobs"
 	"github.com/thebrunm97/pmo-bot-go/internal/knowledge"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
+	"github.com/thebrunm97/pmo-bot-go/internal/logseguro"
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
 	"github.com/thebrunm97/pmo-bot-go/internal/memory"
 	"github.com/thebrunm97/pmo-bot-go/internal/middleware"
@@ -123,7 +124,7 @@ func main() {
 			Filename: caminho, MaxSize: 20, MaxBackups: 15, MaxAge: 60, Compress: true,
 		})
 	}
-	slogHandler := slog.NewJSONHandler(saidaLog, &slog.HandlerOptions{
+	slogHandler := slog.NewJSONHandler(logseguro.Nova(saidaLog), &slog.HandlerOptions{
 		Level: slog.LevelInfo,
 	})
 	slog.SetDefault(slog.New(slogHandler))

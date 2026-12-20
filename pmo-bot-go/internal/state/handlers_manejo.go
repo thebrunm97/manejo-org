@@ -17,7 +17,7 @@ import (
 )
 
 func handleAguardandoQuantidade(ctx context.Context, body string, from string, phone string, profile *supabase.Profile, respondWithAudio bool, sbClient ports.DatabaseRepository, wpClient ports.ChannelSender, ttsClient ports.Synthesizer, historyManager *history.Manager, extraction map[string]interface{}, startTime time.Time, modelConfigured string) (string, ProcessResult) {
-	log.Printf("📥 [FSM-TURN2] Recebida quantidade: %s", body)
+	log.Printf("📥 [FSM-TURN2] Recebida quantidade")
 
 	var ext groq.ExtractionResult
 	ext.Intencao = "registro"
@@ -32,7 +32,7 @@ func handleAguardandoQuantidade(ctx context.Context, body string, from string, p
 }
 
 func handleAguardandoCompra(ctx context.Context, body string, from string, phone string, profile *supabase.Profile, respondWithAudio bool, sbClient ports.DatabaseRepository, wpClient ports.ChannelSender, ttsClient ports.Synthesizer, historyManager *history.Manager, extraction map[string]interface{}, startTime time.Time, modelConfigured string) (string, ProcessResult) {
-	log.Printf("📥 [FSM-TURN2] Recebido fornecedor: %s", body)
+	log.Printf("📥 [FSM-TURN2] Recebido fornecedor")
 
 	var ext groq.ExtractionResult
 	ext.Intencao = "registro"

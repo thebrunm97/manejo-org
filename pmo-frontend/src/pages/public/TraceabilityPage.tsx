@@ -163,7 +163,7 @@ const TraceabilityPage: React.FC = () => {
                             </div>
                         </div>
                         <p className="text-lg leading-relaxed text-[var(--editorial-soil)]/80 italic font-serif-editorial border-l-2 border-[var(--editorial-clay)]/20 pl-6 py-2">
-                           "Aqui na <span className="font-bold text-[var(--editorial-forest)]">{propriedade.nome}</span>, cada semente é cuidada com o respeito que a natureza exige."
+                           "Aqui, cada semente é cuidada com o respeito que a natureza exige."
                         </p>
                         
                         <div className="mt-8 flex gap-4">

@@ -12,9 +12,9 @@ export interface LoteRastreabilidade {
 }
 
 export interface TraceData {
-    lote: LoteRastreabilidade;
+    // Página aberta a qualquer pessoa: sem nome da propriedade nem quantidade.
+    lote: Pick<LoteRastreabilidade, 'id' | 'codigo_lote' | 'cultura' | 'data_colheita' | 'created_at'>;
     propriedade: {
-        nome: string;
         cidade: string;
         uf: string;
         modalidade_predominante: string;
