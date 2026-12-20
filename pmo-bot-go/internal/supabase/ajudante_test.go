@@ -38,6 +38,10 @@ func TestPerfilDeQuemAjuda(t *testing.T) {
 					consultou = true
 					if q := r.URL.Query(); q.Get("removido_em") != "is.null" || q.Get("user_id") != "eq.ze" {
 						t.Errorf("filtro: %v", q)
+					} else if !strings.Contains(q.Get("select"), "pmos!pmos_propriedade_id_fkey(") {
+						w.WriteHeader(http.StatusMultipleChoices) // como o PostgREST faz, por causa de limites_seguranca
+						io.WriteString(w, `{"code":"PGRST201"}`)
+						return
 					}
 					if c.falha {
 						w.WriteHeader(http.StatusBadRequest)
@@ -72,5 +76,24 @@ func TestPerfilDeQuemAjuda(t *testing.T) {
 				t.Errorf("consultou=%v", consultou)
 			}
 		})
+	}
+}
+
+// Consulta ambígua volta com 300 e um objeto no corpo: é erro, não uma lista vazia.
+func TestRespostaAmbiguaEErro(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusMultipleChoices)
+		io.WriteString(w, `{"code":"PGRST201"}`)
+	}))
+	defer srv.Close()
+	sb, err := NewClient(Config{URL: srv.URL, Key: "k"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sb.doRequest(http.MethodGet, srv.URL, nil); err == nil || !strings.Contains(err.Error(), "PGRST201") {
+		t.Errorf("doRequest: %v", err)
+	}
+	if _, err := sb.doRequestWithContext(t.Context(), http.MethodGet, srv.URL, nil); err == nil || !strings.Contains(err.Error(), "PGRST201") {
+		t.Errorf("doRequestWithContext: %v", err)
 	}
 }
