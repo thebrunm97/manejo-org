@@ -216,3 +216,20 @@ func TestIdempotencyFinanceiroRPC_ConcurrentRequests(t *testing.T) {
 		t.Errorf("Expected %d already_processed responses, but got %d", concurrency-1, alreadyProcessedCount)
 	}
 }
+
+// A RPC responde 200 mesmo quando o banco recusa: sem virar erro aqui, o bot
+// dizia "despesa registrada" sem ter gravado nada.
+func TestTransacaoRecusadaPeloBancoViraErro(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"error","code":"23514","message":"violates check constraint"}`))
+	}))
+	defer srv.Close()
+	client, err := supabase.NewClient(supabase.Config{URL: srv.URL, Key: "mock-key"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.RegistrarTransacaoComRateioRPC(context.Background(), map[string]interface{}{"tipo": "DESPESA"}); err == nil {
+		t.Fatal("transação recusada pelo banco precisa devolver erro")
+	}
+}

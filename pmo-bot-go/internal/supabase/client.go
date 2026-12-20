@@ -780,6 +780,12 @@ func (c *Client) RegistrarTransacaoComRateioRPC(ctx context.Context, args map[st
 		return nil, fmt.Errorf("failed to parse RPC response: %w", err)
 	}
 
+	// A RPC captura os erros do banco e responde 200 com status "error". Sem
+	// esta checagem, o bot anunciava "despesa registrada" sem ter gravado.
+	if result["status"] == "error" {
+		return nil, fmt.Errorf("transação recusada pelo banco: %v", result["message"])
+	}
+
 	return result, nil
 }
 
