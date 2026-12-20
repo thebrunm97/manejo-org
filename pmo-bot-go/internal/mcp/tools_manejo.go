@@ -302,7 +302,7 @@ func (s *Server) handleRegistrarCompraInsumo(ctx context.Context, args map[strin
 		"procedencia_arg":        sanitize(args["procedencia"]),
 		"valor_total_arg":        valorTotal,
 		"alocacoes_talhoes_arg":  alocacoesPtr,
-		"categoria_nome_arg":     sanitize(args["categoria_nome"]),
+		"categoria_nome_arg":     categoriaInsumos, // só insumo entra por aqui
 	}
 	if rawPayloadID, ok := args["raw_payload_id"].(string); ok && rawPayloadID != "" {
 		rpcArgs["raw_payload_id_arg"] = rawPayloadID
