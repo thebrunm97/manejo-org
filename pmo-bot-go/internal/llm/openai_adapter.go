@@ -172,6 +172,9 @@ func (t *openAIHeaderTransport) RoundTrip(req *http.Request) (*http.Response, er
 	if t.title != "" {
 		req.Header.Set("X-Title", t.title)
 	}
+	if err := recusarColetaNoPedido(req); err != nil {
+		return nil, err
+	}
 	return http.DefaultTransport.RoundTrip(req)
 }
 
@@ -241,7 +244,7 @@ func (a *OpenAIAdapter) ClassifyIntent(ctx context.Context, text string) (Unifie
 		return fallback, a.cfg.Model, fmt.Errorf("openai_adapter: ClassifyIntent: schema build: %w", err)
 	}
 
-	log.Printf("🧭 [OpenAIAdapter] ClassifyIntent(%s): '%s'", a.cfg.Model, adapterTruncate(text, 60))
+	log.Printf("🧭 [OpenAIAdapter] ClassifyIntent(%s): %d caracteres", a.cfg.Model, len([]rune(text)))
 
 	activeClient := a.client
 	activeModel := a.cfg.Model
@@ -273,7 +276,7 @@ func (a *OpenAIAdapter) ClassifyIntent(ctx context.Context, text string) (Unifie
 	raw := resp.Choices[0].Message.Content
 	result, decErr := schema.DecodeAndValidate[UnifiedIntentResult](raw)
 	if decErr != nil {
-		log.Printf("⚠️ [OpenAIAdapter] ClassifyIntent decode error: %v. Raw: %s", decErr, raw)
+		log.Printf("⚠️ [OpenAIAdapter] ClassifyIntent decode error: %v", decErr)
 		fallback.Reasoning = "schema_validation_error"
 		return fallback, activeModel, nil
 	}

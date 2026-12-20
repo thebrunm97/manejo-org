@@ -313,14 +313,14 @@ func parseJudgeResponse(raw string) JudgeVerdict {
 	start := strings.Index(clean, "{")
 	end := strings.LastIndex(clean, "}")
 	if start == -1 || end == -1 || end <= start {
-		log.Printf("⚠️ [Judge] Resposta não-JSON detectada — fail-open. Raw: %.100s", raw)
+		log.Printf("⚠️ [Judge] Resposta não-JSON detectada — fail-open (%d caracteres)", len(raw))
 		return failOpenVerdict("judge_parse_error")
 	}
 	clean = clean[start : end+1]
 
 	var verdict JudgeVerdict
 	if err := json.Unmarshal([]byte(clean), &verdict); err != nil {
-		log.Printf("⚠️ [Judge] Unmarshal falhou — fail-open: %v. Raw: %.100s", err, clean)
+		log.Printf("⚠️ [Judge] Unmarshal falhou — fail-open: %v", err)
 		return failOpenVerdict("judge_parse_error")
 	}
 

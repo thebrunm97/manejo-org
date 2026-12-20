@@ -166,3 +166,19 @@ Base para o Agente Agronomist.
 2. **Performance:** Reduz o número de viagens (round-trips) entre o backend e o banco de dados.
 3. **Segurança:** A lógica de validação de dados reside no banco, impedindo que dados malformados sejam inseridos por qualquer cliente.
 4. **DRY (Don't Repeat Yourself):** O Bot (Go) e o App (React) chamam exatamente a mesma função, garantindo que o comportamento seja idêntico em ambas as interfaces.
+
+---
+
+## Rastreabilidade pública (QR)
+
+Abertas a qualquer pessoa (`anon`). Não podem devolver nome do produtor, nome da propriedade, telefone, endereço nem coordenada.
+
+### `get_rastreabilidade_publica(p_registro_id uuid)`
+Página `/t/:id`. Só responde por registro de colheita; para os outros devolve `NULL`.
+- **Retorno:** `produto`, `data_operacao`, `municipio`, `estado`, `cooperativa_nome`, `tipo_atividade`.
+- **Exemplo:** `SELECT public.get_rastreabilidade_publica('00000000-0000-0000-0000-000000000000');`
+
+### `get_traceability_data(p_codigo_lote text)`
+Página `/trace/:codigoLote`.
+- **Retorno:** `lote`, `propriedade` (modalidade, cidade, UF) e `historico_manejo` do último ano.
+- **Exemplo:** `SELECT public.get_traceability_data('LOT-20261220-ABC');`

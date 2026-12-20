@@ -203,6 +203,8 @@ type FarmDocument struct {
 type OpenRouterProvider struct {
 	Order          []string `json:"order,omitempty"`
 	AllowFallbacks bool     `json:"allow_fallbacks"`
+	// "deny": só provedor que não guarda nem treina com o texto enviado.
+	DataCollection string `json:"data_collection,omitempty"`
 }
 
 type OpenRouterRequest struct {
@@ -242,6 +244,7 @@ func (c *Client) GetEmbedding(text string, contextType string) ([]float32, error
 		Provider: &OpenRouterProvider{
 			Order:          []string{pinnedProvider},
 			AllowFallbacks: false,
+			DataCollection: "deny",
 		},
 	}
 	payload, err := json.Marshal(reqBody)
@@ -918,9 +921,6 @@ func (c *Client) RegistrarOperacaoCampoRPC(ctx context.Context, args map[string]
 		return nil, err
 	}
 
-	// Log the raw response for debugging traceability
-	log.Printf("📡 [Supabase] Raw RPC Response: %s", string(res))
-
 	if len(res) == 0 {
 		return nil, fmt.Errorf("empty response from RPC (check if Prefer: return=minimal is set)")
 	}
@@ -1068,7 +1068,7 @@ func (c *Client) MatchFarmDocuments(pmoID int64, embedding []float32, threshold 
 		return nil, err
 	}
 
-	log.Printf("📡 [Supabase RPC] Raw Result (match_farm_documents): %s", string(body))
+	log.Printf("📡 [Supabase RPC] match_farm_documents: %d bytes", len(body))
 
 	var results []DocumentMatch
 	if err := json.Unmarshal(body, &results); err != nil {
@@ -1111,7 +1111,7 @@ func (c *Client) MatchFarmDocumentsContext(pmoID int64, embedding []float32, thr
 		return nil, err
 	}
 
-	log.Printf("📡 [Supabase RPC] Raw Result (match_documents_with_context): %s", string(body))
+	log.Printf("📡 [Supabase RPC] match_documents_with_context: %d bytes", len(body))
 
 	var results []DocumentMatchContext
 	if err := json.Unmarshal(body, &results); err != nil {
@@ -1165,7 +1165,7 @@ func (c *Client) MatchFarmDocumentsContextWithContext(ctx context.Context, pmoID
 		return nil, err
 	}
 
-	log.Printf("📡 [Supabase RPC] Raw Result (match_documents_with_context): %s", string(body))
+	log.Printf("📡 [Supabase RPC] match_documents_with_context: %d bytes", len(body))
 
 	var results []DocumentMatchContext
 	if err := json.Unmarshal(body, &results); err != nil {

@@ -121,7 +121,7 @@ func (s *Server) handleSelecionarFazenda(ctx context.Context, args map[string]in
 	_ = pmoID
 	_ = userID
 	_ = propID
-	log.Printf("🚜 [MCP-TOOL] handleSelecionarFazenda Args: %+v", args)
+	log.Printf("🚜 [MCP-TOOL] handleSelecionarFazenda Args: %v", camposDe(args))
 
 	
 		nome, _ := args["nome_propriedade"].(string)
@@ -161,7 +161,7 @@ func (s *Server) handleSelecionarPMO(ctx context.Context, args map[string]interf
 	_ = pmoID
 	_ = userID
 	_ = propID
-	log.Printf("📅 [MCP-TOOL] handleSelecionarPMO Args: %+v", args)
+	log.Printf("📅 [MCP-TOOL] handleSelecionarPMO Args: %v", camposDe(args))
 
 	
 		ano, _ := args["ano_safra"].(string)

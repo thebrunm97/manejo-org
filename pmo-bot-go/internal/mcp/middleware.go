@@ -49,7 +49,7 @@ func wrapWithMiddleware(opts ToolOptions, baseHandler ToolHandler) ToolHandler {
 		// (num teste E2E virou "tive um problema ao registrar"). Sem este log
 		// não havia como saber por que um registro não foi gravado.
 		if m, ok := res.(map[string]interface{}); ok && m["status"] == "requires_user_input" {
-			log.Printf("⏸️ [MCP-GUARD] Ferramenta não executada: %v | args=%v", m["message"], args)
+			log.Printf("⏸️ [MCP-GUARD] Ferramenta não executada: %v | campos=%v", m["message"], camposDe(args))
 		}
 		return res, err
 	}

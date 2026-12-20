@@ -22,7 +22,7 @@ const vocabularioClimaMZ = "Escreva em português de Moçambique: \"humidade\" (
 // handleConsultarPrevisaoTempo processa a requisição de previsão do tempo.
 // Recebe a localidade (ex: "São Paulo" ou "lat,lng") e consulta a API.
 func (s *Server) handleConsultarPrevisaoTempo(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
-	log.Printf("🌦️ [MCP] handleConsultarPrevisaoTempo executado com args: %v", args)
+	log.Printf("🌦️ [MCP] handleConsultarPrevisaoTempo executado com args: %v", camposDe(args))
 
 	cidade, _ := args["cidade_informada"].(string)
 	data, localidade, mz, err := s.buscarPrevisao(cidade, tenant)
