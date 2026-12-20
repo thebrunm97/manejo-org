@@ -17,6 +17,7 @@ Este diretório contém o registro das decisões arquiteturais significativas to
 | [**ADR-009**](./009-gateway-go-complementa-fat-database.md) | Gateway REST no Go — complementa o ADR-002, não substitui | Aceito | Ago/2026 |
 | [**ADR-010**](./010-multitenancy-por-organizacao.md) | Multitenancy por Organização — cooperativa, certificadora, consultoria e produtor | Proposto | Ago/2026 |
 | [**ADR-011**](./011-abstracao-de-canal-de-chat.md) | Abstração de Canal de Chat — WhatsApp e app como adaptadores | Proposto | Ago/2026 |
+| [**ADR-012**](./012-dois-numeros-na-mesma-propriedade.md) | Dois números de WhatsApp na mesma propriedade — dono e ajudantes | Aceito | Dez/2026 |
 
 ---
 
