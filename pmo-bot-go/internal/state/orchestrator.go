@@ -241,17 +241,14 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		usage.CacheWriteTokens += resp.Usage.CacheWriteTokens
 		effectiveModel = resp.Model
 
-		if n := len(resp.ToolCalls); n > 0 {
-			resp.ToolCalls = slices.DeleteFunc(resp.ToolCalls, func(tc llm.ChamadaFerramentaAgnostica) bool { return tc.Nome == ferramentaOutras })
-			if len(resp.ToolCalls) < n {
-				log.Printf("telemetry event=ferramentas_liberadas intent=%s turno=%d ofertadas=%d", loopIntent, i+1, len(tools))
-				refazer := len(resp.ToolCalls) == 0 && reduzidas
-				tools, reduzidas = todas, false
-				if refazer {
-					i--
-					continue
-				}
-			}
+		// Faltou ferramenta: a IA pediu as outras, ou chamou pelo nome que viu no
+		// prompt uma que não recebeu, sem saber os campos. Nada rodou ainda: o
+		// turno é refeito com todas.
+		if reduzidas && slices.ContainsFunc(resp.ToolCalls, func(tc llm.ChamadaFerramentaAgnostica) bool { return faltou(tools, tc.Nome) }) {
+			log.Printf("telemetry event=ferramentas_liberadas intent=%s turno=%d ofertadas=%d pediu=%s", loopIntent, i+1, len(tools), resp.ToolCalls[0].Nome)
+			tools, reduzidas = todas, false
+			i--
+			continue
 		}
 
 		history = append(history, llm.MensagemAgnostica{

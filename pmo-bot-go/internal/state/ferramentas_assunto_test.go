@@ -115,9 +115,16 @@ func (l *llmQueAnota) GenerateContent(ctx context.Context, r llm.ContentRequest)
 	return l.llmRoteirizado.GenerateContent(ctx, r)
 }
 
-// Assunto mal reconhecido: a IA pede as outras, e a chamada é refeita com todas.
-func TestIAPedeAsOutrasFerramentas(t *testing.T) {
-	outras := []llm.ChamadaFerramentaAgnostica{{ID: "1", Nome: ferramentaOutras}}
+// Assunto mal reconhecido: a IA pede as outras ou chama uma que não recebeu, e a
+// chamada é refeita com todas.
+func TestFaltouFerramentaRefazComTodas(t *testing.T) {
+	for _, chamou := range []string{ferramentaOutras, "registrar_colheita"} {
+		t.Run(chamou, func(t *testing.T) { refazComTodas(t, chamou) })
+	}
+}
+
+func refazComTodas(t *testing.T, chamou string) {
+	outras := []llm.ChamadaFerramentaAgnostica{{ID: "1", Nome: chamou}}
 	ia := &llmQueAnota{llmRoteirizado: llmRoteirizado{respostas: []llm.RespostaAgnostica{{ToolCalls: outras}, {Texto: "Pronto."}}}}
 	o := NewOrchestrator(ia, nil, mcp.NewServer(nil, nil, nil, nil))
 	o.HITL, o.BusinessEvaluator, o.OutputJudge = nil, nil, nil
@@ -133,7 +140,7 @@ func TestIAPedeAsOutrasFerramentas(t *testing.T) {
 		t.Errorf("a segunda tem de levar todas, levou %d", len(ia.ofertadas[1]))
 	}
 	for _, m := range hist {
-		if len(m.ToolCalls) > 0 || strings.Contains(m.Content, ferramentaOutras) {
+		if len(m.ToolCalls) > 0 || strings.Contains(m.Content, chamou) {
 			t.Errorf("o pedido não pode ficar na conversa: %+v", m)
 		}
 	}

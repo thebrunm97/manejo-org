@@ -2,6 +2,7 @@ package state
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
@@ -116,4 +117,10 @@ func ferramentasDoAssunto(todas []llm.FerramentaAgnostica, texto string, convers
 		return todas
 	}
 	return append(escolhidas, defFerramentaOutras)
+}
+
+// faltou diz se a chamada mostra que a IA precisava de mais ferramentas.
+func faltou(oferecidas []llm.FerramentaAgnostica, chamada string) bool {
+	return chamada == ferramentaOutras ||
+		!slices.ContainsFunc(oferecidas, func(f llm.FerramentaAgnostica) bool { return f.Name == chamada })
 }
