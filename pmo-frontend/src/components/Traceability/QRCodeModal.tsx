@@ -66,7 +66,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({
                     {/* Print Only Header */}
                     <div className="hidden print:flex flex-col items-center mb-8 w-full border-b-2 border-slate-900 pb-4">
                         <h1 className="text-2xl font-black uppercase tracking-tighter">ManejoOrg Inteligente</h1>
-                        <p className="text-sm font-bold">Rastreabilidade Garantida</p>
+                        <p className="text-sm font-bold">Origem Registrada</p>
                     </div>
 
                     <div className="bg-slate-50 p-6 rounded-[2rem] mb-6 print:bg-transparent print:p-0">
