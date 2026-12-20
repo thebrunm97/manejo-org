@@ -26,6 +26,12 @@ Função polimórfica que lida com operações técnicas específicas.
 
 ---
 
+### `dono_para_registro`
+**Função interna das RPCs acima e de `rpc_registrar_transacao_com_rateio` (ADR-012).** Recebe PMO, propriedade e a pessoa que falou com o bot, e devolve o dono do dado. Recusa com `42501` quem não é o dono nem ajudante ativo daquela propriedade.
+- Nas tabelas, `user_id` é o dono do dado e `registrado_por` é quem enviou.
+- Roda a cada gravação: remover um ajudante (`propriedade_membros.removido_em`) vale na hora.
+- Só `service_role` executa.
+
 ## 2. RPCs de Infraestrutura
 
 ### `criar_infraestrutura_pmo`

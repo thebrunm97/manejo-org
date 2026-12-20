@@ -207,7 +207,8 @@ dono.
 Cada etapa é um PR, com aprovação própria antes de ir para produção.
 
 1. **Banco**: tabelas, `registrado_por`, `dono_para_registro` e as cinco RPCs.
-   Para quem já usa, nada muda.
+   Para quem já usa, nada muda. Migration
+   `20261220210000_propriedade_ajudantes.sql`.
 2. **Bot reconhece o ajudante**: vínculo, lista de permissão, cota, memória por
    pessoa, recusa do link. Ainda sem convite.
 3. **Convite, aceite e remoção pelo WhatsApp**, com áudio e contato da agenda.
