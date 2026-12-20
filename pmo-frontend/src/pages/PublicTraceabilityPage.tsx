@@ -81,7 +81,7 @@ const PublicTraceabilityPage: React.FC = () => {
                 <div className="bg-emerald-600 pt-10 pb-20 px-6 rounded-b-[40px] shadow-md relative z-10">
                     <div className="flex items-center space-x-2 text-emerald-50 bg-emerald-700/50 w-fit px-3 py-1 rounded-full text-sm font-medium mb-6">
                         <ShieldCheck size={16} />
-                        <span>Alimento Rastreado e Seguro</span>
+                        <span>Alimento com Origem Registrada</span>
                     </div>
                     
                     <h1 className="text-3xl font-bold text-white mb-1 leading-tight">

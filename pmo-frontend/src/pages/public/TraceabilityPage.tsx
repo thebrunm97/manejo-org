@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { 
     Sprout, 
-    ShieldCheck, 
     MapPin, 
     Loader2, 
     AlertCircle, 
@@ -25,6 +24,14 @@ const RevealSection: React.FC<{ children: React.ReactNode; className?: string }>
             {children}
         </div>
     );
+};
+
+// O sistema não confere certificação. A modalidade é a que o produtor informou, e
+// a página não pode apresentá-la como selo nem garantia a quem compra.
+const MODALIDADES: Record<string, string> = {
+    ORGANICO: 'Orgânico',
+    TRANSICAO: 'Em transição para orgânico',
+    CONVENCIONAL: 'Convencional',
 };
 
 const TraceabilityPage: React.FC = () => {
@@ -84,7 +91,7 @@ const TraceabilityPage: React.FC = () => {
     }
 
     const { lote, propriedade, historico_manejo } = data;
-    const isOrganico = propriedade.modalidade_predominante === 'ORGANICO';
+    const modalidade = MODALIDADES[propriedade.modalidade_predominante] ?? 'Não informado';
 
     return (
         <div className="min-h-screen bg-[var(--editorial-paper)] font-sans-editorial text-[var(--editorial-soil)] selection:bg-[var(--editorial-accent)] selection:text-[var(--editorial-forest)] bg-grain overflow-x-hidden">
@@ -97,7 +104,7 @@ const TraceabilityPage: React.FC = () => {
 
                 <RevealSection className="max-w-3xl mx-auto text-center relative z-10">
                     <div className="inline-block px-4 py-1.5 mb-8 border border-[var(--editorial-forest)]/20 rounded-full text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--editorial-forest)]">
-                        Autenticidade Garantida
+                        Origem Registrada
                     </div>
                     
                     <h1 className="text-6xl md:text-8xl font-serif-editorial text-[var(--editorial-forest)] leading-[0.9] tracking-tighter mb-8">
@@ -109,11 +116,6 @@ const TraceabilityPage: React.FC = () => {
                         <div className="flex items-center gap-2">
                             <Calendar size={18} />
                             <span className="text-xs font-bold tracking-widest uppercase">Colheita: {new Date(lote.data_colheita).toLocaleDateString('pt-BR')}</span>
-                        </div>
-                        <div className="w-px h-6 bg-[var(--editorial-soil)]/20" />
-                        <div className="flex items-center gap-2">
-                            <Leaf size={18} />
-                            <span className="text-xs font-bold tracking-widest uppercase">{isOrganico ? 'Orgânico' : 'Certificado'}</span>
                         </div>
                     </div>
                 </RevealSection>
@@ -140,12 +142,6 @@ const TraceabilityPage: React.FC = () => {
                                     <span className="text-[11px] font-bold text-[var(--editorial-soil)]/50 uppercase tracking-widest">Variedade</span>
                                     <span className="text-sm font-bold text-[var(--editorial-forest)] underline decoration-[var(--editorial-accent)] decoration-2 underline-offset-4">{lote.cultura}</span>
                                 </div>
-                                <div className="flex justify-between items-center">
-                                    <span className="text-[11px] font-bold text-[var(--editorial-soil)]/50 uppercase tracking-widest">Status</span>
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[var(--editorial-forest)] text-white text-[10px] font-bold uppercase rounded-full">
-                                        <ShieldCheck size={12} /> Validado
-                                    </span>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -168,12 +164,8 @@ const TraceabilityPage: React.FC = () => {
                         
                         <div className="mt-8 flex gap-4">
                              <div className="flex-1 bg-[var(--editorial-white)] p-4 rounded-2xl border border-[var(--editorial-soil)]/5 shadow-sm">
-                                 <p className="text-[9px] font-bold text-[var(--editorial-soil)]/40 uppercase tracking-widest mb-1">Manejo</p>
-                                 <p className="text-sm font-bold text-[var(--editorial-forest)]">{propriedade.modalidade_predominante}</p>
-                             </div>
-                             <div className="flex-1 bg-[var(--editorial-white)] p-4 rounded-2xl border border-[var(--editorial-soil)]/5 shadow-sm">
-                                 <p className="text-[9px] font-bold text-[var(--editorial-soil)]/40 uppercase tracking-widest mb-1">Certificado</p>
-                                 <p className="text-sm font-bold text-emerald-700">Ativo E-CERT</p>
+                                 <p className="text-[9px] font-bold text-[var(--editorial-soil)]/40 uppercase tracking-widest mb-1">Manejo informado pelo produtor</p>
+                                 <p className="text-sm font-bold text-[var(--editorial-forest)]">{modalidade}</p>
                              </div>
                         </div>
                     </div>
@@ -222,18 +214,14 @@ const TraceabilityPage: React.FC = () => {
                     <Quote className="absolute top-12 left-12 text-white/5" size={120} />
                     <div className="relative z-10 max-w-2xl mx-auto">
                         <div className="w-16 h-16 bg-[var(--editorial-accent)] text-[var(--editorial-forest)] rounded-full flex items-center justify-center mx-auto mb-8 shadow-xl">
-                            <ShieldCheck size={32} />
+                            <Leaf size={32} />
                         </div>
-                        <h2 className="text-3xl font-serif-editorial mb-6">Segurança que Vem da Cooperativa</h2>
+                        <h2 className="text-3xl font-serif-editorial mb-6">Do Campo até Você</h2>
                         <p className="text-lg text-white/70 font-serif-editorial leading-relaxed italic mb-12">
-                            "Este produto foi monitorado digitalmente via Manejo<span className="text-agro-ouro">Org</span>, garantindo que as práticas agrícolas respeitem os mais altos padrões de sustentabilidade e saúde."
+                            As informações desta página foram registradas pelo produtor no Manejo<span className="text-agro-ouro">Org</span>. Elas mostram a história do cultivo e não substituem o certificado orgânico.
                         </p>
                         <div className="pt-8 border-t border-white/10 flex flex-col items-center gap-2">
                              <p className="text-[10px] font-bold uppercase tracking-[0.4em] opacity-40">Manejo<span className="text-agro-ouro">Org</span> Platform v0.15</p>
-                             <div className="flex items-center gap-2 text-[var(--editorial-accent)]">
-                                <ShieldCheck size={14} />
-                                <span className="text-[9px] font-bold tracking-widest">DADOS CRIPTOGRÁFICOS VALIDADOS</span>
-                             </div>
                         </div>
                     </div>
                 </RevealSection>
