@@ -14,13 +14,14 @@ import {
     CheckCircle2,
     AlertCircle,
     ArrowLeft,
-    TrendingUp,
     Box
 } from 'lucide-react';
 import { useAppNavigation } from '../../hooks/navigation/useAppNavigation';
 import { toast } from 'react-toastify';
 import { DemandaColetiva, DemandaStatus } from '../../domain/coletivo/coletivoTypes';
 import { getOrganizacaoBySlug } from '../../services/organizacaoService';
+import { formatarPrazo } from '../../services/demandasService';
+import OfertasDemandaModal from './OfertasDemandaModal';
 
 const CoopDemandasPage: React.FC = () => {
     const { slug } = useParams<{ slug: string }>();
@@ -32,6 +33,7 @@ const CoopDemandasPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [demandaOfertas, setDemandaOfertas] = useState<DemandaColetiva | null>(null);
 
     // Form State
     const [formData, setFormData] = useState({
@@ -93,7 +95,7 @@ const CoopDemandasPage: React.FC = () => {
 
             if (error) throw error;
 
-            toast.success('Demanda criada com sucesso!');
+            toast.success('Demanda publicada! Os produtores serão avisados no WhatsApp.');
             setIsModalOpen(false);
             setFormData({
                 titulo: '',
@@ -236,7 +238,7 @@ const CoopDemandasPage: React.FC = () => {
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex justify-between items-baseline">
                                                         <span className="text-xs font-black text-slate-700">
-                                                            {percentage}% <span className="text-slate-400 font-bold ml-1 uppercase">Ofertado</span>
+                                                            {percentage}% <span className="text-slate-400 font-bold ml-1 uppercase">Aceito</span>
                                                         </span>
                                                         <span className="text-[10px] font-bold text-slate-400">
                                                             {assumida} / {total} {demanda.unidade}
@@ -256,7 +258,7 @@ const CoopDemandasPage: React.FC = () => {
                                                 <div className="flex flex-col items-center">
                                                     <div className="flex items-center gap-1.5 text-sm font-bold text-slate-700">
                                                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                                        {new Date(demanda.data_entrega).toLocaleDateString('pt-BR')}
+                                                        {formatarPrazo(demanda.data_entrega)}
                                                     </div>
                                                     <span className="text-[10px] text-slate-400 uppercase font-black tracking-tighter mt-0.5">Vencimento</span>
                                                 </div>
@@ -276,8 +278,12 @@ const CoopDemandasPage: React.FC = () => {
                                                 </div>
                                             </td>
                                             <td className="py-5 px-6 text-right">
-                                                <button className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all">
-                                                    <TrendingUp className="w-4 h-4" />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDemandaOfertas(demanda)}
+                                                    className="px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 rounded-xl border border-emerald-100 transition-all whitespace-nowrap"
+                                                >
+                                                    Ver ofertas
                                                 </button>
                                             </td>
                                         </tr>
@@ -288,6 +294,14 @@ const CoopDemandasPage: React.FC = () => {
                     </div>
                 )}
             </div>
+
+            {demandaOfertas && (
+                <OfertasDemandaModal
+                    demanda={demandaOfertas}
+                    onClose={() => setDemandaOfertas(null)}
+                    onChange={fetchOrgAndDemandas}
+                />
+            )}
 
             {/* Create Modal */}
             {isModalOpen && (

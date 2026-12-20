@@ -85,6 +85,9 @@ func enviarVencidos(ctx context.Context, banco BancoLembretes, canal ports.Chann
 
 // TextoLembrete monta o aviso como o produtor o recebe em agora.
 func TextoLembrete(l supabase.Lembrete, agora time.Time) string {
+	if l.Tipo == "aviso" {
+		return l.Texto
+	}
 	atraso := ""
 	if agora.Sub(l.Quando) > 30*time.Minute {
 		atraso = fmt.Sprintf(" (era para %s)", l.Quando.In(utils.FusoDoTelefone(l.Telefone)).Format("02/01 às 15:04"))

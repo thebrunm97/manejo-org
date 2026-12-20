@@ -24,11 +24,6 @@ func TestFiltrosEscapados(t *testing.T) {
 		t.Errorf("categoria: %v", got)
 	}
 
-	c.GetDemandaAtivaPorCultura(t.Context(), "feijão nhemba")
-	if got["cultura"] != "ilike.FEIJÃO NHEMBA" {
-		t.Errorf("cultura: %v", got)
-	}
-
 	c.GetProfileByPhone("+258841234567")
 	if got["telefone"] != "eq.+258841234567" && got["telefone"] != "ilike.*41234567*" {
 		t.Errorf("telefone: %v", got)

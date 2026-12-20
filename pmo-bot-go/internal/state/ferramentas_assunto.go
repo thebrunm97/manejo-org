@@ -46,7 +46,7 @@ var assuntos = []struct {
 		[]string{"sugerir_cultura_plano", "selecionar_fazenda", "selecionar_pmo", "consultar_dados_fazenda", "cadastrar_propriedade", "atualizar_propriedade", "salvar_localizacao_propriedade"}},
 	{"areas", regexp.MustCompile(`\b(cri(a|ar|e|ei|amos)|cadastr|nov[oa]s?|mont(a|ar|ei)|adicion|inclu)\b.*\b(talh|canteir|estufa|horta|area|lote|talhoes)`),
 		[]string{"criar_talhao", "criar_canteiros", "criar_infraestrutura_fazenda", "consultar_dados_fazenda"}},
-	{"cooperativa", regexp.MustCompile(`\b(cooperativ|demanda|cota|compromiss|entreg)`),
+	{"cooperativa", regexp.MustCompile(`\b(cooperativ|associac|demanda|cotas?\b|compromiss|entreg|ofert|oferec|fornec|pnae|paa)`),
 		[]string{"consultar_demandas_cooperativa", "registrar_cota_cooperativa"}},
 	{"lembrete", rePedeLembrete,
 		[]string{"agendar_lembrete", "consultar_lembretes", "cancelar_lembrete"}},

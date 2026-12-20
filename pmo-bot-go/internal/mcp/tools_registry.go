@@ -976,32 +976,32 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
 			Name:        "registrar_cota_cooperativa",
-			Description: "Registra o compromisso formal de entrega de uma cota de produção para atender a uma demanda coletiva aberta da cooperativa/associação.",
+			Description: "Oferta a produção do produtor para uma demanda aberta da cooperativa ou associação dele (\"oferto 10 caixas de alface\", \"posso fornecer 50 kg de cenoura\"). Também corrige a quantidade de uma oferta ainda não aceita. O sistema acha a demanda pelo produto e pede a confirmação. Não é venda: só a cooperativa, ao aceitar, fecha o compromisso.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
-					"demanda_id": map[string]interface{}{
+					"produto": map[string]interface{}{
 						"type":        "string",
-						"description": "ID ou código da demanda coletiva à qual a cota está vinculada.",
+						"description": "Produto ofertado, como o produtor disse (ex.: alface crespa).",
 					},
-					"quantidade_comprometida": map[string]interface{}{
+					"quantidade": map[string]interface{}{
 						"type":        "number",
-						"description": "Quantidade física que o produtor se compromete a entregar.",
+						"description": "Quanto o produtor oferece. Omita se ele não disse.",
 					},
 					"unidade": map[string]interface{}{
 						"type":        "string",
-						"description": "Unidade de medida (Ex: kg, caixas, maços).",
+						"description": "Unidade que o produtor disse (ex.: kg, caixas, maços). Omita se ele não disse.",
 					},
-					"data_prevista_entrega": map[string]interface{}{
+					"demanda": map[string]interface{}{
 						"type":        "string",
-						"description": "Data estimada para entrega no formato YYYY-MM-DD.",
+						"description": "Nome da demanda, se o produtor citou (ex.: PNAE Maio).",
 					},
 					"observacoes": map[string]interface{}{
 						"type":        "string",
-						"description": "Observações adicionais sobre o compromisso.",
+						"description": "Observação do produtor para a cooperativa, se houver.",
 					},
 				},
-				"required": []string{"demanda_id", "quantidade_comprometida"},
+				"required": []string{"produto"},
 			},
 		},
 		Category: CategoryDBWrite,

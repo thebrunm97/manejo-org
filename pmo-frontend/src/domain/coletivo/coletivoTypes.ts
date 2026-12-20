@@ -1,7 +1,7 @@
 // src/domain/coletivo/coletivoTypes.ts
 
 export type DemandaStatus = 'aberta' | 'em_captacao' | 'fechada' | 'cancelada';
-export type CotaStatus = 'pendente' | 'confirmada' | 'entregue_parcial' | 'entregue_total' | 'cancelada';
+export type CotaStatus = 'pendente' | 'confirmada' | 'recusada' | 'entregue_parcial' | 'entregue_total' | 'cancelada';
 
 export interface DemandaColetiva {
     id: string;
@@ -24,17 +24,15 @@ export interface DemandaColetiva {
     data_limite_entrega: string;
 }
 
-export interface DemandaIntencao {
+/** Uma oferta como a coordenação a vê (RPC listar_ofertas_demanda). */
+export interface OfertaDemanda {
     id: string;
-    demanda_id: string;
-    propriedade_id: number;
-    user_id: string;
-    volume_ofertado: number;
-    status_intencao: 'pendente' | 'aceita' | 'rejeitada';
+    produtor: string | null;
+    propriedade: string;
+    quantidade: number;
+    status: CotaStatus;
+    observacao: string | null;
     created_at: string;
-    propriedade?: {
-        nome: string;
-    };
 }
 
 export interface CotaProdutor {

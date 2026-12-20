@@ -532,6 +532,10 @@ func mensagemDoResultadoAprovado(result interface{}) (string, bool) {
 			if m, _ := r["message"].(string); m != "" {
 				return "✅ " + m, true
 			}
+		case mcp.StatusRecusado:
+			if m, _ := r["message"].(string); m != "" {
+				return "ℹ️ " + m, false
+			}
 		default:
 			return falha, false
 		}
