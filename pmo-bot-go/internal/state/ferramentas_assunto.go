@@ -124,3 +124,13 @@ func faltou(oferecidas []llm.FerramentaAgnostica, chamada string) bool {
 	return chamada == ferramentaOutras ||
 		!slices.ContainsFunc(oferecidas, func(f llm.FerramentaAgnostica) bool { return f.Name == chamada })
 }
+
+// reVariosPedidos casa o que pode separar dois pedidos numa mensagem (texto já
+// sem acento). Vírgula ou ponto entre algarismos é número, não separação.
+var reVariosPedidos = regexp.MustCompile(`\b(e|mas|tambem|depois|ai|entao|alem|mais)\b|[?;\n]|[,.!](\D|$)`)
+
+// pedidoUnico diz se a mensagem traz um pedido só. Na dúvida, diz que não.
+func pedidoUnico(texto string) bool {
+	texto = strings.TrimRight(strings.TrimSpace(texto), ".!")
+	return texto != "" && !pedeLembrete(texto) && !reVariosPedidos.MatchString(utils.Normalize(texto))
+}

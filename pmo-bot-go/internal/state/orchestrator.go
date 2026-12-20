@@ -355,7 +355,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		// pt-MZ, sem negrito, frase extra). Só quando TODAS as chamadas do
 		// turno são diretas; misturada com outra, o LLM compõe a resposta.
 		var respostasDiretas []string
-		todasDiretas := true
+		todasDiretas, todasPendentes := true, true
 		for _, tc := range resp.ToolCalls {
 			usedTools = append(usedTools, tc.Nome)
 			removerLocalInventado(tc.Args, history)
@@ -428,7 +428,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			var resMap map[string]interface{}
 			if errChain != nil {
 				resMap = map[string]interface{}{"error": errChain.Error()}
-				todasDiretas = false
+				todasDiretas, todasPendentes = false, false
 			} else {
 				var ok bool
 				resMap, ok = toolResp.Result.(map[string]interface{})
@@ -453,6 +453,8 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				} else if m, ok := resMap["mensagem"].(string); ok && resMap["status"] == "pending_approval" {
 					rascunho = m
 				}
+
+				todasPendentes = todasPendentes && resMap["motivo"] == mcp.MotivoConfirmacaoPendente
 
 				// O mesmo registro já pedido ao tratar outra intenção desta mensagem
 				// não entra duas vezes: o SIM gravaria os dois.
@@ -496,9 +498,17 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: finalTexto})
 			return finalTexto, history, trace, usage, effectiveModel, nil
 		}
+
+		// Tudo espera o SIM e a mensagem só pedia isso: o próximo turno geraria um
+		// texto que o pedido de confirmação substitui. Com mais de um pedido ele
+		// continua, porque é nele que a IA às vezes trata o segundo.
+		if todasPendentes && len(pendentes.ordem) > 0 && pedidoUnico(userMessage) {
+			log.Printf("telemetry event=turno_dispensado intent=%s turno=%d", loopIntent, i+1)
+			break
+		}
 	}
 
-	// A IA gastou os turnos repetindo a ferramenta: o pedido vai assim mesmo.
+	// Turno dispensado, ou a IA gastou todos repetindo a ferramenta.
 	if l := pendentes.lista(); len(l) > 0 {
 		pedido := textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), avisos, l...)
 		history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: pedido})
