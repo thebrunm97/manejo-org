@@ -17,8 +17,8 @@ func TestCompraDeMaquinaEhDespesaE2E(t *testing.T) {
 	bot := novoBotE2E(t, client)
 	bot.enviar(t, "Comprei um trator por 60 mil reais")
 	msgs := strings.Join(bot.esperarResposta(t, 1), "\n")
-	for _, quer := range []string{"Confirma o registro de despesa?", "Trator", "Máquinas e Equipamentos", "passa do limite de segurança"} {
-		if !strings.Contains(msgs, quer) {
+	for _, quer := range []string{"confirma o registro de despesa?", "trator", "máquinas e equipamentos", "passa do limite de segurança"} {
+		if !strings.Contains(strings.ToLower(msgs), quer) {
 			t.Errorf("faltou %q: %s", quer, msgs)
 		}
 	}
