@@ -116,7 +116,7 @@ func textoLink(phone, rotulo, link string) string {
 	return fmt.Sprintf("🔗 %s (válido por 10 minutos, só uma vez):\n%s", rotulo, link)
 }
 
-var destinosApp = map[string]string{"caderno": "/caderno", "financeiro": "/financeiro"}
+var destinosApp = map[string]string{"caderno": "/caderno", "financeiro": "/financeiro", "mapa": "/mapa"}
 
 func (s *Server) handleEnviarLinkApp(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
 	// Em Moçambique quase ninguém tem e-mail nem conta no app: o "ver tudo"
@@ -125,20 +125,30 @@ func (s *Server) handleEnviarLinkApp(ctx context.Context, args map[string]interf
 		return s.handleEnviarCadernoPDF(ctx, map[string]interface{}{}, tenant)
 	}
 	nome, _ := args["destino"].(string)
-	destino, ok := destinosApp[nome]
-	if !ok {
-		destino, nome = "/caderno", "caderno"
+	if _, ok := destinosApp[nome]; !ok {
+		nome = "caderno"
 	}
-	link, err := s.linkApp(tenant.UserID, destino)
+	texto, err := s.LinkPronto(tenant.UserID, tenant.Telefone, nome)
 	if err != nil {
-		return nil, fmt.Errorf("não consegui gerar o link: %w", err)
+		return nil, err
 	}
-	rotulo := map[string]string{"caderno": "Abrir o caderno de campo no app", "financeiro": "Abrir o financeiro no app"}[nome]
 	return map[string]interface{}{
 		"status":          "success",
-		"resposta_direta": textoLink(tenant.Telefone, rotulo, link),
+		"resposta_direta": texto,
 		"message":         "Link enviado ao produtor.",
 	}, nil
+}
+
+// LinkPronto devolve a mensagem com o link que abre o app numa das telas de
+// destinosApp. Não depende de plano ativo: quem acabou de se cadastrar e ainda
+// não tem propriedade também precisa conseguir um link novo.
+func (s *Server) LinkPronto(userID, telefone, nome string) (string, error) {
+	link, err := s.linkApp(userID, destinosApp[nome])
+	if err != nil {
+		return "", fmt.Errorf("não consegui gerar o link: %w", err)
+	}
+	rotulo := map[string]string{"caderno": "Abrir o caderno de campo no app", "financeiro": "Abrir o financeiro no app", "mapa": "Abrir o mapa no app"}[nome]
+	return textoLink(telefone, rotulo, link), nil
 }
 
 // TextoConsulta monta a resposta pronta para o WhatsApp.

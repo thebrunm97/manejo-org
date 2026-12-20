@@ -148,6 +148,10 @@ func TestLinkApp_URL(t *testing.T) {
 		t.Errorf("link: %s", link)
 	}
 
+	if texto, err := s.LinkPronto("u1", "5511999999999", "mapa"); err != nil || !strings.Contains(texto, "&next=%2Fmapa") {
+		t.Errorf("link do mapa: %s (%v)", texto, err)
+	}
+
 	t.Setenv("FRONTEND_URL", "")
 	if _, err := s.linkApp("u1", "/caderno"); err == nil {
 		t.Error("sem FRONTEND_URL não pode gerar link para localhost")

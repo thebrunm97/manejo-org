@@ -1,8 +1,6 @@
 package api
 
 import (
-	"crypto/rand"
-	"encoding/base64"
 	"log"
 	"net/http"
 	"strings"
@@ -62,19 +60,8 @@ func (h *AuthHandler) Exchange(c *gin.Context) {
 		return
 	}
 
-	// 2. Gerar senha forte criptográfica (32 bytes -> 43 chars base64)
-	passBytes := make([]byte, 32)
-	if _, randErr := rand.Read(passBytes); randErr != nil {
-		log.Printf("🔥 [Auth] Falha na geração de entropia: %v", randErr)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "erro interno de servidor"})
-		return
-	}
-	newPassword := base64.RawURLEncoding.EncodeToString(passBytes)
-
-	// 3. Emitir a sessão. Quem tem e-mail entra por magiclink sem trocar a
-	// senha; newPassword só é usada para quem tem apenas telefone.
-	// IMPORTANTE: a senha newPassword nunca é registrada (logada) em nenhum lugar.
-	session, errLogin := h.sbClient.SessaoSemTrocarSenha(userID, newPassword)
+	// 2. Emitir a sessão, sem trocar a senha de ninguém.
+	session, errLogin := h.sbClient.SessaoSemTrocarSenha(userID)
 	if errLogin != nil {
 		// Embora raro, pode falhar por indisponibilidade momentânea da GoTrue
 		// Como o token já foi consumido na etapa 1, ele está perdido.
