@@ -2,9 +2,11 @@ package mcp
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -105,4 +107,40 @@ func TestPlantioEManejoPedemConfirmacao(t *testing.T) {
 
 	capina := chamar("registrar_manejo_campo", map[string]interface{}{"tipo_manejo": "Capina", "confirmed": true})
 	assert.Equal(t, "Manejo gravado no caderno: Capina.", capina["message"])
+}
+
+// DT-166: a compostagem pede o SIM, grava, e a recusa do banco não vira sucesso.
+func TestCompostagemGravaENaoEscondeFalha(t *testing.T) {
+	resposta := `{"status":"success","id":"1","message":"Compostagem registrada: Pilha 01, revirada."}`
+	var corpo string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		corpo = string(b)
+		io.WriteString(w, resposta)
+	}))
+	defer srv.Close()
+	sb, err := supabase.NewClient(supabase.Config{URL: srv.URL, Key: "k"})
+	assert.NoError(t, err)
+	s := NewServer(sb, nil, nil, nil)
+	s.InitializeTools()
+	chamar := func(args map[string]interface{}) string {
+		t.Helper()
+		res, err := s.CallTool(context.Background(), "registrar_compostagem", args, &supabase.Profile{ID: "u1", PmoAtivoID: 1, PropriedadeAtivaID: 1})
+		assert.NoError(t, err)
+		return fmt.Sprint(res)
+	}
+
+	assert.Contains(t, chamar(map[string]interface{}{"acao": "Temperatura", "identificador_pilha": "Pilha 01"}), "quantos graus")
+	assert.Contains(t, chamar(map[string]interface{}{"acao": "Revirada", "identificador_pilha": "Pilha 01"}), MotivoConfirmacaoPendente)
+	assert.Empty(t, corpo, "gravou sem o SIM")
+
+	sim := func() map[string]interface{} {
+		return map[string]interface{}{"acao": "Revirada", "identificador_pilha": "Pilha 01", "confirmed": true}
+	}
+	assert.Equal(t, "Compostagem registrada: Pilha 01, revirada.", chamar(sim()))
+	assert.Contains(t, corpo, `"tipo_arg":"Compostagem"`)
+	assert.Contains(t, corpo, `"identificador_pilha":"Pilha 01"`)
+
+	resposta = `{"status":"error","message":"x"}`
+	assert.True(t, strings.HasPrefix(chamar(sim()), "Erro"))
 }

@@ -1,5 +1,10 @@
 package mcp
 
+import (
+	"errors"
+	"strings"
+)
+
 // Schemas para validação de argumentos das ferramentas de banco de dados
 // As tags validate usam github.com/go-playground/validator/v10
 
@@ -115,8 +120,17 @@ type SelecionarPMOSchema struct {
 // impede que os dois lados voltem a divergir.
 
 type RegistrarCompostagemToolSchema struct {
-	Acao               string `json:"acao" validate:"required"`
-	IdentificadorPilha string `json:"identificador_pilha" validate:"required"`
+	Acao               string   `json:"acao" validate:"required"`
+	IdentificadorPilha string   `json:"identificador_pilha" validate:"required"`
+	Temperatura        *float64 `json:"temperatura"`
+}
+
+// validarCompostagem pede o número antes do SIM, e não depois dele.
+func validarCompostagem(args interface{}) error {
+	if c, ok := args.(*RegistrarCompostagemToolSchema); ok && strings.EqualFold(c.Acao, "Temperatura") && c.Temperatura == nil {
+		return errors.New("faltou dizer quantos graus a pilha marcou")
+	}
+	return nil
 }
 
 type RegistrarCompraInsumoToolSchema struct {
