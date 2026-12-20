@@ -1,5 +1,10 @@
 # PLAN-message-buffer-coalescing
 
+> **Correção de 2026-12-20 (DT-160):** como descrito aqui, o mecanismo não agrupava: cada
+> mensagem tinha o próprio `next_retry_at` e a primeira saía antes de a segunda ficar pronta.
+> Hoje `MarkAIPending` iguala o prazo das mensagens do telefone que ainda esperam, e a janela cai
+> para 1,5 s quando a mensagem já parece inteira.
+
 > **Status:** 🟢 **DT-68 EM PRODUÇÃO DE VERDADE desde 2026-09-01** —
 > `MESSAGE_BUFFER_WINDOW=4s`/`MESSAGE_BUFFER_MAX=12s`, valores reais, não mais o kill-switch.
 > Rollout completo: schema em staging (validado 5/5) e produção, deploy do binário em duas

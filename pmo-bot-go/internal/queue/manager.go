@@ -25,6 +25,8 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
@@ -85,6 +87,10 @@ type Manager struct {
 	httpClient   *http.Client
 	bufferWindow time.Duration // DT-68: MESSAGE_BUFFER_WINDOW
 	bufferMax    time.Duration // DT-68: MESSAGE_BUFFER_MAX
+
+	// Acordam os workers parados, que sem isto dormem até 5 s entre consultas.
+	temMidia chan struct{}
+	temIA    chan struct{}
 }
 
 // Defaults de coalescência de mensagens (DT-68), usados quando SetBufferConfig
@@ -105,6 +111,8 @@ func NewManager(supabaseURL, supabaseKey string) *Manager {
 		httpClient:   &http.Client{Timeout: 10 * time.Second},
 		bufferWindow: DefaultMessageBufferWindow,
 		bufferMax:    DefaultMessageBufferMax,
+		temMidia:     make(chan struct{}, 8),
+		temIA:        make(chan struct{}, 8),
 	}
 }
 
@@ -165,7 +173,17 @@ func (m *Manager) Enqueue(ctx context.Context, msg ports.IncomingEnvelope) error
 	}
 
 	log.Printf("📬 [Queue] Job enfileirado: msgID=%s from=%s", msg.ID, msg.From)
+	acordar(m.temMidia)
 	return nil
+}
+
+// acordar avisa um worker parado. Canal cheio significa que já há avisos de
+// sobra; perder um só devolve a espera à consulta periódica.
+func acordar(c chan struct{}) {
+	select {
+	case c <- struct{}{}:
+	default:
+	}
 }
 
 // Claim busca e trava atomicamente o próximo job pendente.
@@ -276,30 +294,92 @@ func (m *Manager) claimByStatus(ctx context.Context, workerID, fromStatus string
 	}, nil
 }
 
+// janelaCompleta é a espera por uma continuação quando a mensagem já parece
+// inteira. A janela normal (bufferWindow) fica para o que parece fragmento.
+const janelaCompleta = 1500 * time.Millisecond
+
+// parecePedidoCompleto diz se a mensagem dispensa a espera longa: áudio, pergunta,
+// ou uma frase com quantidade e tamanho de frase inteira. "plantei alface hoje"
+// e "no talhão 3" continuam esperando o resto.
+func parecePedidoCompleto(texto string, audio bool) bool {
+	texto = strings.TrimSpace(texto)
+	return audio || strings.HasSuffix(texto, "?") ||
+		(strings.ContainsAny(texto, "0123456789") && len(strings.Fields(texto)) >= 6)
+}
+
+// prazoAgrupamento é quando o job pode ir para a IA: a janela contada de agora,
+// sem passar de bufferMax desde a primeira mensagem do grupo.
+func (m *Manager) prazoAgrupamento(texto string, audio bool, primeira time.Time) time.Time {
+	janela := m.bufferWindow
+	if parecePedidoCompleto(texto, audio) {
+		janela = min(janela, janelaCompleta)
+	}
+	prazo := time.Now().Add(janela)
+	if teto := primeira.Add(m.bufferMax); teto.Before(prazo) {
+		prazo = teto
+	}
+	return prazo
+}
+
 // MarkAIPending atualiza o job com o texto processado e avança para ai_pending.
 // Chamado pelo Media Worker após transcrição/extração bem-sucedida.
-// createdAt é o created_at do próprio job (não do turno) — usado só para
-// aplicar o teto MESSAGE_BUFFER_MAX. Job.CreatedAt vazio (zero value) faz o
-// teto cair no passado e desativa a coalescência para ESTE job apenas,
-// nunca para os demais — fallback seguro, não um travamento.
-func (m *Manager) MarkAIPending(ctx context.Context, jobID, bodyText string, respondAudio bool, createdAt time.Time) error {
-	nextRetryAt := time.Now().Add(m.bufferWindow)
-	if maxCutoff := createdAt.Add(m.bufferMax); maxCutoff.Before(nextRetryAt) {
-		nextRetryAt = maxCutoff
-	}
-
-	update := map[string]interface{}{
+//
+// A RPC claim_next_message_job só junta os jobs do telefone cujo next_retry_at já
+// passou. Com um prazo por mensagem, a primeira saía sozinha antes de a segunda
+// ficar pronta, e nenhuma das 180 mensagens de produção foi agrupada. Por isso a
+// mensagem nova iguala o prazo das que ainda esperam.
+//
+// CreatedAt vazio faz o teto cair no passado e desativa a espera só deste job.
+func (m *Manager) MarkAIPending(ctx context.Context, job *Job, bodyText string, respondAudio bool) error {
+	prazo := m.prazoAgrupamento(bodyText, job.RawPayload.IsAudio, job.CreatedAt)
+	err := m.updateJob(ctx, job.ID, map[string]interface{}{
 		"status":        "ai_pending",
 		"body_text":     bodyText,
 		"respond_audio": respondAudio,
 		"claimed_at":    nil,
-		// DT-68: portão de coalescência já respeitado por claim_next_message_job
-		// (WHERE next_retry_at <= NOW()). bufferWindow=0 (MESSAGE_BUFFER_WINDOW=0)
-		// resulta em nextRetryAt=now(), ou seja, elegível de imediato — kill-switch
-		// sem exigir nenhum caminho de código separado.
-		"next_retry_at": nextRetryAt.UTC().Format(time.RFC3339),
+		"next_retry_at": prazo.UTC().Format(time.RFC3339Nano),
+	})
+	if err != nil {
+		return err
 	}
-	return m.updateJob(ctx, jobID, update)
+	if m.bufferWindow > 0 && job.FromPhone != "" {
+		if p, err := m.igualarPrazos(ctx, job, bodyText); err != nil {
+			log.Printf("⚠️ [Queue] Não consegui agrupar o job %s com os anteriores: %v", job.ID, err)
+		} else if !p.IsZero() {
+			prazo = p
+		}
+	}
+	// A folga cobre a diferença entre o relógio daqui e o do banco.
+	time.AfterFunc(time.Until(prazo)+100*time.Millisecond, func() { acordar(m.temIA) })
+	return nil
+}
+
+// igualarPrazos dá um prazo só às mensagens do telefone que ainda esperam a IA.
+// Devolve zero se o job está sozinho. Retentativas (attempt_count > 0) têm o
+// próprio backoff e ficam de fora.
+func (m *Manager) igualarPrazos(ctx context.Context, job *Job, bodyText string) (time.Time, error) {
+	filtro := "from_phone=eq." + url.QueryEscape(job.FromPhone) + "&status=eq.ai_pending&attempt_count=eq.0"
+	var esperando []struct {
+		ID        string    `json:"id"`
+		CreatedAt time.Time `json:"created_at"`
+	}
+	corpo, err := m.rest(ctx, http.MethodGet, "message_queue?select=id,created_at&order=created_at.asc&"+filtro, nil)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := json.Unmarshal(corpo, &esperando); err != nil {
+		return time.Time{}, fmt.Errorf("queue.igualarPrazos: parse error: %w", err)
+	}
+	if len(esperando) < 2 {
+		return time.Time{}, nil
+	}
+	prazo := m.prazoAgrupamento(bodyText, job.RawPayload.IsAudio, esperando[0].CreatedAt)
+	corpo, err = json.Marshal(map[string]string{"next_retry_at": prazo.UTC().Format(time.RFC3339Nano)})
+	if err != nil {
+		return time.Time{}, err
+	}
+	_, err = m.rest(ctx, http.MethodPatch, "message_queue?"+filtro, corpo)
+	return prazo, err
 }
 
 // MarkDone finaliza o job com sucesso e registra metadados de audit.
@@ -399,26 +479,32 @@ func (m *Manager) updateJob(ctx context.Context, jobID string, fields map[string
 	if err != nil {
 		return fmt.Errorf("queue.updateJob: marshal error: %w", err)
 	}
+	_, err = m.rest(ctx, http.MethodPatch, "message_queue?id=eq."+jobID, payload)
+	return err
+}
 
-	reqURL := fmt.Sprintf("%s/rest/v1/message_queue?id=eq.%s", m.cfg.url, jobID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPatch, reqURL, bytes.NewReader(payload))
+// rest chama o PostgREST e devolve o corpo da resposta.
+func (m *Manager) rest(ctx context.Context, metodo, caminho string, payload []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, metodo, m.cfg.url+"/rest/v1/"+caminho, bytes.NewReader(payload))
 	if err != nil {
-		return fmt.Errorf("queue.updateJob: request error: %w", err)
+		return nil, fmt.Errorf("queue.rest: request error: %w", err)
 	}
 	m.setHeaders(req)
-	req.Header.Set("Prefer", "return=minimal")
+	if metodo == http.MethodPatch {
+		req.Header.Set("Prefer", "return=minimal")
+	}
 
 	resp, err := m.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("queue.updateJob: HTTP error: %w", err)
+		return nil, fmt.Errorf("queue.rest: HTTP error: %w", err)
 	}
 	defer resp.Body.Close()
 
+	body, err := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("queue.updateJob: supabase error (%d): %s", resp.StatusCode, string(body))
+		return nil, fmt.Errorf("queue.rest: supabase error (%d): %s", resp.StatusCode, string(body))
 	}
-	return nil
+	return body, err
 }
 
 // setHeaders aplica os headers padrão do Supabase REST API.
