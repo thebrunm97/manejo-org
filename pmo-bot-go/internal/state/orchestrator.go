@@ -93,6 +93,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	corrigir := false
 	effectiveModel := o.LLM.ModelName()
 
+	conversaAnterior := history
 	if userMessage != "" {
 		history = append(history, llm.MensagemAgnostica{
 			Role:    llm.PapelUser,
@@ -185,6 +186,10 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	// intent × ferramenta a partir do uso real, para o corte ser feito com dado.
 	loopIntent := intentFromSystemPrompt(systemPrompt)
 
+	todas := tools
+	tools = ferramentasDoAssunto(todas, userMessage, conversaAnterior)
+	reduzidas := len(tools) > 0 && tools[len(tools)-1].Name == ferramentaOutras
+
 	for i := 0; i < 3; i++ {
 		if o.WhatsApp != nil {
 			go o.WhatsApp.SendTyping(ctx, "", o.Phone)
@@ -197,6 +202,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		currentHistory := history
 		if corrigir {
 			corrigir = false
+			tools = todas // pode ter faltado justamente a ferramenta do registro
 			// Sem o "resuma os resultados" do BuildTurnHistory: não há resultados.
 			currentHistory = append(slices.Clone(history), llm.MensagemAgnostica{Role: llm.PapelSystem, Content: avisoSucessoFalso})
 		} else if i > 0 {
@@ -237,6 +243,16 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		usage.CachedTokens += resp.Usage.CachedTokens
 		usage.CacheWriteTokens += resp.Usage.CacheWriteTokens
 		effectiveModel = resp.Model
+
+		// Faltou ferramenta: a IA pediu as outras, ou chamou pelo nome que viu no
+		// prompt uma que não recebeu, sem saber os campos. Nada rodou ainda: o
+		// turno é refeito com todas.
+		if k := slices.IndexFunc(resp.ToolCalls, func(tc llm.ChamadaFerramentaAgnostica) bool { return faltou(tools, tc.Nome) }); reduzidas && k >= 0 {
+			log.Printf("telemetry event=ferramentas_liberadas intent=%s turno=%d ofertadas=%d pediu=%s", loopIntent, i+1, len(tools), resp.ToolCalls[k].Nome)
+			tools, reduzidas = todas, false
+			i--
+			continue
+		}
 
 		history = append(history, llm.MensagemAgnostica{
 			Role:             llm.PapelAssistant,

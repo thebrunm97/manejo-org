@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"slices"
+	"strings"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/plantioref"
@@ -227,6 +229,7 @@ func (s *Server) GetAllMCPTools() []Tool {
 	for _, t := range s.tools {
 		list = append(list, t)
 	}
+	slices.SortFunc(list, func(a, b Tool) int { return strings.Compare(a.Definition.Name, b.Definition.Name) })
 	return list
 }
 
@@ -237,6 +240,10 @@ func (s *Server) GetToolsForIntent(intent string) []llm.FerramentaAgnostica {
 	var filtered []llm.FerramentaAgnostica
 
 	for _, t := range s.tools {
+		// Outro nome de registrar_plantio, igual em tudo: a IA só precisa de um.
+		if t.Definition.Name == "RegistrarPlantio" {
+			continue
+		}
 		include := false
 
 		switch intent {
@@ -269,7 +276,14 @@ func (s *Server) GetToolsForIntent(intent string) []llm.FerramentaAgnostica {
 		}
 	}
 
+	ordenar(filtered)
 	return filtered
+}
+
+// ordenar deixa as ferramentas sempre na mesma ordem. s.tools é um map: a ordem
+// mudava a cada mensagem, e o começo do prompt diferente perdia o cache da IA.
+func ordenar(fs []llm.FerramentaAgnostica) {
+	slices.SortFunc(fs, func(a, b llm.FerramentaAgnostica) int { return strings.Compare(a.Name, b.Name) })
 }
 
 // JSON-RPC models for MCP

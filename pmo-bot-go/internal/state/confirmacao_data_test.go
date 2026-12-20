@@ -64,7 +64,7 @@ func TestComData(t *testing.T) {
 
 func TestPedidoMostraDataQueAIAOmitiu(t *testing.T) {
 	antes := time.Now()
-	resp, _, _ := rodarLoop(t, "", chamada("registrar_compra_insumo", map[string]interface{}{"produto": "adubo", "valor_total": 100.0, "quantidade_valor": 2.0, "quantidade_unidade": "sacos"}),
+	resp, _, _ := rodarLoop(t, "", chamada("registrar_colheita", map[string]interface{}{"cultura": "alface", "quantidade": 30.0, "unidade": "pés", "talhao": "estufa"}),
 		llm.RespostaAgnostica{Texto: "Confirma?"})
 	// O loop do teste roda no fuso padrão; perto da meia-noite vale um dos dois dias.
 	dia := func(q time.Time) string {
