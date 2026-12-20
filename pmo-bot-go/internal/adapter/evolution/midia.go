@@ -3,6 +3,7 @@ package evolution
 import (
 	"encoding/json"
 	"math"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -63,4 +64,42 @@ func localizacao(mensagem json.RawMessage) *ports.Ponto {
 		}
 	}
 	return nil
+}
+
+var (
+	reWaid   = regexp.MustCompile(`(?i)waid=(\d{10,15})`)
+	reTel    = regexp.MustCompile(`(?im)^[^\r\n:]*TEL[^\r\n:]*:\s*(\+[\d\s().-]{9,25})`)
+	reNaoNum = regexp.MustCompile(`\D`)
+)
+
+// contato devolve o cartão de uma mensagem de contato, ou nil. Cartões em lote
+// só servem quando trazem um: com vários, não dá para saber de quem se fala.
+func contato(mensagem json.RawMessage) *ports.Contato {
+	type cartao struct {
+		Nome  string `json:"displayName"`
+		VCard string `json:"vcard"`
+	}
+	var m struct {
+		Um    cartao `json:"contactMessage"`
+		Lista struct {
+			Contatos []cartao `json:"contacts"`
+		} `json:"contactsArrayMessage"`
+	}
+	if json.Unmarshal(mensagem, &m) != nil {
+		return nil
+	}
+	c := m.Um
+	if c.VCard == "" && len(m.Lista.Contatos) == 1 {
+		c = m.Lista.Contatos[0]
+	}
+	tel := ""
+	if a := reWaid.FindStringSubmatch(c.VCard); a != nil {
+		tel = a[1]
+	} else if a := reTel.FindStringSubmatch(c.VCard); a != nil {
+		tel = reNaoNum.ReplaceAllString(a[1], "")
+	}
+	if tel == "" {
+		return nil
+	}
+	return &ports.Contato{Nome: strings.Join(strings.Fields(c.Nome), " "), Telefone: tel}
 }

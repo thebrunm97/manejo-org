@@ -32,6 +32,15 @@ Função polimórfica que lida com operações técnicas específicas.
 - Roda a cada gravação: remover um ajudante (`propriedade_membros.removido_em`) vale na hora.
 - Só `service_role` executa.
 
+### Convites de ajudantes (ADR-012)
+Só o bot (`service_role`) executa. Quando a resposta é `{ status }`, a recusa vem no status, não como erro.
+- `convidar_ajudante(p_dono, p_propriedade_id, p_telefone, p_nome)`: cria o convite e aplica os limites. Devolve também `enviar_em` (entre 7h e 20h de quem recebe).
+- `reservar_convites(p_convite)`: chamada a cada minuto; vence os antigos, apaga telefones de quem não aceitou e devolve os convites a enviar, já marcados. Com `p_convite`, só aquele.
+- `convite_nao_enviado(p_convite)`: devolve à fila; na terceira falha cancela e avisa quem convidou.
+- `responder_convite(p_convite, p_telefone, p_pessoa, p_aceita)`: cria o vínculo, se o número e a conta forem os convidados.
+- `remover_ajudante(p_membro, p_por)`: pelo dono ou pelo próprio ajudante; avisa a outra parte.
+- `cancelar_convite(p_convite, p_dono)`.
+
 ## 2. RPCs de Infraestrutura
 
 ### `criar_infraestrutura_pmo`

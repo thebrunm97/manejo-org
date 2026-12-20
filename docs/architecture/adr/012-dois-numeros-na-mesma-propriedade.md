@@ -1,6 +1,6 @@
 # ADR-012: Dois números de WhatsApp na mesma propriedade
 
-## Status: Aceito (2026-12-20). Etapa 1 em produção e etapa 2 pronta; sem efeito para o produtor até a etapa 3, que cria os convites
+## Status: Aceito (2026-12-20). Etapas 1 e 2 em produção; etapa 3 (convites) pronta
 
 ## Contexto
 
@@ -44,8 +44,8 @@ dono. O dado é sempre do dono; o registro guarda quem o enviou.
 1. A pessoa dona escreve ou fala "adicionar meu marido" (ou "minha filha", "um
    ajudante").
 2. O bot pede o número. Ela digita, dita ou **compartilha o contato da agenda**,
-   o caminho mais fácil para quem tem dificuldade de digitar. Hoje o bot não lê
-   cartões de contato; isso faz parte do trabalho.
+   o caminho mais fácil para quem tem dificuldade de digitar. O cartão só é lido
+   quando o bot acabou de pedir o número.
 3. O bot repete nome e número e explica o que a pessoa vai poder fazer. Só envia
    o convite depois do "sim".
 4. O convidado recebe **um áudio**, com o mesmo conteúdo em texto:
@@ -63,9 +63,16 @@ Regras do convite:
   WhatsApp pode bloquear números que escrevem para quem nunca falou com eles, e
   o bot usa uma API não oficial. Se a pessoa mandar qualquer mensagem antes, a
   resposta já é o convite.
-- Limites iniciais: 3 ajudantes por propriedade e 5 convites por dia.
+- Se o envio falhar (número sem WhatsApp, por exemplo), o bot tenta até três
+  vezes, com 10 minutos de intervalo; depois cancela e avisa a dona.
+- Limites iniciais: 3 pessoas por propriedade, contando convites sem resposta, e
+  5 convites por dia. O mesmo número recebe no máximo dois convites da mesma
+  propriedade em cerca de um mês.
+- A dona é avisada também quando o convite é recusado ou vence.
 - Convite recusado, vencido ou cancelado tem o telefone apagado em até 30 dias:
-  é dado de alguém que não aceitou participar.
+  é dado de alguém que não aceitou participar. O apagamento vale para a tabela de
+  convites. As mensagens da conversa em que a dona informou o número seguem a
+  retenção das demais.
 
 | Situação | O que acontece |
 |---|---|
@@ -74,7 +81,7 @@ Regras do convite:
 | Número com propriedade própria | Recusado na primeira versão, com explicação a quem convidou, sem revelar dados da outra conta. |
 | Número já ajuda em outra propriedade | Recusado na primeira versão, da mesma forma. |
 | Número errado | Quem recebe vê só o primeiro nome de quem convidou, e pode recusar. Se aceitar, a dona é avisada e pode remover. |
-| Resposta que não é "sim" nem "não" | O bot repete a pergunta uma vez. Nada é interpretado como aceite. |
+| Resposta que não é "sim" nem "não" | O bot responde com a pergunta, e só quando a pessoa escreve. Nada é interpretado como aceite. |
 | Dona desiste | "Cancelar convite" invalida na hora. |
 
 ### 2. O que cada um pode fazer
@@ -225,7 +232,10 @@ Cada etapa é um PR, com aprovação própria antes de ir para produção.
    Conferida em 2026-12-20 com Postgres e PostgREST reais: os registros ficam no
    nome do dono com `registrado_por` do ajudante, e o ajudante removido tem tudo
    recusado.
-3. **Convite, aceite e remoção pelo WhatsApp**, com áudio e contato da agenda.
+3. **Convite, aceite e remoção pelo WhatsApp**, com áudio e contato da agenda. As
+   regras ficam em seis RPCs da migration `20261221090000_convites_ajudantes.sql`,
+   e a conversa, sem IA, em `internal/state/convite_*.go`. Conferida em 2026-12-20
+   com Postgres e PostgREST reais; o envio pelo WhatsApp ainda não foi testado.
 4. **App**: pessoas da propriedade, botão de remover e "registrado por" no
    caderno e no PDF.
 

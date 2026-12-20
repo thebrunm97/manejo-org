@@ -706,6 +706,7 @@ type EvolutionWebhook struct {
 			ID        string `json:"ID"`
 			Chat      string `json:"Chat"`
 			Sender    string `json:"Sender"`
+			SenderAlt string `json:"SenderAlt"`
 			IsFromMe  bool   `json:"IsFromMe"`
 			Timestamp string `json:"Timestamp"`
 			Type      string `json:"Type"`
@@ -842,6 +843,12 @@ func ParseWebhook(rawBody []byte) (*ports.IncomingEnvelope, error) {
 		return nil, nil // Eco do próprio bot, grupo ou Status — nunca é uma mensagem real de produtor.
 	}
 
+	// Às vezes o WhatsApp identifica a conversa por um código (@lid) e manda o
+	// telefone à parte. Sem ele, quem tem cadastro seria tratado como desconhecido.
+	if alt := payload.Data.Info.SenderAlt; strings.HasSuffix(from, "@lid") && strings.HasSuffix(alt, "@s.whatsapp.net") {
+		from = alt
+	}
+
 	// Parse Timestamp
 	ts := time.Now()
 	if payload.Data.Info.Timestamp != "" {
@@ -876,6 +883,7 @@ func ParseWebhook(rawBody []byte) (*ports.IncomingEnvelope, error) {
 	return &ports.IncomingEnvelope{
 		MidiaSemSuporte:         midia,
 		Localizacao:             localizacao(payload.Data.Message),
+		Contato:                 contato(payload.Data.Message),
 		ID:                      payload.Data.Info.ID,
 		From:                    from,
 		Body:                    body,
