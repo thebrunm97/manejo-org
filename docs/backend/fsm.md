@@ -45,6 +45,24 @@ stateDiagram-v2
 | **Aguardando Quantidade** | `StateAguardandoQuantidade` | Disparado quando um registro de atividade é detectado mas a quantidade não foi extraída. |
 | **Aguardando Compra** | `StateAguardandoCompra` | Disparado especificamente para "Compra/Aquisição" quando o fornecedor é omitido. |
 
+### Cadastro guiado do sítio (Brasil)
+
+Começa logo depois do "Cadastro criado" ou quando o produtor manda "cadastrar meu sítio". Código em `onboarding_sitio_br.go` (etapas) e `onboarding_sitio_br_dados.go` (leitura das respostas e medidas). Moçambique tem o passo próprio, em `onboarding_machamba_mz.go`.
+
+| Estado | O bot espera | Depois |
+|--------|--------------|--------|
+| `aguardando_sitio_br` | município e nome do sítio | resumo |
+| `confirmando_sitio_br` | SIM, NÃO ou a correção | cria propriedade e PMO |
+| `aguardando_areas_br` | áreas, tamanhos e canteiros | resumo |
+| `confirmando_areas_br` | SIM, NÃO ou a correção | cria áreas e canteiros |
+| `aguardando_ponto_br` | o pino do WhatsApp, ou NÃO | resumo |
+| `confirmando_ponto_br` | SIM ou NÃO | grava latitude e longitude |
+
+- Quem já tem propriedade começa nas áreas. DEPOIS encerra em qualquer etapa, e o encerramento traz o link do mapa.
+- Outro assunto limpa o estado, segue para o atendimento normal e, após a resposta, o bot lembra como retomar.
+- O webhook só deixa passar localizações nos dois últimos estados (`EsperaPontoBR`); nos outros, avisa que não as abre.
+- O estado fica em memória por 45 min e se perde num deploy. O que já teve SIM está gravado, e "cadastrar meu sítio" continua dali.
+
 ## LoopGuard (Anti-Recursão)
 
 O sistema utiliza um mecanismo de **LoopGuard** para evitar que a IA entre em loops infinitos ou gaste tokens desnecessariamente.

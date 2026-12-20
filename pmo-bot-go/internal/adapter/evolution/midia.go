@@ -2,8 +2,11 @@ package evolution
 
 import (
 	"encoding/json"
+	"math"
 	"sort"
 	"strings"
+
+	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 )
 
 // midiasSemSuporte mapeia o campo da mensagem do WhatsApp para como o bot chama
@@ -38,4 +41,26 @@ func midiaSemSuporte(mensagem json.RawMessage) (midia, campos string) {
 	}
 	sort.Strings(nomes)
 	return midia, strings.Join(nomes, ",")
+}
+
+// localizacao devolve o ponto de uma mensagem de localização (fixa ou em tempo
+// real), ou nil.
+func localizacao(mensagem json.RawMessage) *ports.Ponto {
+	type ponto struct {
+		Latitude  *float64 `json:"degreesLatitude"`
+		Longitude *float64 `json:"degreesLongitude"`
+	}
+	var m struct {
+		Fixa   ponto `json:"locationMessage"`
+		AoVivo ponto `json:"liveLocationMessage"`
+	}
+	if json.Unmarshal(mensagem, &m) != nil {
+		return nil
+	}
+	for _, p := range []ponto{m.Fixa, m.AoVivo} {
+		if p.Latitude != nil && p.Longitude != nil && math.Abs(*p.Latitude) <= 90 && math.Abs(*p.Longitude) <= 180 {
+			return &ports.Ponto{Latitude: *p.Latitude, Longitude: *p.Longitude}
+		}
+	}
+	return nil
 }

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
+	"github.com/thebrunm97/pmo-bot-go/internal/state"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
 	"github.com/thebrunm97/pmo-bot-go/internal/telemetry"
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
@@ -108,6 +109,11 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 		}
 	}
 
+	// O pino só serve quando o cadastro do sítio o pediu; segue como texto.
+	if payload.Localizacao != nil && h.esperaPonto(payload.From) {
+		payload.Body, payload.MidiaSemSuporte = state.TextoDoPonto(*payload.Localizacao), ""
+	}
+
 	if payload.MidiaSemSuporte != "" {
 		h.avisarMidiaSemSuporte(ctx, payload.From, payload.MidiaSemSuporte)
 		return admissao{status: admSemConteudo}
@@ -168,6 +174,14 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 	}
 	telemetry.WebhookRequestsTotal.WithLabelValues("success", canal).Inc()
 	return admissao{status: admProcessada}
+}
+
+func (h *Handler) esperaPonto(from string) bool {
+	phone := utils.SanitizePhone(from)
+	if h.cfg.SupabaseClient != nil {
+		phone, _ = h.cfg.SupabaseClient.ResolvePhone(from)
+	}
+	return state.EsperaPontoBR(h.cfg.HistoryManager, phone)
 }
 
 // avisarMidiaSemSuporte diz ao produtor que o bot não abre aquele tipo de

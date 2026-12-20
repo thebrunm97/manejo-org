@@ -208,3 +208,14 @@ func TestOpenArquivoInexistenteNaoDerruba(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, s)
 }
+
+func TestMunicipiosPorNome(t *testing.T) {
+	s := fixture(t)
+	ms, err := s.MunicipiosPorNome(context.Background(), " joão NEIVA ")
+	require.NoError(t, err)
+	require.Equal(t, []Municipio{{Nome: "João Neiva", UF: "ES"}}, ms)
+
+	ms, err = s.MunicipiosPorNome(context.Background(), "Lugar Nenhum")
+	require.NoError(t, err)
+	require.Empty(t, ms)
+}

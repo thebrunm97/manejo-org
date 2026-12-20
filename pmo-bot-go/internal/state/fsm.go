@@ -353,6 +353,38 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		}
 	}
 
+	// 3.0a Brasil: cadastro guiado do sítio e das áreas, logo após o cadastro ou
+	// quando o produtor pede para retomar. Ver onboarding_sitio_br.go.
+	if historyManager != nil && !ehTelefoneMZ(phone) {
+		st, ctxSt, _ := historyManager.GetFSMState(phone)
+		if ehEstadoSitioBR(st) || (st == StateInitial && pedeCadastroBR(body)) {
+			fluxo := &fluxoSitioBR{phone: phone, profile: profile, sb: sbClient, llm: llmClient, hist: historyManager, municipios: mcpServer,
+				enviar: func(texto string) {
+					sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
+				}}
+			if st == StateInitial {
+				if fluxo.iniciar("", "") {
+					return ProcessResult{Success: true, Reason: "sitio_br_iniciado"}
+				}
+			} else {
+				c := cadastroSitioDoContexto(ctxSt)
+				if r, tratado := fluxo.tratar(ctx, st, c, body); tratado {
+					return r
+				}
+				// Outro assunto: responde primeiro e depois lembra de onde parou.
+				lembrete := msgRetomarBR
+				if st == StateAguardandoPontoBR || st == StateConfirmandoPontoBR {
+					lembrete = fluxo.despedida(c)
+				}
+				defer func() {
+					if res.Success {
+						fluxo.enviar(lembrete)
+					}
+				}()
+			}
+		}
+	}
+
 	// 3.0b Resposta à pergunta de complemento de uma compra já gravada
 	// (tipo do insumo / peso da embalagem). Outro assunto segue o fluxo.
 	if historyManager != nil {

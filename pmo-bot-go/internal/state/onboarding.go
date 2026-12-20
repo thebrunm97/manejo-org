@@ -14,9 +14,9 @@ package state
 // A primeira versão deste fluxo exigia nome, propriedade, área e talhão antes
 // de liberar qualquer uso — quatro perguntas antes do produtor ver qualquer
 // valor. Agora o único dado obrigatório é o nome: ele já cria o profile
-// (`create_basic_profile`) e libera o uso do bot. Propriedade/área/talhão
-// ficam para uma etapa de complementação futura, que reaproveita a RPC
-// `setup_initial_profile` já existente — por isso ela não foi alterada aqui.
+// (`create_basic_profile`) e libera o uso do bot. Propriedade e áreas vêm logo
+// depois, em perguntas que o produtor pode adiar: onboarding_sitio_br.go no
+// Brasil e onboarding_machamba_mz.go em Moçambique.
 //
 // ESTRATÉGIA: EXTRAÇÃO ONE-SHOT, NÃO SLOT-FILLING
 //
@@ -40,8 +40,6 @@ import (
 	"unicode"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/history"
-	"github.com/thebrunm97/pmo-bot-go/internal/llm"
-	"github.com/thebrunm97/pmo-bot-go/internal/llm/schema"
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
@@ -189,29 +187,9 @@ func extrairDadosCadastro(ctx context.Context, llmClient LLMClient, texto string
 		prompt = promptExtracaoNomeDirecionado
 	}
 
-	raw, err := schema.Reflect[extracaoOnboarding]()
+	dados, err := extrairEstruturado[extracaoOnboarding](ctx, llmClient, "dados_cadastro", prompt, texto)
 	if err != nil {
-		return vazio, false, fmt.Errorf("onboarding: schema: %w", err)
-	}
-	esquema, err := schema.ForOpenRouter(raw, "dados_cadastro")
-	if err != nil {
-		return vazio, false, fmt.Errorf("onboarding: schema openrouter: %w", err)
-	}
-
-	resp, err := llmClient.GenerateContent(ctx, llm.ContentRequest{
-		SystemInstruction: prompt,
-		History: []llm.MensagemAgnostica{
-			{Role: llm.PapelUser, Content: texto},
-		},
-		Schema: esquema,
-	})
-	if err != nil {
-		return vazio, false, fmt.Errorf("onboarding: extração: %w", err)
-	}
-
-	dados, err := schema.DecodeAndValidate[extracaoOnboarding](resp.Texto)
-	if err != nil {
-		return vazio, false, fmt.Errorf("onboarding: decode: %w", err)
+		return vazio, false, fmt.Errorf("onboarding: %w", err)
 	}
 	return dados.DadosCadastro, dados.EhCadastro, nil
 }
@@ -219,7 +197,7 @@ func extrairDadosCadastro(ctx context.Context, llmClient LLMClient, texto string
 // resumoCadastro monta o texto de conferência mostrado antes de gravar.
 func resumoCadastro(phone string, d DadosCadastro) string {
 	return fmt.Sprintf(porPais(phone,
-		"Confere pra mim se está certo:\n\n👤 *Nome:* %s\n\nPosso cadastrar assim? Os dados da propriedade a gente completa depois.",
+		"Confere pra mim se está certo:\n\n👤 *Nome:* %s\n\nPosso cadastrar assim? Em seguida pergunto sobre o sítio.",
 		"Confirme se está certo:\n\n👤 *Nome:* %s\n\nPosso fazer o registo assim? A seguir pergunto onde fica a sua machamba."),
 		d.Nome)
 }
@@ -711,21 +689,21 @@ func finalizarCadastro(
 		return ProcessResult{Success: true, Reason: "onboarding_concluido"}
 	}
 
-	tokenURL := ""
-	tokenString, errOpaque := sbClient.GenerateOpaqueToken(usuario.ID)
-	if errOpaque != nil {
-		log.Printf("⚠️ [Onboarding] Falha ao gerar Opaque Token para %s: %v", phone, errOpaque)
-	} else {
-		baseURL := os.Getenv("FRONTEND_URL")
-		if baseURL == "" {
-			baseURL = "http://localhost:5173"
-		}
-		tokenURL = fmt.Sprintf("\n\nPara preencher os detalhes da sua propriedade no mapa, acesse o link seguro abaixo. Ele já está vinculado à sua conta:\n🔗 %s/auth/callback?code=%s", baseURL, tokenString)
+	// Brasil: as perguntas do sítio e das áreas vêm aqui mesmo, e o link do mapa
+	// fica para o fim (ver onboarding_sitio_br.go).
+	fluxo := &fluxoSitioBR{
+		phone:   phone,
+		profile: &supabase.Profile{ID: usuario.ID, Nome: dados.Nome},
+		sb:      sbClient,
+		hist:    historyManager,
+		enviar: func(texto string) {
+			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
+		},
 	}
-
-	sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, fmt.Sprintf(
-		"✅ *Cadastro criado, %s!* Pode começar a usar por aqui.%s",
-		primeiroNome(dados.Nome), tokenURL), respondWithAudio)
+	abertura := fmt.Sprintf("✅ *Cadastro criado, %s!*\n\n", primeiroNome(dados.Nome))
+	if !fluxo.iniciar(abertura, strings.TrimSpace(dados.PropriedadeNome)) {
+		fluxo.encerrar(cadastroSitio{}, strings.TrimSpace(abertura))
+	}
 
 	log.Printf("🎉 [Onboarding] Produtor cadastrado pelo WhatsApp: phone=%s user=%s", phone, usuario.ID)
 	return ProcessResult{Success: true, Reason: "onboarding_concluido"}
