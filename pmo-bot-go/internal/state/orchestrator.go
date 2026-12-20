@@ -158,14 +158,20 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	}
 	if o.SB != nil && profile != nil && profile.PmoAtivoID > 0 {
 		sb, pmo := o.SB, profile.PmoAtivoID
-		hitlMw.BuscarDuplicata = func(ctx context.Context, produto string, qtd float64, desde time.Time) (time.Time, bool) {
-			quando, achou, err := sb.RegistroIgualRecente(ctx, pmo, produto, qtd, desde)
+		hitlMw.BuscarDuplicata = func(ctx context.Context, produto string, qtd float64, desde time.Time) (time.Time, string, bool) {
+			quando, autor, achou, err := sb.RegistroIgualRecente(ctx, pmo, produto, qtd, desde)
 			if err != nil {
 				// Falha na checagem não pode travar o registro.
 				log.Printf("⚠️ [Duplicata] checagem falhou: %v", err)
-				return time.Time{}, false
+				return time.Time{}, "", false
 			}
-			return quando, achou
+			quem := ""
+			if autor != "" && autor != profile.ID {
+				if quem = sb.PrimeiroNome(ctx, autor); quem == "" {
+					quem = "Outra pessoa do sítio"
+				}
+			}
+			return quando, quem, achou
 		}
 	}
 	if o.BusinessEvaluator != nil && profile != nil {
@@ -186,6 +192,10 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	// intent × ferramenta a partir do uso real, para o corte ser feito com dado.
 	loopIntent := intentFromSystemPrompt(systemPrompt)
 
+	if profile != nil && profile.Ajudante {
+		// Só para a IA não oferecer o que vai ser negado: quem barra é CallTool.
+		tools = slices.DeleteFunc(slices.Clone(tools), func(f llm.FerramentaAgnostica) bool { return mcp.Barrada(profile, f.Name) })
+	}
 	todas := tools
 	tools = ferramentasDoAssunto(todas, userMessage, conversaAnterior)
 	reduzidas := len(tools) > 0 && tools[len(tools)-1].Name == ferramentaOutras

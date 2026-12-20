@@ -294,8 +294,10 @@ func (h *Handler) handleHITLResponse(phone, texto string, verdict HITLVerdict, t
 	// 1. Resolve active profile to obtain PMO ID
 	var pmoID int64
 	var userID string
+	var profile *supabase.Profile
 	if h.cfg.SupabaseClient != nil {
-		profile, err := h.cfg.SupabaseClient.GetProfileByPhone(phone)
+		var err error
+		profile, err = h.cfg.SupabaseClient.GetProfileByPhone(phone)
 		if err == nil && profile != nil {
 			pmoID = int64(profile.PmoAtivoID)
 			userID = profile.ID
@@ -331,6 +333,15 @@ func (h *Handler) handleHITLResponse(phone, texto string, verdict HITLVerdict, t
 			}
 
 			if verdict == HITLVerdictApprove {
+				if mcp.LoteBarrado(profile, draft.Operations) {
+					if err := h.cfg.HITLController.RejectDraft(ctx, draft.ID); err != nil {
+						log.Printf("⚠️ [HITL] Erro ao rejeitar rascunho: %v", err)
+					}
+					if h.cfg.WhatsAppClient != nil {
+						_ = h.cfg.WhatsAppClient.Send(context.Background(), ports.OutboundEnvelope{To: phone, Type: ports.OutboundTypeText, Text: "Não salvei nada. " + mcp.TextoSoDono(phone)})
+					}
+					return true
+				}
 				commitRes, err := h.cfg.HITLController.CommitDraft(ctx, draft.ID, userID, pmoID)
 				if err != nil {
 					log.Printf("❌ [HITL] Erro técnico no commit do rascunho %s: %v", draft.ID, err)

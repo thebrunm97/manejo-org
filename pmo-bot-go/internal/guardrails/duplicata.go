@@ -22,8 +22,9 @@ func fusoDoProdutor(phone string, sistema *time.Location) *time.Location {
 	return sistema
 }
 
-// TextoDuplicata avisa que um registro igual já foi anotado e quando.
-func TextoDuplicata(phone, produto string, qtd float64, tipo string, quando, agora time.Time) string {
+// TextoDuplicata avisa que um registro igual já foi anotado, quando e, se foi
+// outra pessoa do mesmo sítio, por quem: casais contam a mesma coisa duas vezes.
+func TextoDuplicata(phone, quem, produto string, qtd float64, tipo string, quando, agora time.Time) string {
 	mz := strings.HasPrefix(strings.TrimPrefix(phone, "+"), "258")
 	quando = quando.In(fusoDoProdutor(phone, agora.Location()))
 	dia := "hoje"
@@ -35,6 +36,10 @@ func TextoDuplicata(phone, produto string, qtd float64, tipo string, quando, ago
 	if mz {
 		repetido = "registo repetido"
 	}
-	return fmt.Sprintf("⚠️ Já anotei %s de %s (%s) %s às %s. Se é outra, confirme; se é %s, cancele para não ficar em dobro.",
-		tipo, produto, n, dia, quando.Format("15:04"), repetido)
+	anotou := "Já anotei"
+	if quem != "" {
+		anotou = quem + " já anotou"
+	}
+	return fmt.Sprintf("⚠️ %s %s de %s (%s) %s às %s. Se é outra, confirme; se é %s, cancele para não ficar em dobro.",
+		anotou, tipo, produto, n, dia, quando.Format("15:04"), repetido)
 }

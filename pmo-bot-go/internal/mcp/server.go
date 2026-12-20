@@ -148,6 +148,12 @@ type TenantCtx struct {
 	UserID        string
 	PropriedadeID int64
 	Telefone      string
+
+	// DonoID é o dono dos dados: igual a UserID, menos para quem ajuda no sítio
+	// de outra pessoa (Ajudante). Só para consultas; nas gravações vai UserID, e
+	// o banco descobre o dono (dono_para_registro).
+	DonoID   string
+	Ajudante bool
 }
 
 // ToolHandler é a nova assinatura para todos os handlers de ferramenta MCP.
@@ -370,6 +376,8 @@ func buildTenantCtx(profile *supabase.Profile) (TenantCtx, error) {
 		UserID:        profile.ID,
 		PropriedadeID: profile.PropriedadeAtivaID,
 		Telefone:      profile.Telefone,
+		DonoID:        profile.DonoDosDados(),
+		Ajudante:      profile.Ajudante,
 	}, nil
 }
 
@@ -408,6 +416,11 @@ func (s *Server) CallTool(
 	tool, ok := s.tools[name]
 	if !ok {
 		return nil, fmt.Errorf("tool not found: %s", name)
+	}
+	if Barrada(profile, name) {
+		log.Printf("telemetry event=ajudante_barrado tool=%s", name)
+		texto := TextoSoDono(tenant.Telefone)
+		return map[string]interface{}{"status": StatusRecusado, "message": texto, "resposta_direta": texto}, nil
 	}
 
 	ctx = withTenantUpdater(ctx, profile)

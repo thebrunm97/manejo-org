@@ -64,6 +64,12 @@ func (s *Server) handleConsultarRegistros(ctx context.Context, args map[string]i
 	if err != nil {
 		return nil, fmt.Errorf("erro ao consultar o caderno de campo: %w", err)
 	}
+	if tenant.Ajudante {
+		// O ajudante não vê o balanço, e a soma das compras e vendas é quase isso.
+		for i := range regs {
+			regs[i].ValorTotal = 0
+		}
+	}
 
 	var texto string
 	switch modo {
@@ -75,7 +81,9 @@ func (s *Server) handleConsultarRegistros(ctx context.Context, args map[string]i
 		texto = TextoConsulta(tenant.Telefone, grupo, f, regs, agora)
 		// A mensagem mostra só maxLinhasConsulta; o resto fica no app, ou no
 		// PDF para Moçambique, onde quase ninguém tem e-mail para usar o app.
-		if len(regs) > maxLinhasConsulta && ehMZ(tenant.Telefone) {
+		if tenant.Ajudante {
+			// Link e PDF são do dono; a lista termina no "e mais N".
+		} else if len(regs) > maxLinhasConsulta && ehMZ(tenant.Telefone) {
 			texto += "\n\n📄 Para ver todos, peça: *manda o caderno em PDF*."
 		} else if len(regs) > maxLinhasConsulta {
 			if link, err := s.linkApp(tenant.UserID, "/caderno"); err == nil {

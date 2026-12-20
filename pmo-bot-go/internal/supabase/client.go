@@ -74,6 +74,12 @@ type Profile struct {
 	// que o produtor aceitou por último (LGPD, auditoria B5). Vazio: nunca
 	// aceitou. A prova do aceite fica em consentimentos.
 	TermosVersaoAceita string `json:"termos_versao_aceita,omitempty"`
+
+	// Ajudante e DonoID: a pessoa registra no sítio de outra (ADR-012). Vêm de
+	// propriedade_membros a cada mensagem e nunca são gravados no perfil; ID
+	// continua sendo o de quem falou. Ver resolverVinculo.
+	Ajudante bool   `json:"-"`
+	DonoID   string `json:"-"`
 }
 
 type Talhao struct {
@@ -566,8 +572,17 @@ func (c *Client) SetResponsePreference(phone string, pref string) error {
 	return err
 }
 
-// GetProfileByPhone fetches the user's active profile using their phone number
+// GetProfileByPhone fetches the user's active profile using their phone number.
+// Para quem ajuda no sítio de outra pessoa, o plano e a propriedade são os do dono.
 func (c *Client) GetProfileByPhone(phone string) (*Profile, error) {
+	p, err := c.perfilPorTelefone(phone)
+	if err == nil && p != nil {
+		c.resolverVinculo(p)
+	}
+	return p, err
+}
+
+func (c *Client) perfilPorTelefone(phone string) (*Profile, error) {
 	phone = utils.SanitizePhone(phone)
 
 	// Fetch profile with active property and its talhões (Corrected nesting: properties -> talhoes)

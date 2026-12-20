@@ -106,7 +106,8 @@ func handleDuvidaFallback(ctx context.Context, wpClient ports.ChannelSender, tts
 	// ao comportamento real de produção antes desta limpeza.
 	var userMemories string
 	var activeBlock string
-	if profile != nil && profile.PmoAtivoID > 0 {
+	// A memória é por plano: a do dono não pode aparecer na conversa do ajudante.
+	if profile != nil && profile.PmoAtivoID > 0 && !profile.Ajudante {
 		// Busca 3-camadas (Redis recent -> Redis scored -> Supabase semantic)
 		if memoryCache != nil {
 			activeCtxFrags, errCtx := memoryCache.GetActiveContext(ctx, int64(profile.PmoAtivoID), body)
