@@ -235,6 +235,12 @@ func (s *Service) GetActiveContext(ctx context.Context, pmoID int64, queryText s
 
 	// 3. Supabase — busca semântica (temática) como fallback
 	slog.Debug("memory.GetActiveContext: redis miss, fallback supabase semântico")
+	// O embedding custa de 1 a 2 s e atrasa a resposta; sem nada guardado para
+	// este caderno (o caso comum), uma consulta rápida o dispensa.
+	if tem, err := s.sb.HasMemoryCache(ctx, pmoID); err != nil || !tem {
+		telemetry.MemoryCacheReadHits.WithLabelValues("miss").Inc()
+		return nil, err
+	}
 	embCtx, cancelEmb := context.WithTimeout(ctx, 2*time.Second)
 	defer cancelEmb()
 	emb, embErr := getEmbeddingWithContext(embCtx, s.sb, queryText, "CONSULTA")

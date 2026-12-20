@@ -80,6 +80,32 @@ func (c *Client) SaveMemoryCache(ctx context.Context, pmoID int64, userID, fragm
 	return nil
 }
 
+// HasMemoryCache diz se o caderno tem algum fragmento de memória ainda válido.
+func (c *Client) HasMemoryCache(ctx context.Context, pmoID int64) (bool, error) {
+	reqURL := fmt.Sprintf("%s/rest/v1/pmo_memory_cache?select=id&limit=1&pmo_id=eq.%d&expires_at=gt.%s",
+		c.config.URL, pmoID, time.Now().UTC().Format("2006-01-02T15:04:05Z"))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return false, fmt.Errorf("supabase.HasMemoryCache: falha ao criar request: %w", err)
+	}
+	c.setHeaders(req)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return false, fmt.Errorf("supabase.HasMemoryCache: falha no GET: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		respBody, _ := io.ReadAll(resp.Body)
+		return false, fmt.Errorf("supabase.HasMemoryCache: erro da API %d: %s", resp.StatusCode, string(respBody))
+	}
+	var linhas []struct{}
+	if err := json.NewDecoder(resp.Body).Decode(&linhas); err != nil {
+		return false, fmt.Errorf("supabase.HasMemoryCache: falha ao parsear resposta: %w", err)
+	}
+	return len(linhas) > 0, nil
+}
+
 func (c *Client) MatchMemoryCache(ctx context.Context, pmoID int64, embedding []float32, threshold float32, limit int) ([]MatchPMOMemoryCacheResult, error) {
 	params := MatchPMOMemoryCacheParams{
 		PmoID:     pmoID,

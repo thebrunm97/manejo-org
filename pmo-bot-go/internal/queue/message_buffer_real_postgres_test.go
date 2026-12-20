@@ -318,7 +318,7 @@ func TestMessageQueue_MarkAIPending_BufferMath_RealPostgreSQL_Integration(t *tes
 		defer deleteTestJobsByPhone(t, localURL, serviceRoleKey, phone)
 		jobID := insertRawJobForMarkAIPending(t, localURL, serviceRoleKey, phone, testMsgID("kill-switch-1", phone))
 
-		if err := mgr.MarkAIPending(ctx, jobID, "texto", false, time.Now()); err != nil {
+		if err := mgr.MarkAIPending(ctx, &Job{ID: jobID, FromPhone: phone, CreatedAt: time.Now()}, "texto", false); err != nil {
 			t.Fatalf("MarkAIPending falhou: %v", err)
 		}
 
@@ -337,7 +337,7 @@ func TestMessageQueue_MarkAIPending_BufferMath_RealPostgreSQL_Integration(t *tes
 		jobID := insertRawJobForMarkAIPending(t, localURL, serviceRoleKey, phone, testMsgID("max-cap-1", phone))
 
 		createdAt := time.Now().Add(-1 * time.Second) // fragmento "chegou" 1s atrás
-		if err := mgr.MarkAIPending(ctx, jobID, "texto", false, createdAt); err != nil {
+		if err := mgr.MarkAIPending(ctx, &Job{ID: jobID, FromPhone: phone, CreatedAt: createdAt}, "texto", false); err != nil {
 			t.Fatalf("MarkAIPending falhou: %v", err)
 		}
 

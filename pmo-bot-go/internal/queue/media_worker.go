@@ -101,6 +101,8 @@ func (w *MediaWorker) Run(ctx context.Context, workerID string) {
 			case <-ctx.Done():
 				return
 			case <-time.After(waitTime):
+			case <-w.cfg.Queue.temMidia:
+				idleCount = 0
 			}
 		}
 	}
@@ -150,7 +152,7 @@ func (w *MediaWorker) tick(ctx context.Context, workerID string) (bool, error) {
 		return true, nil
 	}
 
-	if err := w.cfg.Queue.MarkAIPending(ctx, job.ID, bodyText, respondAudio, job.CreatedAt); err != nil {
+	if err := w.cfg.Queue.MarkAIPending(ctx, job, bodyText, respondAudio); err != nil {
 		log.Printf("❌ [MediaWorker-%s] Falha ao avançar job %s para ai_pending: %v", workerID, job.ID, err)
 		_ = w.cfg.Queue.MarkFailed(ctx, job.ID, "mark_ai_pending_failed: "+err.Error(), job.AttemptCount)
 		return true, nil

@@ -106,6 +106,8 @@ func (w *AIWorker) Run(ctx context.Context, workerID string) {
 			case <-ctx.Done():
 				return
 			case <-time.After(waitTime):
+			case <-w.cfg.Queue.temIA:
+				idleCount = 0
 			}
 		}
 	}
