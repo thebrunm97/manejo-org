@@ -16,6 +16,7 @@ type Lembrete struct {
 	Telefone string    `json:"telefone"`
 	Texto    string    `json:"texto"`
 	Quando   time.Time `json:"quando"`
+	Tipo     string    `json:"tipo"` // "aviso" não foi pedido pelo produtor
 	// EnviadoEm só vem preenchido em UltimoLembreteEnviado.
 	EnviadoEm time.Time `json:"enviado_em"`
 }
@@ -38,7 +39,7 @@ func (c *Client) CriarLembrete(ctx context.Context, userID string, l Lembrete) (
 // ListarLembretes devolve os pendentes do produtor, do mais próximo ao mais distante.
 func (c *Client) ListarLembretes(ctx context.Context, userID string) ([]Lembrete, error) {
 	body, err := c.doRequestWithContext(ctx, http.MethodGet, fmt.Sprintf(
-		"%s/rest/v1/lembretes?user_id=eq.%s&status=eq.pendente&select=id,telefone,texto,quando&order=quando.asc",
+		"%s/rest/v1/lembretes?user_id=eq.%s&status=eq.pendente&tipo=eq.lembrete&select=id,telefone,texto,quando&order=quando.asc",
 		c.config.URL, url.QueryEscape(userID)), nil)
 	if err != nil {
 		return nil, err
@@ -50,7 +51,7 @@ func (c *Client) ListarLembretes(ctx context.Context, userID string) ([]Lembrete
 // LembretesCriadosDesde devolve os pendentes que o produtor pediu a partir de desde.
 func (c *Client) LembretesCriadosDesde(ctx context.Context, userID string, desde time.Time) ([]Lembrete, error) {
 	body, err := c.doRequestWithContext(ctx, http.MethodGet, fmt.Sprintf(
-		"%s/rest/v1/lembretes?user_id=eq.%s&status=eq.pendente&criado_em=gte.%s&select=id,telefone,texto,quando&order=quando.asc",
+		"%s/rest/v1/lembretes?user_id=eq.%s&status=eq.pendente&tipo=eq.lembrete&criado_em=gte.%s&select=id,telefone,texto,quando&order=quando.asc",
 		c.config.URL, url.QueryEscape(userID), url.QueryEscape(desde.UTC().Format(time.RFC3339))), nil)
 	if err != nil {
 		return nil, err
@@ -86,7 +87,7 @@ func (c *Client) LembreteEnviado(ctx context.Context, id string) error {
 // depois de desde, ou nil.
 func (c *Client) UltimoLembreteEnviado(ctx context.Context, userID string, desde time.Time) (*Lembrete, error) {
 	body, err := c.doRequestWithContext(ctx, http.MethodGet, fmt.Sprintf(
-		"%s/rest/v1/lembretes?user_id=eq.%s&status=eq.enviado&enviado_em=gt.%s&select=id,telefone,texto,quando,enviado_em&order=enviado_em.desc&limit=1",
+		"%s/rest/v1/lembretes?user_id=eq.%s&status=eq.enviado&tipo=eq.lembrete&enviado_em=gt.%s&select=id,telefone,texto,quando,enviado_em&order=enviado_em.desc&limit=1",
 		c.config.URL, url.QueryEscape(userID), url.QueryEscape(desde.UTC().Format(time.RFC3339))), nil)
 	if err != nil {
 		return nil, err

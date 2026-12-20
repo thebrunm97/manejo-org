@@ -26,7 +26,6 @@ var HighRiskIrreversibleTools = map[string]string{
 	"criar_talhao":                 "Criação de Talhão",
 	"criar_canteiros":              "Criação de Canteiros em Lote",
 	"deletar_caderno_campo":        "Exclusão de Registro de Campo",
-	"registrar_cota_cooperativa":   "Compromisso de Cota com Cooperativa",
 }
 
 // HITLRecord represents a pending approval stored in hitl_pending.
@@ -498,7 +497,7 @@ func FormatArgsForHuman(phone string, args map[string]interface{}) string {
 	// Quantidade e dose entram como campos virtuais, já juntas com a unidade.
 	juntos := map[string]string{}
 
-	for _, par := range [][2]string{{"quantidade_valor", "quantidade_unidade"}, {"quantidade", "unidade"}, {"dosagem_valor", "dosagem_unidade"}, {"quantidade_comprometida", "unidade"}} {
+	for _, par := range [][2]string{{"quantidade_valor", "quantidade_unidade"}, {"quantidade", "unidade"}, {"dosagem_valor", "dosagem_unidade"}} {
 		v, u := args[par[0]], args[par[1]]
 		if _, ok := args[par[0]]; ok && !vazio(v) {
 			q := formatValueCleanly(v, 0, moeda)
@@ -591,14 +590,14 @@ var nomesCampo = map[string]string{
 	"destino_inicial": "Destino", "destinacao": "Destinação", "sistema_organico": "Certificado orgânico",
 	"cultura_destino": "Para a cultura", "epoca_frequencia": "Época/frequência", "canteiro_numero": "Canteiro",
 	"area_total_ha": "Área total (ha)", "municipio": "Município", "modalidade_predominante": "Modalidade",
-	"data_prevista_entrega": "Entrega prevista", "peso_total_kg": "Peso total (kg)",
+	"demanda": "Demanda", "data_entrega": "Entrega até", "peso_total_kg": "Peso total (kg)",
 	"nome_talhao": "Talhão", "area_hectares": "Área (ha)", "quantidade_canteiros": "Canteiros", "identificador_inicial": "Primeiro canteiro",
 }
 
 // ordemCampos: primeiro o quê, depois quanto e quando. "…" é o lugar dos campos
 // fora da lista; o local fecha, porque é onde se avisa que ele não foi informado.
 var ordemCampos = []string{
-	"tipo_manejo", "item_area", "acao", "identificador_pilha", "nome_talhao",
+	"demanda", "tipo_manejo", "item_area", "acao", "identificador_pilha", "nome_talhao",
 	"produto", "item", "produto_insumo", "produto_manejo", "descricao", "cultura", "especies", "nome", "tipo", "tipo_limpeza", "produto_utilizado",
 	"#quantidade", "#dose", "dosagem",
 	"valor_total", "valor", "valor_pago", "valor_unitario", "preco",

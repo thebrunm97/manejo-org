@@ -929,9 +929,6 @@ func main() {
 		go weather.StartWeatherJob(context.Background(), sbClient, weatherAPIKey)
 	}
 
-	// --- Planting Reminders Job ---
-	go jobs.StartPlantioReminderJob(sbClient, deliveryManager)
-
 	// --- Knowledge Worker Pool (async ingestion pipeline) ---
 	// Concurrency is configurable via KNOWLEDGE_WORKER_CONCURRENCY (default: 2).
 	knowledgeWorkerConcurrency := parseEnvInt("KNOWLEDGE_WORKER_CONCURRENCY", 2)
@@ -939,7 +936,7 @@ func main() {
 	go knowledgeWorker.Start(appCtx)
 	log.Printf("✅ [KnowledgeWorker] Worker pool iniciado (%d workers)", knowledgeWorkerConcurrency)
 
-	// --- Lembretes pedidos pelo produtor ---
+	// --- Lembretes pedidos pelo produtor e avisos da cooperativa ---
 	go jobs.EnviarLembretes(appCtx, sbClient, deliveryManager, historyManager)
 
 	// --- Start ---

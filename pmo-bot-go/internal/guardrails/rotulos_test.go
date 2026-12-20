@@ -13,7 +13,7 @@ import (
 func TestTodoCampoConfirmadoTemRotulo(t *testing.T) {
 	srv := mcp.NewServer(nil, nil, nil, nil)
 	srv.InitializeTools()
-	naoAparecem := map[string]bool{"confirmed": true, "dry_run": true, "talhao_id": true, "demanda_id": true, "quantidade_comprometida": true,
+	naoAparecem := map[string]bool{"confirmed": true, "dry_run": true, "talhao_id": true, 
 		// vão juntas com a quantidade
 		"quantidade": true, "unidade": true, "quantidade_valor": true, "quantidade_unidade": true, "dosagem_valor": true, "dosagem_unidade": true}
 	for _, f := range srv.ListTools() {

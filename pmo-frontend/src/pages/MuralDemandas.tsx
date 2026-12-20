@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-toastify';
-import { DemandaColetiva } from '../domain/coletivo/coletivoTypes';
+import { CotaStatus, DemandaColetiva } from '../domain/coletivo/coletivoTypes';
+import { buscarMinhasOfertas, formatarPrazo, ofertarDemanda, rotuloOferta } from '../services/demandasService';
 
 const AlertCircle = ({ className }: { className?: string }) => (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -27,6 +28,7 @@ const AlertCircle = ({ className }: { className?: string }) => (
 const MuralDemandas: React.FC = () => {
     const { profile, currentPropriedade } = useAuth();
     const [demandas, setDemandas] = useState<DemandaColetiva[]>([]);
+    const [minhasOfertas, setMinhasOfertas] = useState<Record<string, { quantidade: number; status: CotaStatus }>>({});
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedDemanda, setSelectedDemanda] = useState<DemandaColetiva | null>(null);
@@ -59,11 +61,13 @@ const MuralDemandas: React.FC = () => {
                 .from('demandas_coletivas')
                 .select('*')
                 .in('cooperativa_id', orgIds)
-                .eq('status', 'aberta')
+                .in('status', ['aberta', 'em_captacao'])
+                .gte('data_entrega', new Date().toLocaleDateString('en-CA'))
                 .order('data_entrega', { ascending: true });
 
             if (error) throw error;
             setDemandas(data || []);
+            setMinhasOfertas(await buscarMinhasOfertas(currentPropriedade.id));
         } catch (error: any) {
             toast.error('Erro ao carregar mural: ' + error.message);
         } finally {
@@ -74,6 +78,14 @@ const MuralDemandas: React.FC = () => {
     useEffect(() => {
         fetchMural();
     }, [currentPropriedade?.id]);
+
+    const fecharDetalhes = () => {
+        setIsDetailModalOpen(false);
+        setSelectedDemanda(null);
+    };
+
+    const minhaOferta = selectedDemanda ? minhasOfertas[selectedDemanda.id] : undefined;
+    const podeOfertar = !minhaOferta || ['pendente', 'recusada', 'cancelada'].includes(minhaOferta.status);
 
     const handleOfertar = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -87,18 +99,9 @@ const MuralDemandas: React.FC = () => {
 
         setOfertando(true);
         try {
-            const { error } = await supabase.rpc('create_demanda_intencao', {
-                p_payload: {
-                    demanda_id: selectedDemanda.id,
-                    propriedade_id: currentPropriedade.id,
-                    volume_ofertado: parsedVolume,
-                    status_intencao: 'pendente'
-                }
-            });
+            await ofertarDemanda(selectedDemanda.id, currentPropriedade.id, parsedVolume);
 
-            if (error) throw error;
-
-            toast.success('Oferta registrada! A cooperativa analisará sua proposta.');
+            toast.success('Oferta enviada! Você será avisado no WhatsApp quando a cooperativa responder.');
             setSelectedDemanda(null);
             setVolumeOferta('');
             fetchMural();
@@ -184,10 +187,13 @@ const MuralDemandas: React.FC = () => {
                                 {demanda.titulo}
                             </h3>
                             <p className="text-xs text-slate-400 mb-6 font-medium">
-                                Prazo: {demanda.data_entrega && !isNaN(new Date(demanda.data_entrega).getTime())
-                                    ? new Date(demanda.data_entrega).toLocaleDateString('pt-BR')
-                                    : 'A combinar'}
+                                Prazo: {formatarPrazo(demanda.data_entrega)}
                             </p>
+                            {minhasOfertas[demanda.id] && (
+                                <p className="text-xs font-bold text-emerald-700 mb-6">
+                                    Sua oferta: {minhasOfertas[demanda.id].quantidade} {demanda.unidade} ({rotuloOferta[minhasOfertas[demanda.id].status].toLowerCase()})
+                                </p>
+                            )}
 
                             <div className="mt-auto space-y-4">
                                 <div className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl">
@@ -223,7 +229,7 @@ const MuralDemandas: React.FC = () => {
                     <div className="bg-white rounded-[32px] md:rounded-[40px] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto transform animate-in zoom-in-95 duration-300">
                         <div className="p-6 md:p-8 border-b border-slate-50 relative bg-emerald-600 text-white">
                             <button
-                                onClick={() => setIsDetailModalOpen(false)}
+                                onClick={fecharDetalhes}
                                 className="absolute top-4 right-4 md:top-6 md:right-6 p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-full transition-all"
                             >
                                 <X className="w-5 h-5" />
@@ -267,7 +273,7 @@ const MuralDemandas: React.FC = () => {
                                         </div>
                                         <div className="p-3 md:p-4 bg-slate-50 rounded-[20px] md:rounded-[24px] border border-slate-100">
                                             <p className="text-[9px] md:text-[10px] text-slate-400 font-black uppercase tracking-tighter">Entrega até</p>
-                                            <p className="text-xs md:text-sm font-black text-slate-700">{new Date(selectedDemanda.data_entrega).toLocaleDateString('pt-BR')}</p>
+                                            <p className="text-xs md:text-sm font-black text-slate-700">{formatarPrazo(selectedDemanda.data_entrega)}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -283,18 +289,20 @@ const MuralDemandas: React.FC = () => {
 
                         <div className="p-6 md:p-8 border-t border-slate-50 bg-slate-50/50 flex flex-col md:flex-row gap-3 md:gap-4">
                             <button
-                                onClick={() => setIsDetailModalOpen(false)}
+                                onClick={fecharDetalhes}
                                 className="flex-1 py-3 md:py-4 text-slate-400 font-black text-[10px] md:text-xs uppercase tracking-widest hover:text-slate-600 transition-colors order-2 md:order-1"
                             >
                                 Voltar ao Mural
                             </button>
                             <button
+                                disabled={!podeOfertar}
                                 onClick={() => {
+                                    setVolumeOferta(minhaOferta ? String(minhaOferta.quantidade) : '');
                                     setIsDetailModalOpen(false);
                                 }}
-                                className="flex-[2] py-3 md:py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl md:rounded-2xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-emerald-600/20 active:scale-95 order-1 md:order-2"
+                                className="disabled:opacity-50 disabled:pointer-events-none flex-[2] py-3 md:py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl md:rounded-2xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-emerald-600/20 active:scale-95 order-1 md:order-2"
                             >
-                                Iniciar Oferta
+                                {!podeOfertar ? 'Oferta já aceita' : minhaOferta ? 'Corrigir oferta' : 'Iniciar oferta'}
                             </button>
                         </div>
                     </div>
@@ -329,7 +337,7 @@ const MuralDemandas: React.FC = () => {
                                 <div className="bg-amber-50 border border-amber-100 p-4 rounded-2xl flex gap-3">
                                     <AlertCircle className="w-5 h-5 text-amber-500 shrink-0" />
                                     <p className="text-[11px] text-amber-800 font-medium">
-                                        Ao ofertar, você manifesta interesse em comprometer parte da sua safra para este contrato. A cooperativa entrará em contato para confirmar.
+                                        Ao ofertar, você manifesta interesse em comprometer parte da sua safra para este contrato. A cooperativa aceita ou não, e você é avisado no WhatsApp. Até lá, pode ofertar de novo para corrigir a quantidade.
                                     </p>
                                 </div>
 
@@ -338,6 +346,7 @@ const MuralDemandas: React.FC = () => {
                                     <input
                                         required
                                         type="number"
+                                        step="any"
                                         placeholder="0.00"
                                         value={volumeOferta}
                                         onChange={(e) => setVolumeOferta(e.target.value)}
@@ -355,7 +364,7 @@ const MuralDemandas: React.FC = () => {
                                     {ofertando ? (
                                         <Loader2 className="w-5 h-5 animate-spin mx-auto" />
                                     ) : (
-                                        'Confirmar Intenção'
+                                        'Enviar oferta'
                                     )}
                                 </button>
                                 <button

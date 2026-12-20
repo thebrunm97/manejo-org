@@ -833,10 +833,6 @@ func dispatchEntity(ctx context.Context, entity llm.AcaoEstruturada, profile *su
 	case "registro_financeiro":
 		return handleRegistroFinanceiro(ctx, extracted, profile, sbClient, wpClient, ttsClient, phone, respondWithAudio, historyManager)
 
-	case "assumir_cota":
-		// Note: handleAssumirCota might need similar refactor if used in loops, but for now we focus on records
-		return handleAssumirCota(ctx, extracted, profile, sbClient, wpClient, llmClient, ttsClient, phone, body, respondWithAudio, startTime, routerModel, routerModel)
-
 	case "duvida":
 		return handleDuvidaFallback(ctx, wpClient, ttsClient, phone, llmClient, body, respondWithAudio, sbClient, profile, startTime, 0, 0, string(routedIntent), filteredTools, guard, historyManager, mcpServer, agentDomain, fastRouterRes, memoryCache)
 

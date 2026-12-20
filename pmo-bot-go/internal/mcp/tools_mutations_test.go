@@ -106,20 +106,3 @@ func TestPlantioEManejoPedemConfirmacao(t *testing.T) {
 	capina := chamar("registrar_manejo_campo", map[string]interface{}{"tipo_manejo": "Capina", "confirmed": true})
 	assert.Equal(t, "Manejo gravado no caderno: Capina.", capina["message"])
 }
-
-func TestHandleRegistrarCotaCooperativa_Validation(t *testing.T) {
-	server := &Server{}
-	ctx := context.Background()
-	tenant := TenantCtx{UserID: "user-123", PropriedadeID: 5}
-
-	res, err := server.handleRegistrarCotaCooperativa(ctx, map[string]interface{}{"quantidade_comprometida": 100.0}, tenant)
-	assert.Error(t, err)
-	assert.Nil(t, res)
-	assert.Contains(t, err.Error(), "demanda_id é obrigatório")
-
-	// Invalid Quantidade (<= 0)
-	res, err = server.handleRegistrarCotaCooperativa(ctx, map[string]interface{}{"demanda_id": "1", "quantidade_comprometida": -5.0}, tenant)
-	assert.Error(t, err)
-	assert.Nil(t, res)
-	assert.Contains(t, err.Error(), "maior que zero")
-}

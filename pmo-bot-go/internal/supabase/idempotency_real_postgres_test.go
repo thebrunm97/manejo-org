@@ -11,7 +11,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"testing"
 	"time"
@@ -275,105 +274,4 @@ func TestIdempotency_RealPostgreSQL_Integration(t *testing.T) {
 		}
 		t.Logf("✅ Deduplicação de Transação Financeira com Rateio confirmada no PostgreSQL real (ID: %v).", transacaoID)
 	})
-
-	// 6. Testar Deduplicação Real de Cotas de Produtores (cotas_produtores)
-	t.Run("Validar_Deduplicacao_Real_PostgreSQL_CotasProdutores", func(t *testing.T) {
-		// 1. Criar organização cooperativa para a demanda
-		coopURL := localURL + "/rest/v1/organizacoes"
-		coopSlugSuffix := time.Now().UnixNano()
-		coopBody, _ := json.Marshal(map[string]interface{}{
-			"nome": fmt.Sprintf("Cooperativa Teste %d", coopSlugSuffix),
-			"tipo": "cooperativa",
-			"slug": fmt.Sprintf("cooperativa-teste-%d", coopSlugSuffix),
-		})
-		coopReq, _ := http.NewRequestWithContext(ctx, http.MethodPost, coopURL, bytes.NewReader(coopBody))
-		coopReq.Header.Set("apikey", serviceRoleKey)
-		coopReq.Header.Set("Authorization", "Bearer "+serviceRoleKey)
-		coopReq.Header.Set("Content-Type", "application/json")
-		coopReq.Header.Set("Prefer", "return=representation")
-		coopResp, err := http.DefaultClient.Do(coopReq)
-		if err != nil {
-			t.Fatalf("Falha ao criar cooperativa no Postgres local: %v", err)
-		}
-		defer coopResp.Body.Close()
-		var createdCoop []struct {
-			ID int64 `json:"id"`
-		}
-		json.NewDecoder(coopResp.Body).Decode(&createdCoop)
-		if len(createdCoop) == 0 {
-			t.Fatalf("Falha ao obter ID da cooperativa criada")
-		}
-		coopID := createdCoop[0].ID
-
-		// 2. Criar uma demanda aberta vinculada à cooperativa
-		demandaURL := localURL + "/rest/v1/demandas_coletivas"
-		demandaBody, _ := json.Marshal(map[string]interface{}{
-			"titulo":              fmt.Sprintf("Demanda Teste %d", time.Now().UnixNano()),
-			"cultura":             "Tomate Italiano Orgânico",
-			"unidade":             "kg",
-			"quantidade_total":    5000.0,
-			"data_entrega":        time.Now().AddDate(0, 2, 0).Format("2006-01-02"),
-			"status":              "aberta",
-			"modalidade_exigida":  "ORGANICO",
-			"criado_por":          profileID,
-			"cooperativa_id":      coopID,
-		})
-		demReq, _ := http.NewRequestWithContext(ctx, http.MethodPost, demandaURL, bytes.NewReader(demandaBody))
-		demReq.Header.Set("apikey", serviceRoleKey)
-		demReq.Header.Set("Authorization", "Bearer "+serviceRoleKey)
-		demReq.Header.Set("Content-Type", "application/json")
-		demReq.Header.Set("Prefer", "return=representation")
-		demResp, err := http.DefaultClient.Do(demReq)
-		if err != nil {
-			t.Fatalf("Falha ao criar demanda no Postgres local: %v", err)
-		}
-		defer demResp.Body.Close()
-
-		demBodyBytes, _ := io.ReadAll(demResp.Body)
-		if demResp.StatusCode >= 400 {
-			t.Fatalf("Erro ao criar demanda (%d): %s", demResp.StatusCode, string(demBodyBytes))
-		}
-
-		var createdDem []struct {
-			ID string `json:"id"`
-		}
-		json.Unmarshal(demBodyBytes, &createdDem)
-		if len(createdDem) == 0 {
-			t.Fatalf("Falha ao obter ID da demanda criada. Body: %s", string(demBodyBytes))
-		}
-		demandaID := createdDem[0].ID
-
-		cotaKey := fmt.Sprintf("sha256-cota-real-db-%d", time.Now().UnixNano())
-		ctxWithKey := context.WithValue(ctx, "idempotency_key", cotaKey)
-
-		// 1ª Chamada (Criação de Cota + Cronograma)
-		err = client.RegistrarCotaComCronograma(ctxWithKey, map[string]interface{}{
-			"demanda_id":     demandaID,
-			"propriedade_id": propriedadeID,
-			"usuario_id":     profileID,
-			"quantidade":     500.0,
-			"data_plantio":   time.Now().AddDate(0, 1, 0).Format("2006-01-02"),
-			"observacao_ia":  "Cota teste no Postgres real",
-			"idempotency_key": cotaKey,
-		})
-		if err != nil {
-			t.Fatalf("Falha na 1ª criação de cota no Postgres real: %v", err)
-		}
-
-		// 2ª Chamada (Retry com a mesma chave)
-		err = client.RegistrarCotaComCronograma(ctxWithKey, map[string]interface{}{
-			"demanda_id":     demandaID,
-			"propriedade_id": propriedadeID,
-			"usuario_id":     profileID,
-			"quantidade":     500.0,
-			"data_plantio":   time.Now().AddDate(0, 1, 0).Format("2006-01-02"),
-			"observacao_ia":  "Cota teste no Postgres real",
-			"idempotency_key": cotaKey,
-		})
-		if err != nil {
-			t.Fatalf("Falha na 2ª criação de cota (retry) no Postgres real: %v", err)
-		}
-		t.Logf("✅ Deduplicação de Cotas de Produtores confirmada no PostgreSQL real.")
-	})
 }
-

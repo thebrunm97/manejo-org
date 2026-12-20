@@ -32,6 +32,10 @@ type ToolOptions struct {
 // para não deixar o LLM anunciar como feito algo que não foi gravado.
 const MotivoConfirmacaoPendente = "confirmacao_pendente"
 
+// StatusRecusado marca um resultado que não gravou, mas cuja "message" o produtor
+// pode ler como está (as dos outros status são instruções para a IA).
+const StatusRecusado = "recusado"
+
 // Validator instance (thread-safe, can be shared)
 var validate = validator.New()
 

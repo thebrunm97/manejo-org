@@ -67,7 +67,7 @@ var acoesConfirmacao = map[string]string{
 	"adicionar_insumo_pmo":         "a inclusão do insumo no plano de manejo",
 	"atualizar_propriedade":        "a mudança nos dados da propriedade",
 	"cadastrar_propriedade":        "o cadastro da propriedade",
-	"registrar_cota_cooperativa":   "o compromisso com a cooperativa",
+	"registrar_cota_cooperativa":   "a oferta para a cooperativa",
 	"registrar_avicultura":         "o registro das aves",
 }
 

@@ -116,7 +116,39 @@ Devolve os lembretes vencidos da tabela `lembretes` e os marca como `enviando`. 
 - **Argumentos:** `p_limite integer` (padrão 50).
 - **Acesso:** só `service_role`. O produtor lê os próprios lembretes pela tabela (RLS) e cria ou cancela pela conversa.
 - **Ação:** a reserva é atômica (`FOR UPDATE SKIP LOCKED`), então dois bots no ar durante um deploy não enviam o mesmo aviso. Reserva sem confirmação há mais de 10 min volta a ser tentada; vencido há mais de 24 h vira `expirado`.
-- **Retorno:** linhas `id, telefone, texto, quando`.
+- **Retorno:** linhas `id, telefone, texto, quando, tipo`. `lembrete` foi pedido pelo produtor; `aviso` vem da cooperativa e é enviado como está.
+
+### `agendar_aviso`
+Põe um aviso da cooperativa na fila dos lembretes, entre 7h e 20h no horário de quem recebe.
+- **Argumentos:** `p_user_id uuid`, `p_texto text` (`{moeda}` vira `R$` ou `MT`). Sem telefone no perfil, não faz nada.
+- **Acesso:** só outras funções do banco.
+
+## 2.5. RPCs da Cooperativa
+
+Uma demanda (`demandas_coletivas`) pertence à organização de `cooperativa_id`. As ofertas ficam em
+`cotas_produtores`, uma por propriedade em cada demanda, e só mudam por estas funções. Um trigger
+soma as ofertas aceitas em `demandas_coletivas.quantidade_assumida`. `demandas_intencoes` é só histórico.
+
+### `create_demanda_coletiva`
+Publica uma demanda e avisa no WhatsApp os produtores da organização (trigger `avisar_nova_demanda`, um aviso por produtor).
+- **Argumentos:** `p_payload jsonb` (`titulo`, `descricao`, `cultura`, `unidade`, `quantidade_total`, `preco_referencia`, `data_entrega`, `modalidade_exigida`, `cooperativa_id`). Status e total do payload são ignorados.
+- **Acesso:** `is_gestor_organizacao`.
+
+### `ofertar_demanda`
+O produtor oferta para uma demanda aberta da organização dele. Ofertar de novo corrige a quantidade, enquanto a oferta não foi aceita.
+- **Argumentos:** `p_demanda_id uuid`, `p_propriedade_id bigint`, `p_quantidade numeric`, `p_observacao text`, `p_user_id uuid` (só service_role, usado pelo bot).
+- **Retorno:** `{ cota_id, status, quantidade }`.
+- **Erros com código:** `DEMANDA_ENCERRADA`, `OFERTA_ACEITA`, `ERRO_CAPACIDADE` (só em kg). As telas tiram o código e mostram o resto.
+
+### `listar_ofertas_demanda`
+Ofertas de uma demanda, com o nome do produtor e da propriedade.
+- **Argumentos:** `p_demanda_id uuid`. **Acesso:** `is_gestor_organizacao`.
+- **Retorno:** linhas `id, produtor, propriedade, quantidade, status, observacao, created_at`.
+
+### `responder_oferta`
+A coordenação aceita ou recusa, e o produtor é avisado no WhatsApp. Pode voltar atrás enquanto nada foi entregue.
+- **Argumentos:** `p_cota_id uuid`, `p_aceitar boolean`. **Acesso:** `is_gestor_organizacao`.
+- **Retorno:** o novo status (`confirmada` ou `recusada`).
 
 ---
 
