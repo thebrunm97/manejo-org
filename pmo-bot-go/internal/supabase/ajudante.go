@@ -24,12 +24,15 @@ func (p *Profile) DonoDosDados() string {
 // Quem tem plano próprio não é ajudante na primeira versão, e nem é consultado.
 // Se a consulta falhar, a pessoa fica como ajudante sem sítio: tratá-la como
 // produtor novo abriria o cadastro de uma propriedade que ela não tem.
+//
+// O pmos! da consulta é necessário: limites_seguranca também liga planos e
+// propriedades, e sem dizer por onde ir o PostgREST recusa (PGRST201).
 func (c *Client) resolverVinculo(p *Profile) {
 	if p.PmoAtivoID != 0 || p.PropriedadeAtivaID != 0 || p.ID == "" {
 		return
 	}
 	body, err := c.doRequest(http.MethodGet, fmt.Sprintf(
-		"%s/rest/v1/propriedade_membros?user_id=eq.%s&removido_em=is.null&limit=1&select=propriedade_id,propriedades(user_id,modalidade_predominante,tem_producao_paralela,talhoes(id,nome,modalidade_producao),pmos(id,user_id))",
+		"%s/rest/v1/propriedade_membros?user_id=eq.%s&removido_em=is.null&limit=1&select=propriedade_id,propriedades(user_id,modalidade_predominante,tem_producao_paralela,talhoes(id,nome,modalidade_producao),pmos!pmos_propriedade_id_fkey(id,user_id))",
 		c.config.URL, pgVal(p.ID)), nil)
 	var vinculos []struct {
 		PropriedadeID int64 `json:"propriedade_id"`

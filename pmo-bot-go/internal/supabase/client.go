@@ -1926,7 +1926,7 @@ func (c *Client) doRequest(method, url string, payload []byte, ignoreMinimal ...
 		return nil, err
 	}
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 { // 300: o PostgREST achou mais de um caminho entre as tabelas (PGRST201)
 		return nil, fmt.Errorf("supabase API error (%d): %s", resp.StatusCode, string(body))
 	}
 
@@ -1962,7 +1962,7 @@ func (c *Client) doRequestWithContext(ctx context.Context, method, url string, p
 		return nil, err
 	}
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 { // 300: o PostgREST achou mais de um caminho entre as tabelas (PGRST201)
 		return nil, fmt.Errorf("supabase API error (%d): %s", resp.StatusCode, string(body))
 	}
 
