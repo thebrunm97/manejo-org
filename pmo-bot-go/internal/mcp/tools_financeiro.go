@@ -101,6 +101,12 @@ func TextoBalanco(phone string, ano int, mes *int, b balancoIA) string {
 	return sb.String()
 }
 
+// Categorias de despesa que a IA pode escolher: os nomes da tabela
+// categorias_financeiras, que o painel também mostra.
+const categoriaInsumos, categoriaOutros = "Insumos", "Outros"
+
+var categoriasDespesa = []string{"Máquinas e Equipamentos", "Manutenção", "Mão de Obra", "Logística/Frete", "Energia/Água", categoriaInsumos, categoriaOutros}
+
 // handleRegistrarDespesa processes the tool call to register a financial expense.
 func (s *Server) handleRegistrarDespesa(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
 	valorTotalFloat, err := parseArgToFloat(args["valor_total"])
@@ -115,14 +121,14 @@ func (s *Server) handleRegistrarDespesa(ctx context.Context, args map[string]int
 
 	categoriaNome, _ := args["categoria_nome"].(string)
 	if categoriaNome == "" {
-		categoriaNome = "Outros"
+		categoriaNome = categoriaOutros
 	}
 
 	// Fetch category UUID
 	categoriaID, err := s.supabase.GetCategoriaFinanceiraByName(categoriaNome, "DESPESA")
 	if err != nil {
-		// Fallback to "Outros"
-		categoriaID, err = s.supabase.GetCategoriaFinanceiraByName("Outros", "DESPESA")
+		categoriaNome = categoriaOutros
+		categoriaID, err = s.supabase.GetCategoriaFinanceiraByName(categoriaOutros, "DESPESA")
 		if err != nil {
 			return nil, fmt.Errorf("falha ao buscar categoria: %w", err)
 		}

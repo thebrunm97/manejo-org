@@ -391,13 +391,13 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
 			Name:        "registrar_compra_insumo",
-			Description: "Usa esta ferramenta para registrar a compra ou aquisição de um insumo, produto, semente, ferramenta ou serviço (Formulário 06 da certificação orgânica). Obrigatório quando o agricultor relatar que 'comprou' algo ou recebeu 'nota fiscal'.",
+			Description: "Usa esta ferramenta para registrar a compra ou aquisição de um insumo: o que é aplicado, plantado ou consumido na produção, como adubo, calda, semente, ração, embalagem (Formulário 06 da certificação orgânica). A compra entra na lista de insumos do Plano de Manejo. NÃO use para máquina, veículo, implemento, equipamento, ferramenta de trabalho ou serviço: isso é registrar_despesa.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
 					"produto": map[string]interface{}{
 						"type":        "string",
-						"description": "Nome do produto/insumo adquirido (Ex: Esterco, Enxada, Semente de Alface, Adubo orgânico).",
+						"description": "Nome do produto/insumo adquirido (Ex: Esterco, Ração, Semente de Alface, Adubo orgânico).",
 					},
 					"fornecedor": map[string]interface{}{
 						"type":        "string",
@@ -444,10 +444,6 @@ func (s *Server) InitializeTools() {
 							},
 							"required": []string{"talhao_nome", "valor_alocado"},
 						},
-					},
-					"categoria_nome": map[string]interface{}{
-						"type":        "string",
-						"description": "Nome da categoria da despesa (ex: 'Insumos', 'Manutenção', 'Logística/Frete'). Opcional.",
 					},
 				},
 				"required": []string{"produto", "quantidade_valor", "quantidade_unidade"},
@@ -561,13 +557,13 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
 			Name:        "registrar_despesa",
-			Description: "Ferramenta para registrar despesas financeiras (compras, pagamentos). IMPORTANTE: Você PRECISA do valor_total e da descricao. Se o usuário não informar o valor, NÃO chame a ferramenta, pergunte a ele primeiro.",
+			Description: "Registra um gasto que não é compra de insumo: compra de máquina, veículo, implemento, equipamento ou ferramenta (trator, roçadeira, bomba, enxada), serviço, conserto, diária, frete, energia. Entra só no financeiro. IMPORTANTE: Você PRECISA do valor_total e da descricao. Se o usuário não informar o valor, NÃO chame a ferramenta, pergunte a ele primeiro.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
 					"descricao": map[string]interface{}{
 						"type":        "string",
-						"description": "Descrição do que foi comprado ou pago (ex: 10 sacos de adubo).",
+						"description": "Descrição do que foi comprado ou pago (ex: Trator, conserto da bomba, diária de 2 pessoas).",
 					},
 					"valor_total": map[string]interface{}{
 						"type":        "number",
@@ -575,7 +571,8 @@ func (s *Server) InitializeTools() {
 					},
 					"categoria_nome": map[string]interface{}{
 						"type":        "string",
-						"description": "Nome da categoria (ex: Insumos, Mão de Obra, Manutenção, Logística/Frete, Energia/Água, Outros).",
+						"enum":        categoriasDespesa,
+						"description": "'Máquinas e Equipamentos': COMPRA de máquina, veículo, implemento, equipamento ou ferramenta. 'Manutenção': conserto, peça ou revisão do que ele já tem. 'Mão de Obra': diária, salário, serviço. Nenhuma serve: 'Outros'.",
 					},
 					"data": map[string]interface{}{
 						"type":        "string",
