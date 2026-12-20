@@ -383,6 +383,7 @@ func (s *Server) InitializeTools() {
 		Category: CategoryDBWrite,
 		Options: &ToolOptions{
 			Schema:               &RegistrarCompostagemToolSchema{},
+			CustomValidator:      validarCompostagem,
 			RequiresConfirmation: true,
 		},
 		Handler: s.handleRegistrarCompostagem,

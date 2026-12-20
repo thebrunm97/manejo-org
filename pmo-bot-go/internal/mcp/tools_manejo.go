@@ -236,7 +236,8 @@ func (s *Server) handleRegistrarCompostagem(ctx context.Context, args map[string
 	}
 
 	if status, ok := res["status"].(string); ok && status == "error" {
-		return fmt.Sprintf("Aviso: %v", res["message"]), nil
+		// "Erro" no começo é o que o bot lê como falha; sem isso saía com ✅.
+		return fmt.Sprintf("Erro no banco: %v", res["message"]), nil
 	}
 
 	return res["message"], nil

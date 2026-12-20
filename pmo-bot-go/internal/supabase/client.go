@@ -365,23 +365,6 @@ type PmoLimpezaInsert struct {
 	Observacao       string `json:"observacao,omitempty"`
 }
 
-type PmoCompostagemInsert struct {
-	PmoID        *int64 `json:"pmo_id"`
-	UserID       string `json:"user_id"`
-	NPilha       string `json:"n_pilha"`
-	Ingredientes string `json:"ingredientes,omitempty"`
-	DataMontagem string `json:"data_montagem"`
-	Status       string `json:"status"`
-}
-
-type PmoCompostagemEventoInsert struct {
-	PilhaID          string  `json:"pilha_id"`
-	TipoEvento       string  `json:"tipo_evento"`
-	ValorTemperatura float64 `json:"valor_temperatura,omitempty"`
-	DataEvento       string  `json:"data_evento"`
-	Observacao       string  `json:"observacao,omitempty"`
-}
-
 type PmoClimaInsert struct {
 	PmoID         *int64      `json:"pmo_id"`
 	TemperaturaC  float64     `json:"temperatura_c"`
