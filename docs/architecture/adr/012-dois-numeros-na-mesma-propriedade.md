@@ -1,6 +1,6 @@
 # ADR-012: Dois números de WhatsApp na mesma propriedade
 
-## Status: Aceito (2026-12-20). Etapas 1 e 2 escritas; sem efeito para o produtor até a etapa 3, que cria os convites
+## Status: Aceito (2026-12-20). Etapa 1 em produção e etapa 2 pronta; sem efeito para o produtor até a etapa 3, que cria os convites
 
 ## Contexto
 
