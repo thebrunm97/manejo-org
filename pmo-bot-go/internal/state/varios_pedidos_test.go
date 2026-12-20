@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/mcp"
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
@@ -40,7 +41,7 @@ func rodarMensagem(t *testing.T, ctx context.Context, phone string, turnos ...[]
 	respostas = append(respostas, llm.RespostaAgnostica{Texto: "Pronto."})
 	ctrl := &hitlFalso{}
 	o := NewOrchestrator(&llmRoteirizado{respostas: respostas}, sb, srvMCP)
-	o.HITL, o.BusinessEvaluator, o.OutputJudge, o.Phone = ctrl, nil, nil, phone
+	o.HITL, o.BusinessEvaluator, o.OutputJudge, o.Phone = ctrl, guardrails.NewDeterministicEvaluator(nil), nil, phone
 	texto, _, _, _, _, err = o.ExecuteAgenticLoop(ctx, &supabase.Profile{ID: "u1", PmoAtivoID: 1, Telefone: phone}, "DATABASE",
 		"mensagem", []llm.FerramentaAgnostica{{Name: "x"}}, nil, mcp.NewLoopGuard(5), "", "", "", RouterResult{})
 	if err != nil {
@@ -146,6 +147,24 @@ func TestIANaoRecebeFerramentaDeLote(t *testing.T) {
 	for _, f := range s.GetToolsForIntent("DATABASE") {
 		if strings.Contains(strings.ToLower(f.Name), "lote") || strings.Contains(f.Name, "batch") {
 			t.Errorf("ferramenta de lote oferecida: %s", f.Name)
+		}
+	}
+}
+
+// Passar do limite de segurança não recusa o registro nem perde o resto da
+// mensagem: o pedido avisa, e o produtor decide.
+func TestAcimaDoLimiteAvisaEPedeTudo(t *testing.T) {
+	grande := tc("1", "registrar_colheita", map[string]interface{}{"cultura": "milho", "quantidade": 6.0, "unidade": "toneladas"})
+	cara := compraAlta("2")
+	cara.Args["valor_total"] = 60000.0
+	lembrete := tc("3", "agendar_lembrete", map[string]interface{}{"texto": "Regar a horta", "daqui_minutos": 60.0})
+	txt, guardados, lembretes := rodarMensagem(t, context.Background(), foneBR, []llm.ChamadaFerramentaAgnostica{grande, cara, lembrete})
+	if lembretes != 1 || strings.Join(guardados, ",") != "registrar_colheita,registrar_compra_insumo" {
+		t.Errorf("lembretes=%d guardados=%v", lembretes, guardados)
+	}
+	for _, quer := range []string{"✅ Lembrete agendado", "⚠️ A quantidade de 6 toneladas passa do limite", "⚠️ O valor de R$ 60.000,00 passa do limite", "salvar os 2"} {
+		if !strings.Contains(txt, quer) {
+			t.Errorf("falta %q em:\n%s", quer, txt)
 		}
 	}
 }
