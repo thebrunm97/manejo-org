@@ -58,23 +58,20 @@ func setupMockSupabaseServer() *httptest.Server {
 			return
 		}
 
-		// Usuário só com telefone: segue pela senha aleatória
+		// Conta só com telefone: ganha e-mail técnico e entra por magiclink
 		if strings.HasPrefix(r.URL.Path, "/auth/v1/admin/users/") && r.Method == "GET" {
 			w.Write([]byte(`{"id": "test-user-id", "phone": "5511999999999"}`))
 			return
 		}
-
-		// Mock do UpdateUserPasswordAndLogin
 		if strings.HasPrefix(r.URL.Path, "/auth/v1/admin/users/") && r.Method == "PUT" {
-			// Sucesso na troca de senha
-			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"id": "test-user-id", "phone": "5511999999999"}`))
+			w.Write([]byte(`{"id": "test-user-id", "email": "test-user-id@whatsapp.manejoorg.invalid"}`))
 			return
 		}
-
-		if strings.HasPrefix(r.URL.Path, "/auth/v1/token") && r.Method == "POST" {
-			// Sucesso no login após atualizar a senha
-			w.WriteHeader(http.StatusOK)
+		if r.URL.Path == "/auth/v1/admin/generate_link" {
+			w.Write([]byte(`{"hashed_token": "h"}`))
+			return
+		}
+		if r.URL.Path == "/auth/v1/verify" {
 			w.Write([]byte(`{"access_token": "mock_access", "refresh_token": "mock_refresh"}`))
 			return
 		}

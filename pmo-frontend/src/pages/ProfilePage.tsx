@@ -5,6 +5,7 @@ import { fetchUserProfile, updateUserProfile, uploadAvatar, obterUrlAssinadaAvat
 import { formatPhoneBR } from '../utils/masks';
 import { useAppNavigation } from '../hooks/navigation/useAppNavigation';
 import { toast } from 'react-toastify';
+import { emailVisivel } from '../utils/emailTecnico';
 
 const ProfilePage: React.FC = () => {
     const { user } = useAuth();
@@ -19,7 +20,7 @@ const ProfilePage: React.FC = () => {
         nome: '',
         telefone: '',
         role: 'user',
-        email: user?.email || '',
+        email: emailVisivel(user?.email),
         avatar_url: ''
     });
     const [avatarSrc, setAvatarSrc] = useState<string | null>(null);
@@ -205,7 +206,7 @@ const ProfilePage: React.FC = () => {
                             </div>
 
                             <h3 className="text-xl font-bold text-slate-900">{formData.nome || 'Usuário'}</h3>
-                            <p className="text-slate-500 text-sm mb-4">{user?.email}</p>
+                            <p className="text-slate-500 text-sm mb-4">{emailVisivel(user?.email)}</p>
 
                             <div className="inline-flex items-center gap-2 px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-100">
                                 <Shield size={12} />
@@ -261,6 +262,7 @@ const ProfilePage: React.FC = () => {
                                         type="email"
                                         id="email"
                                         value={formData.email}
+                                        placeholder="Conta criada pelo WhatsApp, sem e-mail"
                                         readOnly
                                         className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
                                     />

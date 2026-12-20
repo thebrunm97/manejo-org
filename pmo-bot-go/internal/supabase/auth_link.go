@@ -9,23 +9,30 @@ import (
 	"strings"
 )
 
+// dominioEmailTecnico é o domínio dos e-mails internos dados a quem se cadastrou
+// pelo WhatsApp. ".invalid" é reservado (RFC 2606) e nunca existe na internet:
+// ninguém pode registrá-lo para receber um link de acesso dessas contas. O
+// frontend esconde esses endereços (src/utils/emailTecnico.ts).
+const dominioEmailTecnico = "whatsapp.manejoorg.invalid"
+
 // SessaoSemTrocarSenha emite uma sessão para o usuário do link do WhatsApp sem
-// mexer na senha dele.
+// mexer na senha dele: admin generate_link (magiclink, sem enviar e-mail) +
+// verify, que devolve a sessão direto.
 //
-// Quem tem e-mail entra pelo par admin generate_link (magiclink, sem enviar
-// e-mail) + verify, que devolve a sessão direto. Trocar a senha, como o fluxo
-// antigo fazia, derrubava o login por e-mail e senha no app.
-//
-// Quem só tem telefone não tem como entrar por senha no frontend (o login é
-// e-mail + senha), e o GoTrue não gera magiclink sem e-mail: para esses segue
-// a senha aleatória, que não tira nada do usuário.
-func (c *Client) SessaoSemTrocarSenha(userID string, senhaAleatoria string) (*AuthSession, error) {
+// O GoTrue não gera magiclink sem e-mail, e o login por telefone fica desligado
+// no projeto. Por isso, quem só tem telefone ganha um e-mail técnico no primeiro
+// acesso. Nenhum código é pedido nem enviado: ter recebido o link no próprio
+// WhatsApp já prova a posse do número.
+func (c *Client) SessaoSemTrocarSenha(userID string) (*AuthSession, error) {
 	user, err := c.buscarAuthUser(userID)
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(user.Email) == "" {
-		return c.UpdateUserPasswordAndLogin(userID, senhaAleatoria)
+	email := strings.TrimSpace(user.Email)
+	if email == "" {
+		if email, err = c.darEmailTecnico(userID); err != nil {
+			return nil, fmt.Errorf("SessaoSemTrocarSenha: %w", err)
+		}
 	}
 
 	var link struct {
@@ -34,7 +41,7 @@ func (c *Client) SessaoSemTrocarSenha(userID string, senhaAleatoria string) (*Au
 			HashedToken string `json:"hashed_token"`
 		} `json:"properties"`
 	}
-	if err := c.postAuth("/auth/v1/admin/generate_link", map[string]string{"type": "magiclink", "email": user.Email}, true, &link); err != nil {
+	if err := c.postAuth("/auth/v1/admin/generate_link", map[string]string{"type": "magiclink", "email": email}, true, &link); err != nil {
 		return nil, fmt.Errorf("SessaoSemTrocarSenha: generate_link: %w", err)
 	}
 	hash := link.HashedToken
@@ -50,6 +57,22 @@ func (c *Client) SessaoSemTrocarSenha(userID string, senhaAleatoria string) (*Au
 		return nil, fmt.Errorf("SessaoSemTrocarSenha: verify: %w", err)
 	}
 	return &sessao, nil
+}
+
+// darEmailTecnico grava o e-mail interno de uma conta que só tem telefone. Usa o
+// id da conta, e não o número, para o telefone não aparecer em mais um lugar.
+func (c *Client) darEmailTecnico(userID string) (string, error) {
+	email := userID + "@" + dominioEmailTecnico
+	var u AuthUser
+	err := c.chamarAuth(http.MethodPut, "/auth/v1/admin/users/"+userID,
+		map[string]interface{}{"email": email, "email_confirm": true}, true, &u)
+	if err != nil {
+		return "", fmt.Errorf("e-mail técnico: %w", err)
+	}
+	if !strings.EqualFold(u.Email, email) {
+		return "", fmt.Errorf("e-mail técnico não foi gravado")
+	}
+	return u.Email, nil
 }
 
 func (c *Client) buscarAuthUser(userID string) (*AuthUser, error) {
@@ -75,13 +98,17 @@ func (c *Client) buscarAuthUser(userID string) (*AuthUser, error) {
 	return &u, nil
 }
 
-// postAuth faz POST no GoTrue. admin=true manda a service key como Bearer.
 func (c *Client) postAuth(caminho string, payload interface{}, admin bool, destino interface{}) error {
+	return c.chamarAuth(http.MethodPost, caminho, payload, admin, destino)
+}
+
+// chamarAuth manda JSON ao GoTrue. admin=true manda a service key como Bearer.
+func (c *Client) chamarAuth(metodo, caminho string, payload interface{}, admin bool, destino interface{}) error {
 	corpo, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodPost, c.config.URL+caminho, bytes.NewReader(corpo))
+	req, err := http.NewRequest(metodo, c.config.URL+caminho, bytes.NewReader(corpo))
 	if err != nil {
 		return err
 	}

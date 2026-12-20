@@ -734,14 +734,14 @@ func (s *Server) InitializeTools() {
 		Definition: llm.FerramentaAgnostica{
 			Name: "enviar_link_app",
 			Description: "Envia ao produtor um link que abre o app já logado (válido 10 min, uso único). Use quando ele pedir para ver tudo, " +
-				"ver no app/no computador, ou pedir o link do caderno ou do financeiro.",
+				"ver no app/no computador, ou pedir o link do caderno, do financeiro ou do mapa da propriedade.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
 					"destino": map[string]interface{}{
 						"type":        "string",
-						"enum":        []string{"caderno", "financeiro"},
-						"description": "Tela que o link abre. 'caderno' se não for sobre dinheiro.",
+						"enum":        []string{"caderno", "financeiro", "mapa"},
+						"description": "Tela que o link abre. 'mapa' para desenhar ou ver as áreas; 'caderno' se não for sobre dinheiro nem mapa.",
 					},
 				},
 				"required": []string{"destino"},
