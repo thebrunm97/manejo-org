@@ -797,7 +797,7 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
 			Name:        "consultar_previsao_tempo",
-			Description: "Consulta a previsão do tempo para uma localidade específica (cidade ou latitude/longitude). Retorna as condições atuais e a previsão para os próximos dias, incluindo temperatura, chance de chuva e bônus agrícolas (como evapotranspiração).",
+			Description: "Consulta a previsão do tempo para uma localidade específica (cidade ou latitude/longitude). Retorna as condições atuais e a previsão para os próximos dias, incluindo temperatura, chance de chuva e bônus agrícolas (como evapotranspiração). A localização vem do cadastro: chame direto, sem perguntar ao produtor onde fica a propriedade; se faltar, a ferramenta avisa.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
@@ -820,7 +820,7 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
 			Name:        "consultar_janela_plantio",
-			Description: "Consulta a janela oficial de plantio (ZARC/MAPA) de uma cultura no municipio da propriedade: em quais periodos do ano o plantio tem risco climatico de 20%, 30% ou 40%. Use sempre que o produtor perguntar se pode plantar algo agora, qual a melhor epoca de plantio, se esta atrasado, ou ate quando da para plantar. Se a cultura nao for zoneada pelo ZARC (tomate, alface, cenoura e outras olericolas), devolve uma janela de referencia da literatura agronomica, claramente marcada como nao-oficial. Para machambas em Mocambique (sem ZARC), devolve janelas de sementeira de referencia por zona agroecologica (calendario da FAO/IIAM), tambem nao-oficiais.",
+			Description: "Consulta a janela oficial de plantio (ZARC/MAPA) de uma cultura no municipio da propriedade: em quais periodos do ano o plantio tem risco climatico de 20%, 30% ou 40%. Use sempre que o produtor perguntar se pode plantar algo agora, qual a melhor epoca de plantio, se esta atrasado, ou ate quando da para plantar. Se a cultura nao for zoneada pelo ZARC (tomate, alface, cenoura e outras olericolas), devolve uma janela de referencia da literatura agronomica, claramente marcada como nao-oficial. Para machambas em Mocambique (sem ZARC), devolve janelas de sementeira de referencia por zona agroecologica (calendario da FAO/IIAM), tambem nao-oficiais. A localizacao vem do cadastro: chame direto, sem perguntar ao produtor onde fica a propriedade; se faltar, a ferramenta avisa.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{

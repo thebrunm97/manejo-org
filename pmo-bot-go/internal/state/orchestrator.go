@@ -244,8 +244,8 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		// Faltou ferramenta: a IA pediu as outras, ou chamou pelo nome que viu no
 		// prompt uma que não recebeu, sem saber os campos. Nada rodou ainda: o
 		// turno é refeito com todas.
-		if reduzidas && slices.ContainsFunc(resp.ToolCalls, func(tc llm.ChamadaFerramentaAgnostica) bool { return faltou(tools, tc.Nome) }) {
-			log.Printf("telemetry event=ferramentas_liberadas intent=%s turno=%d ofertadas=%d pediu=%s", loopIntent, i+1, len(tools), resp.ToolCalls[0].Nome)
+		if k := slices.IndexFunc(resp.ToolCalls, func(tc llm.ChamadaFerramentaAgnostica) bool { return faltou(tools, tc.Nome) }); reduzidas && k >= 0 {
+			log.Printf("telemetry event=ferramentas_liberadas intent=%s turno=%d ofertadas=%d pediu=%s", loopIntent, i+1, len(tools), resp.ToolCalls[k].Nome)
 			tools, reduzidas = todas, false
 			i--
 			continue
