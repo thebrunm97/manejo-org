@@ -499,7 +499,7 @@ func HandleOnboarding(
 	// substância ou se já estivermos no meio do cadastro.
 	if estado == "" && !pareceConterDados(body) {
 		historyManager.SetFSMState(phone, StatePerguntaContaExistente, nil, nil)
-		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, porPais(phone, msgBoasVindas, msgBoasVindasMZ), respondWithAudio)
+		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, boasVindas(phone, body, respondWithAudio), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "onboarding_iniciado"}, true
 	}
 
@@ -569,7 +569,7 @@ func HandleOnboarding(
 		// normal perguntando se já existe conta por e-mail, em vez de tentar
 		// registrar dados que não foram de fato fornecidos.
 		historyManager.SetFSMState(phone, StatePerguntaContaExistente, nil, nil)
-		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, porPais(phone, msgBoasVindas, msgBoasVindasMZ), respondWithAudio)
+		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, boasVindas(phone, body, respondWithAudio), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "onboarding_pergunta_conta"}, true
 	}
 
@@ -707,6 +707,16 @@ func finalizarCadastro(
 
 	log.Printf("🎉 [Onboarding] Produtor cadastrado pelo WhatsApp: phone=%s user=%s", phone, usuario.ID)
 	return ProcessResult{Success: true, Reason: "onboarding_concluido"}
+}
+
+// boasVindas abre o cadastro. Se a primeira mensagem pedia outra coisa, ela
+// fica guardada para depois, e o produtor fica sabendo.
+func boasVindas(phone, body string, audio bool) string {
+	texto := porPais(phone, msgBoasVindas, msgBoasVindasMZ)
+	if GuardarPergunta(phone, body, audio) {
+		texto += avisoPerguntaGuardada(phone)
+	}
+	return texto
 }
 
 func primeiroNome(nome string) string {

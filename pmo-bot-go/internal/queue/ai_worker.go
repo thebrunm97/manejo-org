@@ -268,6 +268,7 @@ func (w *AIWorker) processAIJob(ctx context.Context, job *Job, start time.Time) 
 	)
 	stopTyping()
 	log.Printf("⏱️ [TRACING] Sub-passo: ProcessMessage: %v", time.Since(startProcessMessage))
+	w.responderPerguntaGuardada(ctx, job, msg)
 
 	latencyMs := time.Since(start).Milliseconds()
 
@@ -279,6 +280,39 @@ func (w *AIWorker) processAIJob(ctx context.Context, job *Job, start time.Time) 
 		return
 	}
 	w.finalizeJob(job, msg, result.Success, result.Reason, latencyMs)
+}
+
+// responderPerguntaGuardada põe de volta na fila a primeira mensagem de quem
+// acabou de se cadastrar (ver state.PerguntaParaResponder). Vai pela fila, e
+// não direto ao ProcessMessage, para seguir a ordem e as retentativas de
+// qualquer outra mensagem.
+func (w *AIWorker) responderPerguntaGuardada(ctx context.Context, job *Job, msg ports.IncomingEnvelope) {
+	if w.cfg.Supabase == nil || w.cfg.Queue == nil || w.cfg.History == nil {
+		return
+	}
+	phone, _ := w.cfg.Supabase.ResolvePhone(job.FromPhone)
+	texto, audio, ok := state.PerguntaParaResponder(phone, w.cfg.History, func() bool {
+		p, err := w.cfg.Supabase.GetProfileByPhone(phone)
+		return err == nil && p != nil
+	})
+	if !ok {
+		return
+	}
+	pergunta := ports.IncomingEnvelope{
+		ID:                      "pergunta-" + job.MsgID,
+		Channel:                 msg.Channel,
+		From:                    msg.From,
+		Body:                    texto,
+		Type:                    "conversation",
+		RespondWithAudio:        audio,
+		HasExplicitResponseMode: true,
+		Timestamp:               time.Now(),
+	}
+	if err := w.cfg.Queue.Enqueue(ctx, pergunta); err != nil {
+		log.Printf("⚠️ [AIWorker] Primeira mensagem de %s não voltou à fila: %v", job.FromPhone, err)
+		return
+	}
+	log.Printf("📝 [AIWorker] Primeira mensagem de %s de volta à fila após o cadastro", job.FromPhone)
 }
 
 // contadorEnvios registra se alguma mensagem saiu com sucesso para o produtor.
