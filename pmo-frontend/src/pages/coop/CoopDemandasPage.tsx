@@ -127,7 +127,7 @@ const CoopDemandasPage: React.FC = () => {
         switch (status) {
             case 'aberta': return 'Aberta';
             case 'em_captacao': return 'Em Captação';
-            case 'fechada': return 'Fechada';
+            case 'fechada': return 'Encerrada';
             case 'cancelada': return 'Cancelada';
         }
     };
