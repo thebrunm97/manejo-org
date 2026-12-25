@@ -35,6 +35,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -515,8 +516,13 @@ func HandleOnboarding(
 	// responde na hora, não gasta cota e não depende de o modelo achar que o
 	// nome "parece" de produtor rural brasileiro. O risco de aceitar demais é
 	// baixo porque a gravação ainda depende do SIM de conferência.
-	if estado == StateAguardandoCadastro && pareceNomeProprio(body) {
-		dados := DadosCadastro{Nome: strings.TrimSpace(body)}
+	// "Meu nome é Ana Silva" também não precisa da IA (nem de mandar o nome a ela).
+	nome := nomeDaApresentacao(body)
+	if nome == "" && estado == StateAguardandoCadastro && pareceNomeProprio(body) && !reApresentacao.MatchString(strings.TrimSpace(body)) {
+		nome = strings.TrimSpace(body)
+	}
+	if nome != "" {
+		dados := DadosCadastro{Nome: nome}
 		return pedirConfirmacao(phone, msg, dados, resumoCadastro(phone, dados), "onboarding_nome_direto",
 			respondWithAudio, sbClient, wpClient, ttsClient, historyManager), true
 	}
@@ -876,4 +882,29 @@ func dadosDoContexto(ctxFSM map[string]interface{}) (DadosCadastro, bool) {
 		return d, false
 	}
 	return d, d.completo()
+}
+
+var reApresentacao = regexp.MustCompile(`(?i)^(?:(?:oi|ol[aá]|bom dia|boa tarde|boa noite)[,.!]*\s+)?(?:(?:o )?meu nome(?: completo)? (?:é|e)|(?:eu )?me chamo|chamo-me)\s+(.+)$`)
+
+// palavrasForaDeNome mostram que a frase continua depois do nome ("me chamo Ana
+// e quero ajuda", "me chamo Ana do sítio Boa Vista"): aí quem lê é a IA.
+var palavrasForaDeNome = map[string]bool{
+	"e": true, "moro": true, "aqui": true, "produtor": true, "produtora": true, "agricultor": true, "agricultora": true,
+	"machamba": true, "com": true, "em": true, "para": true, "gostaria": true, "trabalho": true,
+}
+
+// nomeDaApresentacao lê o nome em "meu nome é Ana Silva"; "" se a mensagem não
+// for só isso.
+func nomeDaApresentacao(texto string) string {
+	m := reApresentacao.FindStringSubmatch(strings.Trim(strings.TrimSpace(texto), ".! "))
+	if m == nil || !pareceNomeProprio(m[1]) {
+		return ""
+	}
+	for _, p := range strings.Fields(m[1]) {
+		p = utils.Normalize(p)
+		if palavrasForaDeNome[p] || palavrasQueNaoIniciamNome[p] || palavrasDeSitio[p] {
+			return ""
+		}
+	}
+	return strings.TrimSpace(m[1])
 }

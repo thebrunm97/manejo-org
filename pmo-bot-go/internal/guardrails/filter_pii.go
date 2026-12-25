@@ -15,6 +15,7 @@ import (
 //   - CNPJ:     XX.XXX.XXX/XXXX-XX or XXXXXXXXXXXXXX (14 digits)
 //   - Phone:    +55 (XX) XXXXX-XXXX and variations
 //   - E-mail:   standard RFC 5322 pattern
+//   - Telefone de Moçambique (+258 84 123 4567), CEP e endereço com número
 //
 // Design rationale: redacting instead of blocking keeps the system available
 // for legitimate queries that accidentally include PII (e.g. producer quotes a
@@ -76,6 +77,13 @@ func isValidCPF(cpf string) bool {
 	return cpf[9]-'0' == byte(d1) && cpf[10]-'0' == byte(d2)
 }
 
+// naoEhSafra: "safra 2025-2026" tem o formato de um telefone fixo sem DDD.
+func naoEhSafra(s string) bool {
+	d := cleanDigits(s)
+	ano := func(a string) bool { return a[:2] == "19" || a[:2] == "20" }
+	return len(d) != 8 || !ano(d[:4]) || !ano(d[4:])
+}
+
 func isValidCNPJ(cnpj string) bool {
 	cnpj = cleanDigits(cnpj)
 	if len(cnpj) != 14 {
@@ -114,6 +122,10 @@ func isValidCNPJ(cnpj string) bool {
 	return cnpj[12]-'0' == byte(d1) && cnpj[13]-'0' == byte(d2)
 }
 
+// EnderecoOculto fica no lugar do endereço. O cadastro do sítio o descarta, para
+// não virar o nome da propriedade.
+const EnderecoOculto = "[Endereço ocultado]"
+
 // piiRules is compiled once at package init for zero allocation per call.
 // CPF/CNPJ patterns use submatch groups to handle both plain-digit and
 // formatted variants next to letters (e.g. "CPF123.456.789-00").
@@ -134,6 +146,32 @@ var piiRules = []piiRule{
 		validator:   isValidCNPJ,
 	},
 	{
+		// Exige nome próprio em maiúscula e vírgula ou "nº" antes do número:
+		// "a rua do café, 3 horas" e "plantei na rua 3" são do canteiro.
+		name:        "pii_endereco",
+		re:          regexp.MustCompile(`\b(?:[Rr]ua|[Aa]venida|[Aa]v\.|[Tt]ravessa|[Aa]lameda|[Rr]odovia)\s+(?:d[aeo]s?\s+)?\p{Lu}[\p{L}.]*(?:\s+[\p{L}.]+){0,5}\s*(?:,\s*(?:[Nn](?:º|°|o\.?|\.|úmero)\s*)?|\s[Nn](?:º|°|o\.|\.|úmero)\s*)\d{1,5}\b`),
+		replacement: EnderecoOculto,
+	},
+	{
+		// Só com "CEP" escrito: 12345-678 também pode ser número de lote.
+		name:        "pii_cep",
+		re:          regexp.MustCompile(`(?i)\bcep:?\s*(?:é\s*)?\d{2}\.?\d{3}-?\d{3}\b`),
+		replacement: EnderecoOculto,
+	},
+	{
+		// Celular de Moçambique: 84 123 4567, +258841234567.
+		name:        "pii_phone_mz",
+		re:          regexp.MustCompile(`(?:\+258[\s.-]?|\b258[\s.-]?|\b)8[2-7][\s.-]?\d{3}[\s.-]?\d{4}\b`),
+		replacement: "[Telefone ocultado]",
+	},
+	{
+		// Celular do Brasil com espaço no meio: 34 99999 8888, 34 9 9999 8888.
+		// O espaço só vale com DDD e o 9, para "1000 2000" continuar quantidade.
+		name:        "pii_phone_espaco",
+		re:          regexp.MustCompile(`(?:\+?55\s?|\b|\()\(?\d{2}\)?\s?9\s?\d{4}[\s.-]?\d{4}\b`),
+		replacement: "[Telefone ocultado]",
+	},
+	{
 		// Phone: +55 11 99999-9999, (11) 9999-9999, 11999999999, etc.
 		// DDD digitado junto com o número (11999998888) exige consumir o DDD
 		// como parte do match, por isso a âncora fica ANTES do DDD opcional
@@ -144,6 +182,7 @@ var piiRules = []piiRule{
 		name:        "pii_phone",
 		re:          regexp.MustCompile(`(?:\+?55\s?|\b|\()(?:\(?\d{2}\)?\s?)?\d{4,5}-?\d{4}\b`),
 		replacement: "[Telefone ocultado]",
+		validator:   naoEhSafra,
 	},
 	{
 		name:        "pii_email",

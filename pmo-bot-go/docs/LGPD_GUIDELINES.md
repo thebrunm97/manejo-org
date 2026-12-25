@@ -58,8 +58,10 @@ Provedores de LLM externos (Google, OpenRouter, provedores terceiros) não devem
 1. **Minimização:** O histórico conversacional (`messages`) injetado no contexto do modelo abrange estritamente o necessário (janela curta de tempo, não 3 anos de logs de certificação).
 2. **Pseudonimização (PII Filter):** Ferramentas como o `internal/guardrails/filter_pii.go` devem atuar **antes** da requisição sair para a rede (LLM), realizando as seguintes ações:
    - Tokenização ou redação de Números de Telefone (ex: `+55 11 99999-9999` → `[TELEFONE OMITIDO]`).
+   - Redação de CEP e de endereço com número (`[Endereço ocultado]`).
    - Redação de Nomes Completos identificáveis quando irrelevantes para o processamento da tarefa.
    - Resolução de coordenadas exatas de GPS para localidades genéricas (Cidade/Estado) ao realizar chamadas de APIs externas, salvo quando a precisão for a essência do comando.
+3. **O que já é feito e o que ainda vai (2026-12-25, DT-169):** o prompt não leva nome, telefone nem o id da conta do produtor. No texto da mensagem, telefone, e-mail, CPF, CNPJ, CEP e endereço são escondidos antes da IA. Ainda vão os nomes que a pessoa cita (comprador, fornecedor, ela mesma numa frase maior) e os nomes das áreas, necessários para o registro.
 
 ---
 

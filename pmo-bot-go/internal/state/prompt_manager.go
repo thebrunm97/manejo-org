@@ -23,7 +23,7 @@ func NewPromptManager() *PromptManager {
 func (m *PromptManager) BuildSystemInstruction(profile *supabase.Profile, basePrompt string, agentDomain string, userMemories string, activeContextBlock string, routerResult RouterResult) string {
 	farmContext := ""
 	if profile != nil && profile.ID != "" {
-		farmContext = fmt.Sprintf("\n[CONTEXTO DO USUÁRIO]:\n- user_id: %s\n", profile.ID)
+		farmContext = "\n[CONTEXTO DO USUÁRIO]:\n" // sem o id da conta: nenhuma ferramenta o pede à IA
 		if profile.PropriedadeAtivaID > 0 {
 			farmContext += fmt.Sprintf("- propriedade_id: %d\n", profile.PropriedadeAtivaID)
 			if len(profile.Talhoes) > 0 {

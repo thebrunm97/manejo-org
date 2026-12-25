@@ -83,6 +83,16 @@ func TestPIIScrubber_FalsePositives(t *testing.T) {
 			input:    "Liga no (11) 98888-7777",
 			expected: "Liga no [Telefone ocultado]",
 		},
+		{"Celular BR com espaços", "Liga no 34 99999 8888 ou +55 34 9 9999 8888", "Liga no [Telefone ocultado] ou [Telefone ocultado]"},
+		{"Celular MZ com espaços", "o número é 84 123 4567", "o número é [Telefone ocultado]"},
+		{"Celular MZ com código", "+258 84 123 4567 e 258861234567", "[Telefone ocultado] e [Telefone ocultado]"},
+		{"Safra não é telefone", "adubo da safra 2025-2026", "adubo da safra 2025-2026"},
+		{"Quantidades não são telefone", "plantei 1000 2000 e 84 123 mudas", "plantei 1000 2000 e 84 123 mudas"},
+		{"Endereço", "Entrega na Rua das Flores, 123, Uberlândia MG", "Entrega na [Endereço ocultado], Uberlândia MG"},
+		{"Endereço com nº", "moro na avenida João Naves nº 45", "moro na [Endereço ocultado]"},
+		{"CEP", "meu CEP é 38400-100", "meu [Endereço ocultado]"},
+		{"Lote com cara de CEP", "lote 12345-678", "lote 12345-678"},
+		{"Rua do canteiro", "limpei a rua do café, 3 horas, e plantei na rua 3", "limpei a rua do café, 3 horas, e plantei na rua 3"},
 	}
 
 	for _, tc := range tests {

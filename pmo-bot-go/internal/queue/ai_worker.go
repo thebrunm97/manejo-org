@@ -199,6 +199,7 @@ func (w *AIWorker) processAIJob(ctx context.Context, job *Job, start time.Time) 
 		phoneResolvido, _ := w.cfg.Supabase.ResolvePhone(job.FromPhone)
 		estadoAtual, _, _ := w.cfg.History.GetFSMState(phoneResolvido)
 		pulaGuardrailPII = estadoAtual == state.StateAguardandoEmail || estadoAtual == state.StateAguardandoOTPEmail ||
+			estadoAtual == state.StateAguardandoTelefoneVinculo ||
 			state.TrazNumeroDeAjudante(w.cfg.History, phoneResolvido, msg.Body)
 	}
 	if w.cfg.GuardrailPipeline != nil && !pulaGuardrailPII {

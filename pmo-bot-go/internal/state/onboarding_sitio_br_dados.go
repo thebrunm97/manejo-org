@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/thebrunm97/pmo-bot-go/internal/guardrails"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
 	"github.com/thebrunm97/pmo-bot-go/internal/llm/schema"
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
@@ -104,7 +105,8 @@ func temNomeDeSitio(parte string) bool {
 // ("Uberlândia, Sítio Boa Vista") não passam pela IA. outro=true: a mensagem
 // não responde à pergunta. Tudo vazio: não deu para entender.
 func (f *fluxoSitioBR) interpretarSitio(ctx context.Context, c cadastroSitio, estado, body string) (d dadosSitio, outro bool) {
-	texto := strings.Trim(strings.TrimSpace(body), ".! ")
+	body = strings.ReplaceAll(body, guardrails.EnderecoOculto, "")
+	texto := strings.Trim(strings.TrimSpace(body), ".,! ")
 	if texto == "" {
 		return d, false
 	}
