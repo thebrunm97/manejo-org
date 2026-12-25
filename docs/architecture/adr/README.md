@@ -18,6 +18,7 @@ Este diretório contém o registro das decisões arquiteturais significativas to
 | [**ADR-010**](./010-multitenancy-por-organizacao.md) | Multitenancy por Organização — cooperativa, certificadora, consultoria e produtor | Proposto | Ago/2026 |
 | [**ADR-011**](./011-abstracao-de-canal-de-chat.md) | Abstração de Canal de Chat — WhatsApp e app como adaptadores | Proposto | Ago/2026 |
 | [**ADR-012**](./012-dois-numeros-na-mesma-propriedade.md) | Dois números de WhatsApp na mesma propriedade — dono e ajudantes | Aceito | Dez/2026 |
+| [**ADR-013**](./013-gemini-pago-em-producao.md) | Gemini no plano pago em produção — custo, teto e reserva | Aceito | Dez/2026 |
 
 ---
 

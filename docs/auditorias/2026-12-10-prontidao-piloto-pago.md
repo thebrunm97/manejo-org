@@ -89,6 +89,8 @@ Nada disso se repetiu depois de outubro.
 | Voz das respostas (Piper) | roda na própria VPS | US$ 0 |
 | **Total de API** | | **~US$ 5 a 10 por mês (R$ 30 a 60)** |
 
+> **Atualização (2026-12-25):** medido em produção, o Gemini sozinho fica entre R$ 56 e R$ 78 por mês para 20 produtores com 5 mensagens por dia cada. Ver o [ADR-013](../architecture/adr/013-gemini-pago-em-producao.md).
+
 O custo relevante é fixo: a VPS, que já existe, e o Supabase Pro (US$ 25 por mês, se for contratado; ver item 4).
 
 ## 3. Dados, multi-tenancy e exportação
