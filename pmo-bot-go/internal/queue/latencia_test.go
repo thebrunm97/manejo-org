@@ -163,6 +163,13 @@ func TestParecePedidoCompleto(t *testing.T) {
 		"no talhão 3":                              false,
 		"umas 200 mudas":                           false,
 		"Oi":                                       false,
+		"Sim":                                      true,
+		"Não.":                                     true,
+		"CANCELAR":                                 true,
+		"2":                                        true,
+		"+258 84 000 0000":                         true,
+		"200":                                      false,
+		"sim, 20 kg":                               false,
 	} {
 		if got := parecePedidoCompleto(texto, false); got != quer {
 			t.Errorf("%q: %v, quer %v", texto, got, quer)
