@@ -1,6 +1,6 @@
 # ADR-012: Dois números de WhatsApp na mesma propriedade
 
-## Status: Aceito (2026-12-20). Etapas 1 e 2 em produção; etapa 3 (convites) pronta
+## Status: Aceito (2026-12-20). Etapas 1 a 3 em produção; etapa 4 (app) pronta, falta o PDF
 
 ## Contexto
 
@@ -236,8 +236,11 @@ Cada etapa é um PR, com aprovação própria antes de ir para produção.
    regras ficam em seis RPCs da migration `20261221090000_convites_ajudantes.sql`,
    e a conversa, sem IA, em `internal/state/convite_*.go`. Conferida em 2026-12-20
    com Postgres e PostgREST reais; o envio pelo WhatsApp ainda não foi testado.
-4. **App**: pessoas da propriedade, botão de remover e "registrado por" no
-   caderno e no PDF.
+4. **App**: aba "Pessoas" na propriedade, com botão de remover e de cancelar o
+   convite, e "Registrado por" no caderno quando quem anotou foi um ajudante.
+   Migration `20261225180000_ajudantes_no_app.sql`, conferida no banco de testes.
+   Convidar continua só pelo WhatsApp. Falta o "registrado por" no PDF do
+   caderno, que é gerado pelo bot.
 
 A produtora só é convidada a usar depois da etapa 3 testada com números nossos.
 

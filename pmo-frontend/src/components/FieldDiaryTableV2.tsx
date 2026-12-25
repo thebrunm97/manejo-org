@@ -22,6 +22,8 @@ import { SignedAudioPlayer } from './shared/SignedAudioPlayer';
 interface FieldDiaryTableV2Props {
     // Data (Prefiltered & Paginated)
     registros: CadernoCampoRecord[];
+    /** Nomes dos ajudantes por conta, para dizer quem registrou. */
+    nomesAjudantes?: Record<string, string>;
     totalCount: number;
     loading: boolean;
 
@@ -69,6 +71,7 @@ const getMobileBorderColor = (tipo: string): string => {
 
 const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
     registros,
+    nomesAjudantes = {},
     totalCount,
     loading,
     filtrosAtivos,
@@ -205,6 +208,11 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                 </p>
             </span>
         );
+    };
+
+    const renderQuemRegistrou = (reg: CadernoCampoRecord) => {
+        const nome = reg.registrado_por && nomesAjudantes[reg.registrado_por];
+        return nome ? <span className="block text-xs font-normal text-gray-500">Registrado por {nome}</span> : null;
     };
 
     const getAlertIcon = (reg: CadernoCampoRecord) => {
@@ -483,7 +491,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                                     {reg.tipo_atividade}
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 text-sm font-medium text-gray-900">{reg.produto}</td>
+                                            <td className="px-4 py-3 text-sm font-medium text-gray-900">{reg.produto}{renderQuemRegistrou(reg)}</td>
                                             <td className="px-4 py-3 text-sm text-gray-900 whitespace-normal break-words">{getRegistroLocalResumo(reg)}</td>
                                             <td className="px-4 py-3 text-sm text-gray-900 whitespace-normal break-words overflow-visible">
                                                 <div className="flex items-center">{getAlertIcon(reg)}{renderDetails(reg)}</div>
@@ -570,6 +578,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                             </span>
                                         </div>
                                         <h6 className="text-lg font-bold leading-tight">{reg.produto}</h6>
+                                        {renderQuemRegistrou(reg)}
                                     </div>
 
                                     {/* Card Body */}
