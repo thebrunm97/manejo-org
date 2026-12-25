@@ -44,7 +44,6 @@ describe('Componente Coordenadas', () => {
   test('deve exibir erros de validação quando a prop errors for passada', () => {
     const mockErrors = { latitude: 'Latitude é obrigatória.' };
     render(<Coordenadas data={{}} onDataChange={() => { }} errors={mockErrors} />);
-    // MUI TextField usa aria-invalid para indicar erros, não classes CSS
     expect(screen.getByLabelText(/Latitude/i)).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Latitude é obrigatória.')).toBeInTheDocument();
   });

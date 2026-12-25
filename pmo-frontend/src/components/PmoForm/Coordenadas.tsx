@@ -94,6 +94,7 @@ const Coordenadas: React.FC<CoordenadasProps> = ({ data, onDataChange, errors })
                         value={safeData.latitude || ''}
                         onChange={handleChange}
                         required
+                        aria-invalid={!!safeErrors.latitude}
                         className={inputClasses('latitude')}
                     />
                     {safeErrors.latitude && <p className="mt-1 text-xs text-red-500">{safeErrors.latitude}</p>}
@@ -109,6 +110,7 @@ const Coordenadas: React.FC<CoordenadasProps> = ({ data, onDataChange, errors })
                         value={safeData.longitude || ''}
                         onChange={handleChange}
                         required
+                        aria-invalid={!!safeErrors.longitude}
                         className={inputClasses('longitude')}
                     />
                     {safeErrors.longitude && <p className="mt-1 text-xs text-red-500">{safeErrors.longitude}</p>}

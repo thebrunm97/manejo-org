@@ -10,7 +10,7 @@ vi.mock('./TabelaDinamica.tsx', () => ({
 describe('Secao3', () => {
     test('deve atualizar o radio de produtos_nao_certificados', () => {
         const mockOnSectionChange = vi.fn();
-        const data = { produtos_nao_certificados: false };
+        const data = { produtos_nao_certificados: 'false' };
 
         render(<Secao3 data={data as any} onSectionChange={mockOnSectionChange} />);
 
@@ -18,7 +18,7 @@ describe('Secao3', () => {
         fireEvent.click(radioSim);
 
         expect(mockOnSectionChange).toHaveBeenCalledWith(expect.objectContaining({
-            produtos_nao_certificados: true
+            produtos_nao_certificados: 'true'
         }));
     });
 

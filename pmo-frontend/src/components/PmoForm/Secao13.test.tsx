@@ -38,6 +38,7 @@ describe('Secao13', () => {
 
         render(<Secao13 data={data} onSectionChange={mockOnSectionChange} />);
 
+        fireEvent.click(screen.getByRole('button', { name: /^13\.5\./ }));
         const btnAdd = screen.getByText(/Adicionar Nutrição/i);
         fireEvent.click(btnAdd);
 

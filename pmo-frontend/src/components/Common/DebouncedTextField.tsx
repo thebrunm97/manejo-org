@@ -102,6 +102,7 @@ const DebouncedTextField: React.FC<DebouncedTextFieldProps> = ({
                     rows={rows || 3}
                     disabled={disabled}
                     required={required}
+                    aria-invalid={!!error}
                     className={baseClasses}
                 />
             ) : (
@@ -114,6 +115,7 @@ const DebouncedTextField: React.FC<DebouncedTextFieldProps> = ({
                     placeholder={placeholder}
                     disabled={disabled}
                     required={required}
+                    aria-invalid={!!error}
                     className={baseClasses}
                     {...inputProps}
                 />
