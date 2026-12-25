@@ -1,18 +1,15 @@
 name: Backend E2E Tests
 
-# Cada rodada faz dezenas de chamadas à IA de verdade. Em 2026-12-20, 22 rodadas
-# num dia acabaram com a cota gratuita do Gemini (500 por dia), que o bot em
-# produção provavelmente divide. Por isso roda só no PR que muda o código do
-# bot, e não de novo depois do merge. Para rodar na main: botão "Run workflow".
+# Só roda pelo botão. Cada rodada faz umas 42 chamadas à IA de verdade, na mesma
+# cota gratuita do Gemini que o bot em produção usa (500 por dia): 12 rodadas no
+# mesmo dia deixam o bot sem cota. Em 2026-12-20 foram 22.
+#
+# Rodar UMA vez antes do merge de todo PR que muda o bot (pmo-bot-go/):
+#   Actions > Backend E2E Tests > Run workflow > escolher o branch do PR
+#   ou: gh workflow run backend-e2e.yml --ref <branch>
+# Nada avisa se isso for esquecido: os outros testes não chamam a IA.
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'pmo-bot-go/**'
-      - '!pmo-bot-go/docs/**'
-      - '.github/workflows/backend-e2e.yml'
 
 # As rodadas usam o mesmo produtor e PMO do staging: duas ao mesmo tempo
 # cancelam a confirmação e apagam os registros uma da outra. Uma espera a outra.
