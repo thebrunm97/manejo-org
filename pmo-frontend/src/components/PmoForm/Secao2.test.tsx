@@ -15,6 +15,14 @@ vi.mock('./TabelaDinamica.tsx', () => ({
     )
 }));
 
+vi.mock('./GroupedVegetalList', () => ({
+    default: ({ onDataChange }: { onDataChange: (d: any) => void }) => (
+        <button onClick={() => onDataChange([{ produto: 'Produto Teste' }])}>Atualizar Produto</button>
+    )
+}));
+
+vi.mock('./BotSuggestionsPanel', () => ({ default: () => null }));
+
 describe('Secao2', () => {
     test('deve atualizar dados de produção vegetal', () => {
         const mockOnSectionChange = vi.fn();
@@ -24,7 +32,6 @@ describe('Secao2', () => {
 
         expect(screen.getByText('2.1. Produção Primária Vegetal (PPV)')).toBeInTheDocument();
 
-        // Find button for the first table (Vegetal has itemName="Produto")
         const btn = screen.getByText('Atualizar Produto');
         fireEvent.click(btn);
 
@@ -41,7 +48,7 @@ describe('Secao2', () => {
 
         render(<Secao2 data={data} onSectionChange={mockOnSectionChange} />);
 
-        // Animal table has itemName="Animal"
+        fireEvent.click(screen.getByRole('button', { name: /^2\.2\./ }));
         const btn = screen.getByText('Atualizar Animal');
         fireEvent.click(btn);
 

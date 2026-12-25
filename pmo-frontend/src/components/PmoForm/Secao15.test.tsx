@@ -21,9 +21,6 @@ describe('Secao15', () => {
 
         render(<Secao15 data={data} onSectionChange={mockOnSectionChange} />);
 
-        const summary = screen.getByText(/15.1. Que tipo de registros são adotados para comprovar a rastreabilidade?/i);
-        fireEvent.click(summary);
-
         const input = document.getElementsByName('registros_rastreabilidade')[0];
         fireEvent.change(input, { target: { value: 'Caderno de Campo Digital' } });
 
@@ -40,6 +37,7 @@ describe('Secao15', () => {
 
         render(<Secao15 data={data} onSectionChange={mockOnSectionChange} />);
 
+        fireEvent.click(screen.getByRole('button', { name: /^15\.2\./ }));
         const checkboxInput = screen.getByTestId('mock-checkbox-group');
         fireEvent.change(checkboxInput, { target: { value: 'Diário' } });
 

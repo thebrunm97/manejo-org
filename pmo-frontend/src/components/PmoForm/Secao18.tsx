@@ -96,8 +96,8 @@ const Secao18: React.FC<Secao18Props> = ({ data, onSectionChange }) => {
                             <li key={i} className="flex items-center justify-between px-4 py-3 hover:bg-gray-50">
                                 <div className="min-w-0 flex-1"><p className="text-sm font-medium text-gray-800 truncate">{a.nome_documento}</p>{a.descricao && <p className="text-xs text-gray-500 truncate">{a.descricao}</p>}</div>
                                 <div className="flex items-center gap-1 ml-3 shrink-0">
-                                    <button type="button" onClick={() => abrirAnexo(a)} className="p-1.5 text-blue-500 hover:bg-blue-50 rounded"><LinkIcon size={16} /></button>
-                                    <button onClick={() => removerAnexo(i, a.path_arquivo)} className="p-1.5 text-red-500 hover:bg-red-50 rounded"><Trash2 size={16} /></button>
+                                    <button type="button" onClick={() => abrirAnexo(a)} aria-label={`Abrir ${a.nome_documento}`} className="p-1.5 text-blue-500 hover:bg-blue-50 rounded"><LinkIcon size={16} /></button>
+                                    <button type="button" onClick={() => removerAnexo(i, a.path_arquivo)} aria-label={`Excluir ${a.nome_documento}`} className="p-1.5 text-red-500 hover:bg-red-50 rounded"><Trash2 size={16} /></button>
                                 </div>
                             </li>
                         ))}
