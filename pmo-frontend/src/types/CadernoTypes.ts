@@ -147,6 +147,8 @@ export interface BaseRegistro {
     pmo_id: number;
     propriedade_id?: any;
     user_id?: string;
+    /** Quem enviou, o dono ou um ajudante (ADR-012). user_id é o dono do dado. */
+    registrado_por?: string | null;
     created_at?: string;
     data_registro: string;
     talhao_canteiro?: string;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
@@ -14,6 +14,7 @@ import { useFieldDiary } from '../hooks/useFieldDiary';
 import ManualRecordDialog from './Dashboard/ManualRecordDialog';
 import RecordDetailsDialog from './Dashboard/RecordDetailsDialog';
 import FieldDiaryTableV2 from './FieldDiaryTableV2';
+import { listarPessoas, nomesPorConta } from '../services/ajudantesService';
 import QRCodeModal from './Traceability/QRCodeModal';
 
 const DiarioDeCampo: React.FC = () => {
@@ -38,6 +39,21 @@ const DiarioDeCampo: React.FC = () => {
 
 
   const { currentPropriedade } = useAuth();
+  const [nomesAjudantes, setNomesAjudantes] = useState<Record<string, string>>({});
+  const propriedadeId = currentPropriedade?.id;
+
+  useEffect(() => {
+    let atual = true;
+    setNomesAjudantes({});
+    if (propriedadeId) {
+      // Sem os nomes (offline, ou quem não é o dono) o diário aparece igual.
+      listarPessoas(propriedadeId)
+        .then(pessoas => { if (atual) setNomesAjudantes(nomesPorConta(pessoas)); })
+        .catch(() => undefined);
+    }
+    return () => { atual = false; };
+  }, [propriedadeId]);
+
   // 2. Use Custom Hook for Logic
   const {
     logs, totalLogs, loading, error,
@@ -83,6 +99,7 @@ const DiarioDeCampo: React.FC = () => {
 
       <FieldDiaryTableV2
         registros={logs}
+        nomesAjudantes={nomesAjudantes}
         totalCount={totalLogs}
         loading={loading}
         filtrosAtivos={filters}
@@ -111,6 +128,7 @@ const DiarioDeCampo: React.FC = () => {
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
         record={selectedRecord}
+        registradoPor={selectedRecord?.registrado_por ? nomesAjudantes[selectedRecord.registrado_por] : undefined}
       />
 
       {loteGerado && (

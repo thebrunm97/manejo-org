@@ -19,13 +19,15 @@ export interface RecordDetailsDialogProps {
     open: boolean;
     onClose: () => void;
     record: CadernoCampoRecord | null;
+    /** Nome de quem enviou, quando não foi o dono. */
+    registradoPor?: string;
 }
 
 
 
 
 
-const RecordDetailsDialog: React.FC<RecordDetailsDialogProps> = ({ open, onClose, record }) => {
+const RecordDetailsDialog: React.FC<RecordDetailsDialogProps> = ({ open, onClose, record, registradoPor }) => {
     if (!open || !record) return null;
 
     const rawTipo = record.tipo_atividade || 'Outro';
@@ -120,6 +122,13 @@ const RecordDetailsDialog: React.FC<RecordDetailsDialogProps> = ({ open, onClose
                                 <dd className="mt-1 text-sm font-semibold text-gray-900 sm:col-span-2 sm:mt-0 flex items-center gap-1.5 capitalize">
                                     🌱 {record.produto}
                                 </dd>
+                            </div>
+                        )}
+
+                        {registradoPor && (
+                            <div className="py-3 sm:grid sm:grid-cols-3 sm:gap-4">
+                                <dt className="text-xs font-bold text-gray-400 uppercase tracking-wider self-center">Registrado por</dt>
+                                <dd className="mt-1 text-sm font-semibold text-gray-900 sm:col-span-2 sm:mt-0">{registradoPor}</dd>
                             </div>
                         )}
 

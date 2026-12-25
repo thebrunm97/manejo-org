@@ -42,6 +42,11 @@ Só o bot (`service_role`) executa. Quando a resposta é `{ status }`, a recusa 
 - `remover_ajudante(p_membro, p_por)`: pelo dono ou pelo próprio ajudante; avisa a outra parte.
 - `cancelar_convite(p_convite, p_dono)`.
 
+**Pelo app** (só `authenticated`; quem pede é sempre `auth.uid()`; migration `20261225180000_ajudantes_no_app.sql`):
+
+- `pessoas_da_propriedade(p_propriedade_id)`: só para o dono; para os outros, vazia. Devolve `id`, `user_id`, `nome`, `telefone_final` (4 dígitos), `situacao` (`ativo`, `saiu`, `convidado`), `desde` e `ate`. Quem saiu continua na lista para o caderno mostrar quem registrou.
+- `remover_ajudante_app(p_membro)` e `cancelar_convite_app(p_convite)`: as mesmas regras das funções acima. `status`: `removido` ou `cancelado`, e `nao_encontrado`.
+
 ## 2. RPCs de Infraestrutura
 
 ### `criar_infraestrutura_pmo`
