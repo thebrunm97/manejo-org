@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -71,6 +72,11 @@ const (
 	// ou stall, as chamadas seguintes vão direto ao fallback durante esta
 	// janela; passada a janela, o primário volta a ser tentado normalmente.
 	primaryCooldown = 2 * time.Minute
+
+	// maxPausaCota limita a pausa pedida pelo Google quando a cota acaba. A
+	// diária chega a pedir 14 h; tentar uma vez por hora custa 0,3 s e percebe
+	// logo se o faturamento foi ativado.
+	maxPausaCota = time.Hour
 )
 
 // FallbackReason classifica POR QUE houve escalada.
@@ -145,9 +151,31 @@ func (c *Client) primaryInCooldown(now time.Time) bool {
 	return now.UnixNano() < c.primaryCooldownUntil.Load()
 }
 
-// tripPrimaryCooldown abre o circuit breaker do primário por primaryCooldown.
-func (c *Client) tripPrimaryCooldown(now time.Time) {
-	c.primaryCooldownUntil.Store(now.Add(primaryCooldown).UnixNano())
+// tripPrimaryCooldown abre o circuit breaker do primário por primaryCooldown,
+// ou por mais tempo se o Google disse quanto falta para a cota voltar.
+func (c *Client) tripPrimaryCooldown(now time.Time, err error) {
+	pausa := min(max(primaryCooldown, esperaDaCota(err)), maxPausaCota)
+	c.primaryCooldownUntil.Store(now.Add(pausa).UnixNano())
+}
+
+// reEsperaCota: o 429 por cota traz "Please retry in 14h22m8.06s".
+var reEsperaCota = regexp.MustCompile(`(?i)retry in ((?:\d+h)?(?:\d+m)?(?:\d+(?:\.\d+)?s)?)`)
+
+// esperaDaCota devolve quanto o Google mandou esperar, ou zero se o erro não é
+// de cota ou não diz.
+func esperaDaCota(err error) time.Duration {
+	if err == nil || !strings.Contains(strings.ToLower(err.Error()), "quota") {
+		return 0
+	}
+	m := reEsperaCota.FindStringSubmatch(err.Error())
+	if m == nil {
+		return 0
+	}
+	d, errD := time.ParseDuration(m[1])
+	if errD != nil {
+		return 0
+	}
+	return d
 }
 
 // NewClient initializes the Gemini and/or OpenRouter clients.
@@ -578,6 +606,7 @@ func truncateStr(s string, max int) string {
 // Strategy:
 //   - Up to maxRetries attempts on the primary model, with retryDelay sleep between them.
 //   - Retry is only attempted when isOverloadedError(err) is true.
+//   - Quota errors that say how long to wait skip retries (see esperaDaCota).
 //   - Non-overload errors (e.g. bad request) skip retries and go straight to fallback.
 //   - Fallback model is tried once after primary retries are exhausted.
 //
@@ -625,6 +654,13 @@ func (c *Client) withFallback(fn func(model string) (any, error)) (any, string, 
 			break
 		}
 
+		// Cota esgotada não é pico de uso: repetir em 2 s falha de novo e custava
+		// quase 5 s por mensagem antes do fallback (medido em 2026-12-20).
+		if espera := esperaDaCota(err); c.hasFallback() && espera > retryDelay {
+			log.Printf("⛔ [GEMINI] Cota do primário (%s) esgotada, volta em %v. Indo direto ao fallback: %v", c.Config.Model, espera.Round(time.Second), err)
+			break
+		}
+
 		if attempt < maxAttempts {
 			log.Printf("♻️ [GEMINI] Primary model (%s) overloaded (attempt %d/%d), retrying in %v...", c.Config.Model, attempt, maxAttempts, retryDelay)
 			time.Sleep(retryDelay)
@@ -636,7 +672,7 @@ func (c *Client) withFallback(fn func(model string) (any, error)) (any, string, 
 	// Sobrecarga esgotada ou stall: abre o circuit breaker para que as próximas
 	// chamadas (inclusive as da mesma mensagem) não paguem o ciclo de novo.
 	if !skipPrimary && c.hasFallback() && (isOverloadedError(primaryErr) || isStallError(primaryErr)) {
-		c.tripPrimaryCooldown(time.Now())
+		c.tripPrimaryCooldown(time.Now(), primaryErr)
 	}
 
 	// Linha agregável: permite responder "os timeouts são do modelo, da rede ou

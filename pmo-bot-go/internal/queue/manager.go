@@ -26,10 +26,12 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
+	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
 // Job representa um item na fila de processamento.
@@ -298,12 +300,23 @@ func (m *Manager) claimByStatus(ctx context.Context, workerID, fromStatus string
 // inteira. A janela normal (bufferWindow) fica para o que parece fragmento.
 const janelaCompleta = 1500 * time.Millisecond
 
+// respostasInteiras são mensagens que, sozinhas, respondem ao que o bot
+// perguntou. Número pequeno é opção de menu; "umas 200" continua fragmento.
+var (
+	respostasInteiras = map[string]bool{
+		"sim": true, "s": true, "nao": true, "n": true, "ok": true, "confirmo": true, "pode": true, "pode sim": true,
+		"isso": true, "correto": true, "certo": true, "errado": true, "corrigir": true, "depois": true, "cancelar": true, "cancela": true,
+	}
+	reOpcaoOuTelefone = regexp.MustCompile(`^(\d{1,2}|\+?\d[\d\s().-]{8,18})$`)
+)
+
 // parecePedidoCompleto diz se a mensagem dispensa a espera longa: áudio, pergunta,
-// ou uma frase com quantidade e tamanho de frase inteira. "plantei alface hoje"
+// resposta curta ao bot, ou uma frase com quantidade e tamanho de frase inteira. "plantei alface hoje"
 // e "no talhão 3" continuam esperando o resto.
 func parecePedidoCompleto(texto string, audio bool) bool {
 	texto = strings.TrimSpace(texto)
 	return audio || strings.HasSuffix(texto, "?") ||
+		respostasInteiras[strings.TrimRight(utils.Normalize(texto), " .!")] || reOpcaoOuTelefone.MatchString(texto) ||
 		(strings.ContainsAny(texto, "0123456789") && len(strings.Fields(texto)) >= 6)
 }
 
