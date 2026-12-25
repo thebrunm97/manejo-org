@@ -93,6 +93,19 @@ func TestPIIScrubber_FalsePositives(t *testing.T) {
 		{"CEP", "meu CEP é 38400-100", "meu [Endereço ocultado]"},
 		{"Lote com cara de CEP", "lote 12345-678", "lote 12345-678"},
 		{"Rua do canteiro", "limpei a rua do café, 3 horas, e plantei na rua 3", "limpei a rua do café, 3 horas, e plantei na rua 3"},
+		{"Rua do canteiro e mudas", "plantei na Rua A, 20 mudas de alface", "plantei na Rua A, 20 mudas de alface"},
+		{"Rua do canteiro e kg", "colhi na Rua do Café, 30 kg", "colhi na Rua do Café, 30 kg"},
+		{"Rua do canteiro e insumo", "adubei a Rua Nova com bokashi, 50 kg", "adubei a Rua Nova com bokashi, 50 kg"},
+		{"Rua do canteiro e pés", "Rua Um, 15 pés de tomate", "Rua Um, 15 pés de tomate"},
+		{"Rua do canteiro e milhar", "plantei na Rua A, 1.500 mudas", "plantei na Rua A, 1.500 mudas"},
+		{"Rua do canteiro e decimal", "colhi na Rua A, 2,5 kg", "colhi na Rua A, 2,5 kg"},
+		{"Rua do canteiro e cultura", "plantei na Rua A, 20 alfaces", "plantei na Rua A, 20 alfaces"},
+		{"Rua do canteiro e data", "colhi na Rua A, 20/12", "colhi na Rua A, 20/12"},
+		{"Rua do canteiro sem vírgula", "colhi na Rua Nova 120 kg e na Rua Nova 2", "colhi na Rua Nova 120 kg e na Rua Nova 2"},
+		{"Unidade em maiúscula", "colhi na Rua A, 20 KG", "colhi na Rua A, 20 KG"},
+		{"Endereço sem vírgula", "Moro na Rua das Flores 123 em Uberlândia", "Moro na [Endereço ocultado] em Uberlândia"},
+		{"Endereço e bairro", "Avenida Brasil, 1.250 Centro", "[Endereço ocultado] Centro"},
+		{"Endereço e registro", "Entreguei na Rua das Flores, 123 e colhi 30 kg", "Entreguei na [Endereço ocultado] e colhi 30 kg"},
 	}
 
 	for _, tc := range tests {
