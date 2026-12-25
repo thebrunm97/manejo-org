@@ -66,7 +66,7 @@ func TestPrimeiraMensagemVoltaAFilaDepoisDoCadastro(t *testing.T) {
 	if len(enfileirados) != 1 {
 		t.Fatalf("enfileirou %d vezes: %v", len(enfileirados), enfileirados)
 	}
-	for _, trecho := range []string{`"msg_id":"pergunta-m1"`, `Vai chover amanhã?`, `"respond_audio":true`} {
+	for _, trecho := range []string{`"msg_id":"pergunta-m1"`, `Vai chover amanhã?`, `"respond_audio":false`} {
 		if !strings.Contains(enfileirados[0], trecho) {
 			t.Errorf("faltou %s em %s", trecho, enfileirados[0])
 		}

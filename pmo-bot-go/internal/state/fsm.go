@@ -213,7 +213,15 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	// Fica fora do bloco do greeting guard porque a condição é diferente: um
 	// produtor pode perfeitamente MANDAR um áudio dizendo "modo texto", e
 	// nesse caso o comando chega aqui já transcrito, com IsAudio falso.
-	if msg.Body != "" && !msg.IsImage {
+	//
+	// No cadastro, a mesma frase responde à pergunta do formato, e a conversa
+	// segue dali (ver onboarding_formato.go).
+	escolhendoFormato := false
+	if historyManager != nil && profileParaGuard != nil {
+		st, _, _ := historyManager.GetFSMState(phone)
+		escolhendoFormato = st == StateEscolhendoFormato
+	}
+	if msg.Body != "" && !msg.IsImage && !escolhendoFormato {
 		if res, tratado := handlePreferenceCommand(msg.Body, msg.From, phone, sbClient, wpClient, ttsClient); tratado {
 			return res
 		}
@@ -378,6 +386,25 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		if texto, motivo := respostaAoAjudante(profile, phone, body, historyManager); texto != "" {
 			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
 			return ProcessResult{Success: true, Reason: motivo}
+		}
+	}
+
+	// 3.0 Resposta à pergunta "texto ou áudio?", logo após o cadastro.
+	if historyManager != nil {
+		if st, ctxSt, _ := historyManager.GetFSMState(phone); st == StateEscolhendoFormato {
+			etapa := &etapaFormato{phone: phone, profile: profile, sb: sbClient, hist: historyManager,
+				enviar: func(texto string, comAudio bool) {
+					sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, comAudio)
+				}}
+			if r, tratado := etapa.tratar(ctxSt, body, respondWithAudio); tratado {
+				return r
+			}
+			// Outro assunto: responde primeiro e depois lembra de onde parou.
+			defer func() {
+				if res.Success {
+					etapa.enviar(etapa.lembrete(), respondWithAudio)
+				}
+			}()
 		}
 	}
 

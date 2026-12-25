@@ -45,9 +45,13 @@ stateDiagram-v2
 | **Aguardando Quantidade** | `StateAguardandoQuantidade` | Disparado quando um registro de atividade é detectado mas a quantidade não foi extraída. |
 | **Aguardando Compra** | `StateAguardandoCompra` | Disparado especificamente para "Compra/Aquisição" quando o fornecedor é omitido. |
 
+### Texto ou áudio (Brasil e Moçambique)
+
+Logo depois de criar o cadastro, o bot pergunta, por escrito e em áudio, como a pessoa prefere as respostas (`escolhendo_formato_resposta`, em `onboarding_formato.go`). A escolha fica em `profiles.preferencia_resposta`, e a conversa segue para o sítio ou a machamba. Resposta curta não entendida é perguntada mais uma vez; na segunda, segue por texto. DEPOIS também segue por texto. Outro assunto é respondido, e depois vem o lembrete. Sem TTS configurado, a pergunta não aparece.
+
 ### Cadastro guiado do sítio (Brasil)
 
-Começa logo depois do "Cadastro criado" ou quando o produtor manda "cadastrar meu sítio". Código em `onboarding_sitio_br.go` (etapas) e `onboarding_sitio_br_dados.go` (leitura das respostas e medidas). Moçambique tem o passo próprio, em `onboarding_machamba_mz.go`.
+Começa logo depois da escolha entre texto e áudio ou quando o produtor manda "cadastrar meu sítio". Código em `onboarding_sitio_br.go` (etapas) e `onboarding_sitio_br_dados.go` (leitura das respostas e medidas). Moçambique tem o passo próprio, em `onboarding_machamba_mz.go`.
 
 | Estado | O bot espera | Depois |
 |--------|--------------|--------|

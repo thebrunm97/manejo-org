@@ -678,31 +678,25 @@ func finalizarCadastro(
 		}
 	}
 
-	// Moçambique: em vez do link do formulário web (dados caros, e o mapa de
-	// lá é pensado para o Brasil), pergunta já o distrito e a província —
-	// ver onboarding_machamba_mz.go.
-	if ehTelefoneMZ(phone) {
-		historyManager.SetFSMState(phone, StateAguardandoMachambaMZ, nil, nil)
-		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, fmt.Sprintf(
-			"✅ *Registo feito, %s!*\n\n%s", primeiroNome(dados.Nome), msgPedirMachambaMZ), respondWithAudio)
-		log.Printf("🎉 [Onboarding] Produtor cadastrado pelo WhatsApp (MZ): phone=%s user=%s", phone, usuario.ID)
-		return ProcessResult{Success: true, Reason: "onboarding_concluido"}
-	}
-
-	// Brasil: as perguntas do sítio e das áreas vêm aqui mesmo, e o link do mapa
-	// fica para o fim (ver onboarding_sitio_br.go).
-	fluxo := &fluxoSitioBR{
+	// As perguntas seguintes vêm aqui mesmo: em Moçambique o distrito e a
+	// província (onboarding_machamba_mz.go), no Brasil o sítio e as áreas
+	// (onboarding_sitio_br.go). Antes delas, texto ou áudio; sem TTS não há
+	// o que escolher.
+	etapa := &etapaFormato{
 		phone:   phone,
 		profile: &supabase.Profile{ID: usuario.ID, Nome: dados.Nome},
 		sb:      sbClient,
 		hist:    historyManager,
-		enviar: func(texto string) {
-			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
+		enviar: func(texto string, comAudio bool) {
+			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, comAudio)
 		},
 	}
-	abertura := fmt.Sprintf("✅ *Cadastro criado, %s!*\n\n", primeiroNome(dados.Nome))
-	if !fluxo.iniciar(abertura, strings.TrimSpace(dados.PropriedadeNome)) {
-		fluxo.encerrar(cadastroSitio{}, strings.TrimSpace(abertura))
+	abertura := fmt.Sprintf(porPais(phone, "✅ *Cadastro criado, %s!*\n\n", "✅ *Registo feito, %s!*\n\n"), primeiroNome(dados.Nome))
+	sitio := strings.TrimSpace(dados.PropriedadeNome)
+	if ttsClient != nil {
+		etapa.perguntar(abertura, sitio, 0)
+	} else {
+		etapa.seguir(abertura, sitio, respondWithAudio)
 	}
 
 	log.Printf("🎉 [Onboarding] Produtor cadastrado pelo WhatsApp: phone=%s user=%s", phone, usuario.ID)

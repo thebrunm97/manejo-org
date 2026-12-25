@@ -138,6 +138,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			log.Printf("telemetry event=sucesso_falso intent=CHAT corrigido=false")
 			resp.Texto = textoNadaSalvo
 		}
+		resp.Texto = o.encurtar(ctx, resp.Texto, userMessage, nil, &usage)
 
 		history = append(history, llm.MensagemAgnostica{
 			Role:    llm.PapelAssistant,
@@ -318,6 +319,12 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					finalTexto = t
 					history[len(history)-1].Content = finalTexto
 				}
+			}
+
+			// Antes do avaliador: ele confere o texto que o produtor vai receber.
+			if !textoDoBot && len(gravaram) == 0 && rascunho == "" {
+				finalTexto = o.encurtar(ctx, finalTexto, userMessage, usedTools, &usage)
+				history[len(history)-1].Content = finalTexto
 			}
 
 			if finalTexto != "" && o.OutputJudge != nil && !textoDoBot {

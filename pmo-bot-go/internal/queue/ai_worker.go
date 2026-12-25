@@ -291,21 +291,20 @@ func (w *AIWorker) responderPerguntaGuardada(ctx context.Context, job *Job, msg 
 		return
 	}
 	phone, _ := w.cfg.Supabase.ResolvePhone(job.FromPhone)
-	texto, audio, ok := state.PerguntaParaResponder(phone, w.cfg.History, func() bool {
+	texto, _, ok := state.PerguntaParaResponder(phone, w.cfg.History, func() bool {
 		p, err := w.cfg.Supabase.GetProfileByPhone(phone)
 		return err == nil && p != nil
 	})
 	if !ok {
 		return
 	}
+	// Sem modo de resposta explícito: vale o que a pessoa escolheu no cadastro.
 	pergunta := ports.IncomingEnvelope{
 		ID:                      "pergunta-" + job.MsgID,
 		Channel:                 msg.Channel,
 		From:                    msg.From,
 		Body:                    texto,
 		Type:                    "conversation",
-		RespondWithAudio:        audio,
-		HasExplicitResponseMode: true,
 		Timestamp:               time.Now(),
 	}
 	if err := w.cfg.Queue.Enqueue(ctx, pergunta); err != nil {
