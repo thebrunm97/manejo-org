@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { DemandaColetiva, OfertaDemanda } from '../../domain/coletivo/coletivoTypes';
-import { listarOfertas, responderOferta, rotuloOferta } from '../../services/demandasService';
+import { encerrarDemanda, listarOfertas, responderOferta, rotuloOferta } from '../../services/demandasService';
 
 interface Props {
     demanda: DemandaColetiva;
     onClose: () => void;
-    /** Chamado depois de uma resposta: o total da demanda mudou. */
+    /** Chamado depois de uma resposta ou do encerramento: a demanda mudou. */
     onChange: () => void;
 }
 
@@ -19,6 +19,11 @@ const corStatus: Record<string, string> = {
 const OfertasDemandaModal: React.FC<Props> = ({ demanda, onClose, onChange }) => {
     const [ofertas, setOfertas] = useState<OfertaDemanda[] | null>(null);
     const [respondendo, setRespondendo] = useState<string | null>(null);
+    const [confirmandoFim, setConfirmandoFim] = useState(false);
+    const [encerrando, setEncerrando] = useState(false);
+
+    const recebeOfertas = ['aberta', 'em_captacao'].includes(demanda.status);
+    const semResposta = (ofertas ?? []).filter((o) => o.status === 'pendente').length;
 
     const carregar = useCallback(async () => {
         try {
@@ -44,6 +49,22 @@ const OfertasDemandaModal: React.FC<Props> = ({ demanda, onClose, onChange }) =>
             toast.error('Não foi possível responder: ' + (e as Error).message);
         } finally {
             setRespondendo(null);
+        }
+    };
+
+    const encerrar = async () => {
+        setEncerrando(true);
+        try {
+            const avisados = await encerrarDemanda(demanda.id);
+            toast.success(
+                'Demanda encerrada.' +
+                    (avisados === 1 ? ' 1 produtor será avisado no WhatsApp.' : avisados > 1 ? ` ${avisados} produtores serão avisados no WhatsApp.` : '')
+            );
+            onChange();
+            onClose();
+        } catch (e) {
+            toast.error('Não foi possível encerrar: ' + (e as Error).message);
+            setEncerrando(false);
         }
     };
 
@@ -116,6 +137,47 @@ const OfertasDemandaModal: React.FC<Props> = ({ demanda, onClose, onChange }) =>
                             </li>
                         ))}
                     </ul>
+                )}
+
+                {recebeOfertas && ofertas !== null && (
+                    <div className="p-6 border-t border-slate-100">
+                        {!confirmandoFim ? (
+                            <button
+                                type="button"
+                                disabled={respondendo !== null}
+                                onClick={() => setConfirmandoFim(true)}
+                                className="min-h-11 px-4 rounded-xl text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                            >
+                                Encerrar demanda
+                            </button>
+                        ) : (
+                            <>
+                                <p className="text-sm text-slate-700">
+                                    Encerrar esta demanda? Ela sai do mural e não recebe mais ofertas. As ofertas aceitas continuam valendo.
+                                    {semResposta === 1 && ' A oferta sem resposta será recusada, e o produtor será avisado no WhatsApp.'}
+                                    {semResposta > 1 && ` As ${semResposta} ofertas sem resposta serão recusadas, e os produtores serão avisados no WhatsApp.`}
+                                </p>
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        disabled={encerrando}
+                                        onClick={encerrar}
+                                        className="min-h-11 px-5 rounded-xl text-sm font-bold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                                    >
+                                        {encerrando ? 'Aguarde…' : 'Sim, encerrar'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={encerrando}
+                                        onClick={() => setConfirmandoFim(false)}
+                                        className="min-h-11 px-5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100"
+                                    >
+                                        Voltar
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
                 )}
             </div>
         </div>

@@ -15,7 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-toastify';
 import { CotaStatus, DemandaColetiva } from '../domain/coletivo/coletivoTypes';
-import { buscarMinhasOfertas, formatarPrazo, ofertarDemanda, rotuloOferta } from '../services/demandasService';
+import { buscarMinhasOfertas, formatarPrazo, ofertarDemanda, retirarOferta, rotuloOferta } from '../services/demandasService';
 
 const AlertCircle = ({ className }: { className?: string }) => (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -35,6 +35,8 @@ const MuralDemandas: React.FC = () => {
     const [ofertando, setOfertando] = useState(false);
     const [volumeOferta, setVolumeOferta] = useState('');
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+    const [confirmandoRetirada, setConfirmandoRetirada] = useState(false);
+    const [retirando, setRetirando] = useState(false);
 
     const fetchMural = async () => {
         if (!currentPropriedade) {
@@ -82,6 +84,7 @@ const MuralDemandas: React.FC = () => {
     const fecharDetalhes = () => {
         setIsDetailModalOpen(false);
         setSelectedDemanda(null);
+        setConfirmandoRetirada(false);
     };
 
     const minhaOferta = selectedDemanda ? minhasOfertas[selectedDemanda.id] : undefined;
@@ -109,6 +112,21 @@ const MuralDemandas: React.FC = () => {
             toast.error('Erro ao registrar oferta: ' + error.message);
         } finally {
             setOfertando(false);
+        }
+    };
+
+    const handleRetirar = async () => {
+        if (!selectedDemanda || !currentPropriedade) return;
+        setRetirando(true);
+        try {
+            await retirarOferta(selectedDemanda.id, currentPropriedade.id);
+            toast.success('Oferta retirada.');
+            fecharDetalhes();
+            fetchMural();
+        } catch (error: any) {
+            toast.error('Não foi possível retirar a oferta: ' + error.message);
+        } finally {
+            setRetirando(false);
         }
     };
 
@@ -287,6 +305,33 @@ const MuralDemandas: React.FC = () => {
                             </div>
                         </div>
 
+                        {minhaOferta?.status === 'pendente' && (
+                            <div className="px-6 md:px-8 pb-6 text-sm text-slate-700">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <p>
+                                        {confirmandoRetirada
+                                            ? 'Retirar a sua oferta? A cooperativa deixa de vê-la. Você pode ofertar de novo enquanto a demanda estiver aberta.'
+                                            : `Sua oferta de ${minhaOferta.quantidade} ${selectedDemanda.unidade} espera a resposta da cooperativa.`}
+                                    </p>
+                                    {!confirmandoRetirada && (
+                                        <button type="button" onClick={() => setConfirmandoRetirada(true)} className="min-h-11 px-4 rounded-xl font-bold text-red-700 hover:bg-red-50">
+                                            Retirar oferta
+                                        </button>
+                                    )}
+                                </div>
+                                {confirmandoRetirada && (
+                                    <div className="mt-3 flex flex-wrap gap-2">
+                                        <button type="button" disabled={retirando} onClick={handleRetirar} className="min-h-11 px-5 rounded-xl font-bold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50">
+                                            {retirando ? 'Aguarde…' : 'Sim, retirar'}
+                                        </button>
+                                        <button type="button" disabled={retirando} onClick={() => setConfirmandoRetirada(false)} className="min-h-11 px-5 rounded-xl font-bold text-slate-600 hover:bg-slate-100">
+                                            Não retirar
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
                         <div className="p-6 md:p-8 border-t border-slate-50 bg-slate-50/50 flex flex-col md:flex-row gap-3 md:gap-4">
                             <button
                                 onClick={fecharDetalhes}
@@ -299,10 +344,11 @@ const MuralDemandas: React.FC = () => {
                                 onClick={() => {
                                     setVolumeOferta(minhaOferta ? String(minhaOferta.quantidade) : '');
                                     setIsDetailModalOpen(false);
+                                    setConfirmandoRetirada(false);
                                 }}
                                 className="disabled:opacity-50 disabled:pointer-events-none flex-[2] py-3 md:py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl md:rounded-2xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-emerald-600/20 active:scale-95 order-1 md:order-2"
                             >
-                                {!podeOfertar ? 'Oferta já aceita' : minhaOferta ? 'Corrigir oferta' : 'Iniciar oferta'}
+                                {!podeOfertar ? 'Oferta já aceita' : minhaOferta?.status === 'pendente' ? 'Corrigir oferta' : minhaOferta ? 'Ofertar de novo' : 'Iniciar oferta'}
                             </button>
                         </div>
                     </div>

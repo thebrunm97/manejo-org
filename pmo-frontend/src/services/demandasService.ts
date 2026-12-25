@@ -56,3 +56,16 @@ export const responderOferta = async (ofertaId: string, aceitar: boolean) => {
     const { error } = await supabase.rpc('responder_oferta', { p_cota_id: ofertaId, p_aceitar: aceitar });
     if (error) lancar(error);
 };
+
+/** Para de receber ofertas. As sem resposta são recusadas; devolve quantos produtores serão avisados. */
+export const encerrarDemanda = async (demandaId: string): Promise<number> => {
+    const { data, error } = await supabase.rpc('encerrar_demanda', { p_demanda_id: demandaId });
+    if (error) lancar(error);
+    return data ?? 0;
+};
+
+/** O produtor desiste da oferta que a cooperativa ainda não respondeu. */
+export const retirarOferta = async (demandaId: string, propriedadeId: number) => {
+    const { error } = await supabase.rpc('retirar_oferta', { p_demanda_id: demandaId, p_propriedade_id: propriedadeId });
+    if (error) lancar(error);
+};

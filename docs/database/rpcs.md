@@ -171,6 +171,16 @@ A coordenação aceita ou recusa, e o produtor é avisado no WhatsApp. Pode volt
 - **Argumentos:** `p_cota_id uuid`, `p_aceitar boolean`. **Acesso:** `is_gestor_organizacao`.
 - **Retorno:** o novo status (`confirmada` ou `recusada`).
 
+### `encerrar_demanda`
+A demanda sai do mural e não recebe mais ofertas (`fechada`). As ofertas aceitas continuam valendo; as sem resposta são recusadas, com um aviso no WhatsApp por produtor.
+- **Argumentos:** `p_demanda_id uuid`. **Acesso:** `is_gestor_organizacao`.
+- **Retorno:** quantos produtores foram avisados. Repetir não avisa de novo.
+
+### `retirar_oferta`
+O produtor desiste da oferta que a cooperativa ainda não respondeu (`cancelada`). Pode ofertar de novo enquanto a demanda estiver aberta.
+- **Argumentos:** `p_demanda_id uuid`, `p_propriedade_id bigint`. **Acesso:** quem é dono da propriedade.
+- **Erro com código:** `OFERTA_ACEITA`.
+
 ---
 
 ## 3. RPCs de Inteligência (IA)
