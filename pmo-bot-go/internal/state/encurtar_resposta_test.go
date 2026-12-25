@@ -13,7 +13,7 @@ import (
 
 var respostaLonga = "O repolho leva de 90 a 120 dias. " + strings.Repeat("Faça o escalonamento dos talhões conforme o ciclo da cultivar. ", 12)
 
-const respostaSimples = "Plante um pouco toda semana, não tudo de uma vez. Quantos repolhos quer entregar por semana?"
+const respostaSimples = "Plante um pouco toda semana, não tudo de uma vez. O repolho leva de 90 a 120 dias. Quantos repolhos quer entregar por semana?"
 
 type avaliadorQueAnota struct{ viu string }
 
@@ -62,23 +62,70 @@ func TestVersaoCurtaRuimNaoSai(t *testing.T) {
 	for motivo, curto := range map[string]string{
 		"vazia":            "",
 		"ainda_longa":      respostaLonga,
-		"numero_novo":      "Plante a cada 7 dias e espere 90 dias para colher.",
+		"numero_novo":      "Plante a cada 7 dias e espere 90 a 120 dias para colher.",
+		"medida_perdida":   "Plante um pouco toda semana e espere o repolho crescer.",
+		"fonte":            "O repolho leva 90 a 120 dias. Fonte: Manual de Hortaliças",
 		"anuncia_registro": "✅ Plantio registrado com sucesso na sua horta.",
 	} {
-		if got := recusaCurto(respostaLonga, curto); got != motivo {
+		if got, _ := recusaCurto(respostaLonga, curto); got != motivo {
 			t.Errorf("%q: %q, queria %q", curto, got, motivo)
 		}
-		if resp, _, _, _ := perguntar(t, "RAG", "como planejar repolho", llm.RespostaAgnostica{Texto: respostaLonga}, llm.RespostaAgnostica{Texto: curto}); !strings.Contains(resp, "90 a 120") {
+		resp, _, _, _ := perguntar(t, "RAG", "como planejar repolho", llm.RespostaAgnostica{Texto: respostaLonga}, llm.RespostaAgnostica{Texto: curto}, llm.RespostaAgnostica{Texto: curto})
+		if resp != strings.TrimSpace(respostaLonga) {
 			t.Errorf("%s: deveria sair o original, veio %q", motivo, resp)
 		}
 	}
-	if got := recusaCurto(respostaLonga, "O repolho leva de 90 a 120 dias para colher."); got != "" {
-		t.Errorf("recusou versão boa: %s", got)
+	for original, curto := range map[string]string{
+		respostaLonga: "1. Plante um pouco por semana.\n2. Espere 90 a 120 dias para colher.",
+		"Dilua 5 gramas para cada 1 litro de água e aplique nas horas frescas do dia, com cuidado.": "Use 5 gramas por litro e aplique nas horas frescas.",
+		"Dilua 5 gramas por litro de água e aplique nas horas frescas do dia, com muito cuidado.":   "Use 5 gramas para cada 1 litro e aplique nas horas frescas.",
+	} {
+		if got, _ := recusaCurto(original, curto); got != "" {
+			t.Errorf("recusou versão boa (%s): %q", got, curto)
+		}
+	}
+	if got, _ := recusaCurto("Semeie de outubro a dezembro, quando a chuva já começou.", "Semeie a partir de outubro, com a chuva."); got != "mes_perdido" {
+		t.Errorf("mês perdido: %q", got)
+	}
+}
+
+// Perdeu o prazo: a IA fica sabendo e tenta mais uma vez.
+func TestEncurtarTentaDeNovo(t *testing.T) {
+	resp, _, chamadas, _ := perguntar(t, "RAG", "como planejar repolho", llm.RespostaAgnostica{Texto: respostaLonga},
+		llm.RespostaAgnostica{Texto: "Plante um pouco toda semana, sem parar."}, llm.RespostaAgnostica{Texto: respostaSimples})
+	if resp != respostaSimples || chamadas != 3 {
+		t.Errorf("chamadas=%d resposta=%q", chamadas, resp)
+	}
+}
+
+func TestFonteSoQuandoVeioDaBase(t *testing.T) {
+	base := []string{`consultar_base_conhecimento: {"result":"--- Documento: x ---\nDe acordo com o material tecnico 'Manual de Hortalicas Organicas [academico]':\nolericultura e adubação"}`}
+	clima := []string{`consultar_janela_plantio: {"fonte":"ZARC/MAPA","janela":"outubro"}`}
+	for _, c := range []struct {
+		texto      string
+		resultados []string
+		corpo      string
+		fonte      string
+	}{
+		{"Regue cedo.\n\n_Fonte: Manual de Olericultura Orgânica_", nil, "Regue cedo.", ""},
+		{"Regue cedo.\n* _Fonte: Cartilha de Olericultura e Adubação_\n\nQuer ajuda?", base, "Regue cedo.\n\nQuer ajuda?", ""},
+		{"Regue cedo. _Fonte: Manual de Hortaliças Orgânicas_", base, "Regue cedo.", "Manual de Hortaliças Orgânicas"},
+		{"Regue cedo.\n\nFonte: Manual de Produção Orgânica (base geral)", nil, "Regue cedo.", ""},
+		{"Plante em outubro. (Fonte: ZARC/MAPA)", clima, "Plante em outubro.", "ZARC/MAPA"},
+		{"A água é fonte de vida.", nil, "A água é fonte de vida.", ""},
+		{"_Fonte: Manual Inventado_", nil, semFonteParaCitar, ""},
+	} {
+		if corpo, fonte := separarFonte(c.texto, c.resultados); corpo != c.corpo || fonte != c.fonte {
+			t.Errorf("%q: corpo=%q fonte=%q", c.texto, corpo, fonte)
+		}
+	}
+	if resp, _, _, _ := perguntar(t, "RAG", "como regar", llm.RespostaAgnostica{Texto: "Regue cedo.\n\n_Fonte: Manual Inventado_"}); resp != "Regue cedo." {
+		t.Errorf("a fonte inventada saiu: %q", resp)
 	}
 }
 
 func TestPodeEncurtarSoOrientacao(t *testing.T) {
-	for _, f := range []string{"consultar_registros", "calcular_recomendacao_adubacao", "consultar_previsao_tempo"} {
+	for _, f := range []string{"consultar_registros", "calcular_recomendacao_adubacao", "consultar_previsao_tempo", "registrar_plantio"} {
 		if podeEncurtar(respostaLonga, "e aí", []string{"consultar_base_conhecimento", f}) {
 			t.Errorf("%s traz dados que não podem ser resumidos", f)
 		}

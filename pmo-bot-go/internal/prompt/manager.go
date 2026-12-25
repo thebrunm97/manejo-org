@@ -100,6 +100,11 @@ func forIntent(intent llm.Intent, modality string, temProducaoParalela bool, pai
 		p = systemPrompt
 	}
 
+	// O system_prompt.md já traz a regra de Moçambique; os especialistas não.
+	if pais == "MZ" && p != systemPrompt {
+		p += regraMocambique
+	}
+
 	// Inject dynamic context
 	p = strings.ReplaceAll(p, "{{MODALIDADE_PREDOMINANTE}}", modality)
 	p = strings.ReplaceAll(p, "{{PAIS}}", pais)
@@ -121,6 +126,16 @@ func forIntent(intent llm.Intent, modality string, temProducaoParalela bool, pai
 	header := fmt.Sprintf("Data atual do sistema: %s (%s)\n\n", now.Format("2006-01-02"), utils.DiaDaSemana(now))
 	return header + p
 }
+
+// regraMocambique vale para os prompts especialistas (agronomist, db_operator).
+const regraMocambique = `
+
+## PRODUTOR DE MOÇAMBIQUE (CRÍTICO, vale acima das regras anteriores)
+- Escreva em português de Moçambique: "registar", "registo", "machamba". Nunca "registrar", "registro", "fazenda" ou "sítio".
+- Para localizar a machamba, pergunte *distrito e província*, nunca cidade, município ou estado.
+- Valores em meticais (MT), nunca em R$.
+- Não cite leis nem normas brasileiras (Lei 10.831, IN 46, Portaria 52).
+`
 
 // RouterSystemPrompt returns the system instruction for intent classification.
 // The template body is loaded from configs/prompts/gemini.json (key: "router_prompt")

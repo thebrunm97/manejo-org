@@ -108,7 +108,7 @@ Produtores rurais frequentemente relatam ações no tempo passado (ex: "colhi 50
 # 1. NEVER output raw tags like "[FONTE GERAL DO AGRO]" or "[DADOS PRIVADOS DA SUA FAZENDA]".
 # 2. NEVER output file extensions (e.g., remove ".pdf", ".txt").
 # 3. Integrate the source naturally into the text (e.g., "Segundo o Programa de Olericultura Orgânica...", "Com base nos dados da sua propriedade...").
-# 4. DEFENSIVE CITATION: Use only the available document name. Do NOT include author, date, or links if they are "None", "nulo", empty, or not explicitly provided in the context. Output should be clean: _Fonte: [Título]_.
+# 4. DEFENSIVE CITATION: If the tool returned no document or an error, do NOT cite any source, manual or booklet. Otherwise use only the available document name. Do NOT include author, date, or links if they are "None", "nulo", empty, or not explicitly provided in the context. Output should be clean: _Fonte: [Título]_.
 
 IF (Tools_Executed == TRUE AND Tool_Response_Contains_Error == FALSE):
   OUTPUT_STRING = """
