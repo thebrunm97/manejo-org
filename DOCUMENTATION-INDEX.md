@@ -31,7 +31,7 @@ Mapa central de todos os arquivos de documentação do projeto. Gerado em 06/09/
 | [**adr/README.md**](./docs/architecture/adr/README.md) | Registro de decisões arquiteturais (ADRs). |
 
 **ADRs (Decisões Arquiteturais):**
-`001-go-over-python`, `002-fat-database`, `003-offline-first`, `004-multi-llm`, `005-open-meteo-migration`, `006-pdf-extraction-engine`, `007-pdf-extraction-pymupdf`, `008-ponytail-orchestrator-cleanup`, `009-gateway-go-complementa-fat-database`, `010-multitenancy-por-organizacao`, `011-abstracao-de-canal-de-chat`, `012-dois-numeros-na-mesma-propriedade`
+`001-go-over-python`, `002-fat-database`, `003-offline-first`, `004-multi-llm`, `005-open-meteo-migration`, `006-pdf-extraction-engine`, `007-pdf-extraction-pymupdf`, `008-ponytail-orchestrator-cleanup`, `009-gateway-go-complementa-fat-database`, `010-multitenancy-por-organizacao`, `011-abstracao-de-canal-de-chat`, `012-dois-numeros-na-mesma-propriedade`, `013-gemini-pago-em-producao`
 
 ### Especificações (specs/)
 

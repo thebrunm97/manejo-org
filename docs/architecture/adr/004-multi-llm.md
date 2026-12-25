@@ -1,6 +1,6 @@
 # ADR-004: Multi-LLM — Gemini Flash + Groq (Llama/Whisper)
 
-## Status: Aceito
+## Status: Aceito. Plano, custo e reserva do Gemini: ver [ADR-013](./013-gemini-pago-em-producao.md)
 
 ## Contexto
 O sistema requer múltiplas capacidades cognitivas paralelas: processamento multimodal de imagens, transcrição rápida de áudio (WhatsApp), extração de entidades estruturadas de textos informais e orquestração de lógica conversacional complexa.
