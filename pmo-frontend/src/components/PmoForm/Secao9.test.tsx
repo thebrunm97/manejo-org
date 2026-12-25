@@ -27,19 +27,9 @@ const mockSelect = vi.fn(() => ({
 vi.mock('../../supabaseClient', () => ({
     supabase: {
         from: vi.fn(() => ({
-            select: mockSelect,
-            insert: vi.fn(() => ({
-                select: vi.fn(() => ({
-                    single: vi.fn().mockResolvedValue({ data: { id: 'new-row-id' }, error: null })
-                }))
-            })),
-            update: vi.fn(() => ({
-                eq: vi.fn().mockResolvedValue({ error: null })
-            })),
-            delete: vi.fn(() => ({
-                eq: vi.fn().mockResolvedValue({ error: null })
-            }))
-        }))
+            select: mockSelect
+        })),
+        rpc: vi.fn().mockResolvedValue({ data: { id: 'new-row-id' }, error: null })
     }
 }));
 

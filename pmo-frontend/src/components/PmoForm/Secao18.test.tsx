@@ -10,7 +10,6 @@ vi.mock('../../context/AuthContext', () => ({
 
 // Mock Supabase Client
 const mockUpload = vi.fn();
-const mockGetPublicUrl = vi.fn();
 const mockRemove = vi.fn();
 
 vi.mock('../../supabaseClient', () => ({
@@ -18,18 +17,21 @@ vi.mock('../../supabaseClient', () => ({
         storage: {
             from: () => ({
                 upload: mockUpload,
-                getPublicUrl: mockGetPublicUrl,
                 remove: mockRemove
             })
         }
     }
 }));
 
+const mockPickDocument = vi.fn();
+vi.mock('../../services/media/WebMediaPicker', () => ({
+    mediaPicker: { pickDocument: () => mockPickDocument(), pickImage: vi.fn() }
+}));
+
 describe('Secao18', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUpload.mockResolvedValue({ error: null });
-        mockGetPublicUrl.mockReturnValue({ data: { publicUrl: 'http://fake-url/doc.pdf' } });
         mockRemove.mockResolvedValue({ error: null });
     });
 
@@ -39,24 +41,13 @@ describe('Secao18', () => {
 
         render(<Secao18 data={data} onSectionChange={mockOnSectionChange} />);
 
-        // Mock file selection
         const file = new File(['dummy content'], 'documento.pdf', { type: 'application/pdf' });
+        mockPickDocument.mockResolvedValue({ uri: 'blob:x', name: file.name, type: 'document', mimeType: file.type, file });
+        fireEvent.click(screen.getByRole('button', { name: 'Anexar Documento' }));
 
-        // Find input type file (it is hidden, but accessible by Label or direct selector)
-        // Since it's hidden, we can select by container usually, but let's query the input directly if possible
-        // The component has <input type="file" hidden ... />
-        // FireEvent change on it
-        const fileInput = document.querySelector('input[type="file"]');
-        fireEvent.change(fileInput!, { target: { files: [file] } });
-
-        expect(screen.getByText('documento.pdf')).toBeInTheDocument();
-
-        // Ensure Doc Name is filled (it auto fills from filename in component logic)
-        expect(screen.getByDisplayValue('documento')).toBeInTheDocument();
-
-        // Click Upload
-        const btnUpload = screen.getByText('Anexar Documento');
-        fireEvent.click(btnUpload);
+        // O nome do documento vem do nome do arquivo.
+        expect(await screen.findByDisplayValue('documento')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar Anexo' }));
 
         await waitFor(() => {
             expect(mockUpload).toHaveBeenCalled();
@@ -65,7 +56,10 @@ describe('Secao18', () => {
 
         const calledData = mockOnSectionChange.mock.calls[0][0];
         expect(calledData.lista_anexos).toHaveLength(1);
-        expect(calledData.lista_anexos[0].url_arquivo).toBe('http://fake-url/doc.pdf');
+        // O caminho gravado é o do arquivo enviado: é por ele que o anexo abre e é apagado.
+        const caminhoEnviado = mockUpload.mock.calls[0][0];
+        expect(caminhoEnviado).toMatch(/^user123\/.+\.pdf$/);
+        expect(calledData.lista_anexos[0].path_arquivo).toBe(caminhoEnviado);
     });
 
     test('deve remover anexo', async () => {
@@ -80,7 +74,7 @@ describe('Secao18', () => {
 
         render(<Secao18 data={data} onSectionChange={mockOnSectionChange} />);
 
-        const btnDelete = screen.getByLabelText('deletar');
+        const btnDelete = screen.getByRole('button', { name: 'Excluir Doc 1' });
         fireEvent.click(btnDelete);
 
         await waitFor(() => {

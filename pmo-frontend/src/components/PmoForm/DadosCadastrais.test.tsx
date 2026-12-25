@@ -53,7 +53,6 @@ describe('Componente DadosCadastrais', () => {
 
     const cpfInput = screen.getByLabelText(/CPF/i);
 
-    // MUI TextField usa aria-invalid para indicar erros, não classes CSS
     expect(cpfInput).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('O CPF informado é inválido.')).toBeInTheDocument();
   });

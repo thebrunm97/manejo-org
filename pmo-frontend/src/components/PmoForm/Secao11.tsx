@@ -81,6 +81,7 @@ const Secao11: React.FC<Secao11Props> = ({ data, onSectionChange }) => {
             >
                 <textarea
                     name="controle_colheita_organicos"
+                    aria-label="Como é controlada a colheita dos produtos orgânicos?"
                     value={safeData.controle_colheita_organicos?.controle_colheita_organicos || ''}
                     onChange={handleChange}
                     rows={4}
@@ -96,6 +97,7 @@ const Secao11: React.FC<Secao11Props> = ({ data, onSectionChange }) => {
             >
                 <textarea
                     name="controle_colheita_nao_organicos"
+                    aria-label="Como é controlada a colheita dos produtos não orgânicos e como é feita a separação?"
                     value={safeData.controle_colheita_nao_organicos?.controle_colheita_nao_organicos || ''}
                     onChange={handleChange}
                     rows={4}

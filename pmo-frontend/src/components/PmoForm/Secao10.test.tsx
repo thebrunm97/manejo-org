@@ -23,11 +23,12 @@ describe('Secao10', () => {
         const btnAdd = screen.getByText(/Adicionar Manejo/i);
         fireEvent.click(btnAdd);
 
-        expect(screen.getByText('Novo Manejo Fitossanitário')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Novo Manejo' })).toBeInTheDocument();
 
         // Fill Required Field
         const produtoInput = screen.getByLabelText(/Produto ou Manejo/i);
         fireEvent.change(produtoInput, { target: { value: 'Calda Sulfocálcica' } });
+        expect(screen.getByRole('heading', { name: 'Novo Manejo' })).toBeInTheDocument();
 
         // Save
         const btnSave = screen.getByText('Salvar');
@@ -47,28 +48,9 @@ describe('Secao10', () => {
 
         render(<Secao10 data={data} onSectionChange={mockOnSectionChange} />);
 
-        // Let's rely on the fact there is only one item.
+        fireEvent.click(screen.getByRole('button', { name: 'Editar Neem' }));
 
-        // Filter for the one that looks like edit (or try click the first icon button that is not 'Adicionar' or 'Ver detalhes')
-
-        // Actually, we can look for the edit/delete buttons logic. 
-        // Or cleaner: Mock FitossanidadeCard if we want easier selection, but testing the card is good.
-        // Let's assume the Edit button is the first IconButton in the stack on the right.
-
-        // We can just query by the "Neem" text which is in the card, then find the button near it.
-        // But easier: rely on the fact that EditIcon creates an SVG with data-testid="EditIcon" by default in MUI if rendered?
-        // Let's try finding by testid if MUI provides one, or just assume standard role button.
-
-        // Let's find the edit button by relying on it being an IconButton.
-        // It renders an <EditIcon />. Vitest/RTL usually renders SVGs.
-
-        // Alternative: Mock FitossanidadeCard? No, let's use the real one for coverage.
-        // We can find the button by its child SVG if we know the test id.
-        // By default MUI icons have `data-testid="XIcon"`.
-        const editButton = screen.getByTestId('EditIcon').closest('button');
-        fireEvent.click(editButton!);
-
-        expect(screen.getByText('Editar Manejo')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Editar Manejo' })).toBeInTheDocument();
 
         const produtoInput = screen.getByLabelText(/Produto ou Manejo/i);
         fireEvent.change(produtoInput, { target: { value: 'Neem Oil' } });

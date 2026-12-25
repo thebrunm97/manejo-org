@@ -30,8 +30,8 @@ const FCard: React.FC<{ item: FitossanidadeItem; onEdit: () => void; onDelete: (
             <div><h4 className="font-bold text-gray-800 leading-tight">{item.produto_ou_manejo || 'Não informado'}</h4><p className="text-sm text-gray-500">Alvo: <strong>{item.alvo_principal || item.qual_praga_doenca || 'N/I'}</strong></p></div>
           </div>
           <div className="flex">
-            <button type="button" onClick={onEdit} className="p-1.5 text-blue-500 hover:bg-blue-50 rounded"><Pencil size={16} /></button>
-            <button type="button" onClick={onDelete} className="p-1.5 text-red-500 hover:bg-red-50 rounded"><Trash2 size={16} /></button>
+            <button type="button" onClick={onEdit} aria-label={`Editar ${item.produto_ou_manejo || 'manejo'}`} className="p-1.5 text-blue-500 hover:bg-blue-50 rounded"><Pencil size={16} /></button>
+            <button type="button" onClick={onDelete} aria-label={`Excluir ${item.produto_ou_manejo || 'manejo'}`} className="p-1.5 text-red-500 hover:bg-red-50 rounded"><Trash2 size={16} /></button>
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5 mt-2.5">
@@ -88,17 +88,17 @@ const Secao10: React.FC<Secao10Props> = ({ data, onSectionChange }) => {
       </SectionContainer>
 
       {mOpen && (<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200"><h3 className="text-lg font-bold text-gray-800">{ei?.produto_ou_manejo ? 'Editar Manejo' : 'Novo Manejo'}</h3><button type="button" onClick={() => setMOpen(false)} className="p-1 hover:bg-gray-100 rounded"><X size={20} /></button></div>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200"><h3 className="text-lg font-bold text-gray-800">{items.some(i => i._id === ei?._id) ? 'Editar Manejo' : 'Novo Manejo'}</h3><button type="button" onClick={() => setMOpen(false)} className="p-1 hover:bg-gray-100 rounded"><X size={20} /></button></div>
         <div className="p-5"><p className="text-sm text-gray-500 mb-4">Preencha as informações sobre o produto ou técnica.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2"><label className={lCls}>Produto ou Manejo *</label><input className={iCls} required value={ei?.produto_ou_manejo || ''} onChange={e => fc('produto_ou_manejo', e.target.value)} /></div>
-            <div className="sm:col-span-2"><label className={lCls}>Alvo Principal</label><input className={iCls} value={ei?.alvo_principal || ''} onChange={e => fc('alvo_principal', e.target.value)} placeholder="Ex: Formigas, Ferrugem..." /></div>
-            <div><label className={lCls}>Dose (Valor)</label><input className={iCls} type="number" value={ei?.dose_valor || ''} onChange={e => fc('dose_valor', e.target.value)} /></div>
-            <div><label className={lCls}>Unidade</label><select className={iCls} value={ei?.dose_unidade || 'ml/litro'} onChange={e => fc('dose_unidade', e.target.value)}>{DOSE_UNITS.map(u => <option key={u.v} value={u.v}>{u.l}</option>)}</select></div>
-            <div><label className={lCls}>Quando / Frequência?</label><input className={iCls} value={ei?.quando || ''} onChange={e => fc('quando', e.target.value)} placeholder="Ex: No plantio, a cada 15 dias..." /></div>
-            <div><label className={lCls}>Procedência</label><input className={iCls} value={ei?.procedencia || ''} onChange={e => fc('procedencia', e.target.value)} /></div>
-            <div><label className={lCls}>Marca</label><input className={iCls} value={ei?.marca || ''} onChange={e => fc('marca', e.target.value)} /></div>
-            <div className="sm:col-span-2"><label className={lCls}>Composição</label><textarea className={`${iCls} resize-y`} rows={3} value={ei?.composicao || ''} onChange={e => fc('composicao', e.target.value)} /></div>
+            <div className="sm:col-span-2"><label htmlFor="fito-produto_ou_manejo" className={lCls}>Produto ou Manejo *</label><input id="fito-produto_ou_manejo" className={iCls} required value={ei?.produto_ou_manejo || ''} onChange={e => fc('produto_ou_manejo', e.target.value)} /></div>
+            <div className="sm:col-span-2"><label htmlFor="fito-alvo_principal" className={lCls}>Alvo Principal</label><input id="fito-alvo_principal" className={iCls} value={ei?.alvo_principal || ''} onChange={e => fc('alvo_principal', e.target.value)} placeholder="Ex: Formigas, Ferrugem..." /></div>
+            <div><label htmlFor="fito-dose_valor" className={lCls}>Dose (Valor)</label><input id="fito-dose_valor" className={iCls} type="number" value={ei?.dose_valor || ''} onChange={e => fc('dose_valor', e.target.value)} /></div>
+            <div><label htmlFor="fito-dose_unidade" className={lCls}>Unidade</label><select id="fito-dose_unidade" className={iCls} value={ei?.dose_unidade || 'ml/litro'} onChange={e => fc('dose_unidade', e.target.value)}>{DOSE_UNITS.map(u => <option key={u.v} value={u.v}>{u.l}</option>)}</select></div>
+            <div><label htmlFor="fito-quando" className={lCls}>Quando / Frequência?</label><input id="fito-quando" className={iCls} value={ei?.quando || ''} onChange={e => fc('quando', e.target.value)} placeholder="Ex: No plantio, a cada 15 dias..." /></div>
+            <div><label htmlFor="fito-procedencia" className={lCls}>Procedência</label><input id="fito-procedencia" className={iCls} value={ei?.procedencia || ''} onChange={e => fc('procedencia', e.target.value)} /></div>
+            <div><label htmlFor="fito-marca" className={lCls}>Marca</label><input id="fito-marca" className={iCls} value={ei?.marca || ''} onChange={e => fc('marca', e.target.value)} /></div>
+            <div className="sm:col-span-2"><label htmlFor="fito-composicao" className={lCls}>Composição</label><textarea id="fito-composicao" className={`${iCls} resize-y`} rows={3} value={ei?.composicao || ''} onChange={e => fc('composicao', e.target.value)} /></div>
           </div>
         </div>
         <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-200"><button type="button" onClick={() => setMOpen(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-md">Cancelar</button><button type="button" onClick={saveModal} className="px-4 py-2 text-sm bg-amber-500 text-white rounded-md hover:bg-amber-600 font-medium">Salvar</button></div>

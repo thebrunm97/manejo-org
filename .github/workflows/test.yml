@@ -7,6 +7,35 @@ on:
     branches: [ main, develop ]
 
 jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pmo-frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: pmo-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit -p .
+
+      # Endereço fictício: o supabaseClient exige as variáveis, e os testes não acessam a rede.
+      - name: Run unit tests
+        run: npx vitest run
+        env:
+          VITE_SUPABASE_URL: http://localhost:9
+          VITE_SUPABASE_ANON_KEY: x
+
   test:
     runs-on: ubuntu-latest
     
