@@ -127,7 +127,7 @@ func recusaCurto(original, curto string) (motivo, corrigir string) {
 		return "ainda_longa", "Ficou longa demais."
 	case anunciaGravacao(curto, true):
 		return "anuncia_registro", ""
-	case reFonte.MatchString(curto):
+	case len(citacoesDeFonte(curto)) > 0:
 		return "fonte", "Não cite fonte."
 	}
 	original, curto = utils.Normalize(original), reNumeroPasso.ReplaceAllString(utils.Normalize(curto), "")

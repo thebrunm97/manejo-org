@@ -114,9 +114,23 @@ func TestFonteSoQuandoVeioDaBase(t *testing.T) {
 		{"Plante em outubro. (Fonte: ZARC/MAPA)", clima, "Plante em outubro.", "ZARC/MAPA"},
 		{"A água é fonte de vida.", nil, "A água é fonte de vida.", ""},
 		{"_Fonte: Manual Inventado_", nil, semFonteParaCitar, ""},
+		{"Regue cedo. Fonte: Lei 10.831 e IN 46. Quer ajuda?", nil, "Regue cedo. Quer ajuda?", ""},
+		{"Regue cedo.\n- *Fontes:* Embrapa e FAO", nil, "Regue cedo.", ""},
 	} {
 		if corpo, fonte := separarFonte(c.texto, c.resultados); corpo != c.corpo || fonte != c.fonte {
 			t.Errorf("%q: corpo=%q fonte=%q", c.texto, corpo, fonte)
+		}
+	}
+	// "Fonte" de nutriente é orientação, não citação: nada pode sumir.
+	for _, texto := range []string{
+		"O feijão precisa de nitrogênio. Use boas fontes: esterco curtido, torta de mamona e adubo verde.",
+		"Falta potássio.\n\nFontes: cinza de madeira e casca de banana.\n\nAplique na cova.",
+		"*Fósforo*\n- Fonte: Farinha de osso",
+		"Reforce o nitrogênio (fonte: esterco curtido) antes da floração.",
+		"Procure outras fontes: a Embrapa e a Emater da sua cidade ajudam.",
+	} {
+		if corpo, fonte := separarFonte(texto, nil); corpo != texto || fonte != "" {
+			t.Errorf("perdeu orientação: %q virou %q (fonte %q)", texto, corpo, fonte)
 		}
 	}
 	if resp, _, _, _ := perguntar(t, "RAG", "como regar", llm.RespostaAgnostica{Texto: "Regue cedo.\n\n_Fonte: Manual Inventado_"}); resp != "Regue cedo." {
