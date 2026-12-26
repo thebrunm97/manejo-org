@@ -1,3 +1,4 @@
+import { areaDoTalhao, formatArea } from '../../utils/areaDoTalhao';
 import React, {
     useMemo,
     useEffect,
@@ -121,6 +122,7 @@ const MapController: React.FC<{
     useEffect(() => {
         if (!map) return;
         const wideDrawer = isDrawerOpen && window.innerWidth > 768;
+        const cardEmbaixo = isDrawerOpen && window.innerWidth <= 768;
 
         const safeFit = (minLng: number, minLat: number, maxLng: number, maxLat: number, padBase: number, duration: number, maxZoom = 18) => {
             // Bloqueio final: se qualquer valor for Infinity ou NaN, aborta.
@@ -147,6 +149,9 @@ const MapController: React.FC<{
                     bottom: Math.min(padBase, maxVerticalPad / 2),
                     left: Math.min(padBase, maxHorizontalPad / 2)
                 };
+            } else if (cardEmbaixo) {
+                // No celular o card ocupa a parte de baixo: o talhão cabe no que sobra.
+                padding = { top: Math.min(90, mapHeight * 0.12), right: 30, bottom: Math.min(410, mapHeight * 0.62), left: 30 };
             } else {
                 const actualPadX = Math.min(padBase, maxHorizontalPad / 2);
                 const actualPadY = Math.min(padBase, maxVerticalPad / 2);
@@ -198,17 +203,15 @@ const MapController: React.FC<{
         if (focusTarget?.geometry) {
             try {
                 const geo: GeoJSONGeometry = typeof focusTarget.geometry === 'string' ? JSON.parse(focusTarget.geometry) : focusTarget.geometry;
-                let coords = geo.coordinates?.[0];
+                const coords = geo.coordinates?.[0];
                 if (Array.isArray(coords) && coords.length > 0) {
-                    const first = coords[0];
-                    const last = coords[coords.length - 1];
-                    if (first[0] !== last[0] || first[1] !== last[1]) {
-                        coords = [...coords, first];
-                    }
-                    const center = centerOfMass(polygon([coords]));
-                    const [lng, lat] = center.geometry.coordinates;
-                    if (Number.isFinite(lng) && Number.isFinite(lat)) {
-                        safeFlyTo(lng, lat, 18, 1200);
+                    // Enquadra o talhão inteiro no espaço livre: centralizar na tela
+                    // deixava parte dele embaixo do card.
+                    const validos = coords.filter((c) => isValidCoord(c[0]) && isValidCoord(c[1]));
+                    if (validos.length > 0) {
+                        const lngs = validos.map((c) => c[0]);
+                        const lats = validos.map((c) => c[1]);
+                        safeFit(Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats), 60, 1200);
                         return;
                     }
                 }
@@ -914,7 +917,9 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
                 />
             )}
 
-            {hoverInfo && !isDrawingMode && !isEditingMode && (
+            {/* Balão só no mouse, e nunca no talhão selecionado: a etiqueta e o card já
+                dizem o nome, e no toque o balão ficava preso em cima deles. */}
+            {hoverInfo && !isMobile && !isDrawingMode && !isEditingMode && String(hoverInfo.talhao.id) !== String(selectedTalhaoId) && (
                 <Popup
                     longitude={hoverInfo.lng}
                     latitude={hoverInfo.lat}
@@ -923,7 +928,7 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
                     anchor="bottom"
                     offset={[0, -10]}
                     className="pointer-events-none"
-                    style={{ zIndex: 50 }}
+                    style={{ zIndex: 0 }}
                 >
                     <div style={{ fontFamily: 'sans-serif', fontSize: '13px', padding: '4px 6px', color: '#1E293B', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                         <div style={{ fontWeight: 'bold' }}>{hoverInfo.talhao.nome || 'Talhão'}</div>
@@ -941,7 +946,7 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
             {!isDrawingMode && !isEditingMode && centroids.map((c: any) => {
                 const selecionado = String(c.id) === String(selectedTalhaoId);
                 const cor = c.talhao.fillColor || c.talhao.cor || getCropColor(c.talhao.cultura);
-                const area = c.talhao.area_total_m2 || c.talhao.area_m2 || 0;
+                const area = areaDoTalhao(c.talhao);
 
                 // Impede que o toque no pino seja visto pelos handlers de
                 // gesto do próprio MapLibre (pan/zoom) antes do clique nativo
@@ -973,7 +978,7 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
                                 </span>
                                 <span className="flex flex-col leading-tight">
                                     <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                                        {area >= 10000 ? `${(area / 10000).toFixed(2)} ha` : `${Math.round(area)} m²`}
+                                        {formatArea(area)}
                                     </span>
                                     <span className="text-[13px] font-extrabold text-slate-900">
                                         {c.talhao.nome || 'Talhão'}

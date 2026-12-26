@@ -15,7 +15,13 @@
 
 import { supabase } from '../supabaseClient';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+// Na prévia (Vercel) o endereço muda a cada versão e o CORS do Go só libera o
+// domínio de produção: toda gravação falhava. Lá a chamada vai para o próprio
+// endereço, e o vercel.json repassa /api/v1 ao backend.
+export const baseDaApi = (hostname: string): string =>
+  hostname.endsWith('.vercel.app') ? '' : import.meta.env.VITE_API_URL || 'http://localhost:8080';
+
+const API_BASE = baseDaApi(window.location.hostname);
 
 /**
  * Monta a URL completa de uma rota do backend Go.

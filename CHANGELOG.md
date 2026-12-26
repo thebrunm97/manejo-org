@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.30.0] - 2026-12-26 - "Solo ideal para cada cultura"
+
+A saúde do solo agora compara o laudo com o que a cultura do talhão precisa.
+
+### ✨ Novidades
+* Faixas ideais de pH, V% e fósforo por cultura, com a fonte na tela.
+* Análise de solo: o formulário pergunta se o pH foi medido em água ou em CaCl₂.
+* Talhão: em Editar, agora dá para informar a cultura.
+
+### 🐛 Correções
+* Os dados da análise de solo e as cores do talhão agora ficam salvos. Antes, sumiam ao reabrir.
+* Fósforo: o ideal muda conforme a argila do solo. Sem a cultura ou a argila, o app pede a informação em vez de julgar.
+* Mapa: ao tocar em um talhão, ele aparece inteiro acima do card, e o balão não cobre mais a etiqueta com o nome.
+* Área do talhão: o croqui, o mapa e o card mostram o mesmo número. Antes, alguns apareciam com 0 m².
+* Croqui e Satélite: o botão fica no alto da tela no celular, sem se esconder atrás da barra do aparelho.
+
 ## [0.29.0] - 2026-12-26 - "Plano de manejo pelo WhatsApp"
 
 Agora o assistente preenche partes do plano com você, conversando.
