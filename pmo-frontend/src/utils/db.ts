@@ -7,14 +7,31 @@ const DB_VERSION = 2;
 export const CADERNO_STORE = 'pending-caderno';
 export const SYNC_QUEUE_STORE = 'offline-sync-queue';
 
+export type TipoItemFila = 'CADERNO_SAVE' | 'LIMPEZA_SAVE' | 'COMPOSTAGEM_SAVE' | 'PMODATA_SAVE';
+
+/** Um registro guardado no aparelho, esperando para ir ao servidor. */
 export interface SyncQueueItem {
-    id: string; // uuid
-    type: 'CADERNO_SAVE' | 'PMODATA_SAVE';
-    payload: any;
+    /** `offline_<uuid>` para registro novo; o id do servidor para edição. */
+    id: string;
+    type: TipoItemFila;
+    // O formato varia por tipo (caderno, limpeza, plano) e é o mesmo que a RPC
+    // recebe; quem envia (utils/filaOffline.ts) é quem interpreta.
+    payload: Record<string, any> & { id: string };
     timestamp: string; // ISO string
     retries: number;
-    status: 'pending' | 'syncing' | 'failed';
+    /** `failed` = o servidor recusou várias vezes; só volta a tentar a pedido. */
+    status: 'pending' | 'failed';
+    lastAttempt?: string;
     error?: string;
+    /** Dono do registro. Num aparelho dividido, só ele envia. */
+    userId?: string;
+    /**
+     * Muda a cada salvamento. É o que impede apagar da fila uma edição feita
+     * enquanto a versão anterior estava sendo enviada.
+     */
+    revisao?: string;
+    /** UUID com que o registro novo nasce no servidor (itens de versões antigas do app). */
+    idNoServidor?: string;
 }
 
 interface PMODatabase extends DBSchema {
@@ -89,5 +106,21 @@ export const localDb = {
      */
     async clear(storeName: typeof STORE_NAME | typeof CADERNO_STORE | typeof SYNC_QUEUE_STORE = STORE_NAME) {
         return (await dbPromise).clear(storeName);
+    },
+
+    /**
+     * Troca (ou remove, com `null`) um item da fila só se ele ainda for a
+     * mesma revisão. Devolve false se alguém salvou por cima nesse meio-tempo.
+     */
+    async trocarNaFila(id: string, revisao: string | undefined, novo: SyncQueueItem | null): Promise<boolean> {
+        const tx = (await dbPromise).transaction(SYNC_QUEUE_STORE, 'readwrite');
+        const atual = await tx.store.get(id);
+        const mesma = !!atual && atual.revisao === revisao;
+        if (mesma) {
+            if (novo) await tx.store.put(novo);
+            else await tx.store.delete(id);
+        }
+        await tx.done;
+        return mesma;
     }
 };

@@ -238,12 +238,13 @@ export async function createPmo(
         const { data, error } = await goApiRpc<any>('create_pmo', { p_payload: payload });
 
         if (error) {
-            return { success: false, error: error.message };
+            return { success: false, error: error.message, errorCode: error.code, errorStatus: error.status };
         }
 
         return {
             success: true,
-            pmoId: data?.id as string
+            // O banco devolve número; o resto do app trata o id como texto.
+            pmoId: data?.id != null ? String(data.id) : undefined
         };
     } catch (err) {
         const message = err instanceof Error ? err.message : 'Erro ao criar PMO';
@@ -272,7 +273,7 @@ export async function updatePmo(
         });
 
         if (error) {
-            return { success: false, error: error.message };
+            return { success: false, error: error.message, errorCode: error.code, errorStatus: error.status };
         }
 
         return { success: true, pmoId };
