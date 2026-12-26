@@ -22,6 +22,7 @@ Localização: `pmo-bot-go/.env`
 > **Open-Meteo**: O sistema migrou para o Open-Meteo (ECMWF). Não requer API key. 
 > Gratuito até 10.000 chamadas/dia (uso não comercial).
 > Coordenadas lat/lng são obrigatórias para cada PMO (preenchidas via Dashboard ou Talhões).
+| `FOTOS_POR_DIA` | Fotos que o bot lê por telefone em um dia; `0` desliga a leitura | `10` |
 | `GEMINI_API_VERSION` | Versão da API (padrão v1beta) | `v1beta` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Key de serviço usada no knowledge_loader | Mesma que `SUPABASE_KEY` |
 

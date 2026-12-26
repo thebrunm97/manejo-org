@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/llm"
+	"github.com/thebrunm97/pmo-bot-go/internal/ports"
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
@@ -100,7 +101,11 @@ func ferramentasDoAssunto(todas []llm.FerramentaAgnostica, texto string, convers
 		return todas
 	}
 	for _, m := range conversa[max(0, len(conversa)-2):] {
-		for f := range ferramentasDoTexto(m.Content) {
+		doAssunto := ferramentasDoTexto(m.Content)
+		if ports.TemFoto(m.Content) {
+			doAssunto = nomesComFoto(m.Content)
+		}
+		for f := range doAssunto {
 			if nomes == nil {
 				nomes = map[string]bool{}
 			}

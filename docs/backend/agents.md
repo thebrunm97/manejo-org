@@ -12,7 +12,7 @@ O backend Go utiliza um **Orquestrador Central** (`internal/gemini/client.go`) q
 | **Router** | (Inline no `router.go`) | Gemini 2.0 Flash | Classificador de Intenção |
 | **Agronomist** | `prompts/agronomist.md` | Gemini 2.0 Flash | RAG, Dúvidas Técnicas |
 | **DB Operator** | `prompts/db_operator.md` | Gemini 2.0 Flash | Escrita e Consulta ao Supabase |
-| **Vision/Voice** | (Logic-based) | Gemini 1.5 Flash / Whisper | Processamento Multimodal |
+| **Vision/Voice** | `agronomist_vision.md` (foto) | `GEMINI_MODEL` / Whisper | Foto e áudio viram texto antes da conversa; ver `internal/state/foto.go` |
 
 ---
 

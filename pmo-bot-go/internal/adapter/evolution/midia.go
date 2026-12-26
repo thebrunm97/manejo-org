@@ -15,7 +15,6 @@ import (
 // manda esperando resposta: figurinha, reação, edição e apagamento ficam de
 // fora, porque responder a eles só incomodaria.
 var midiasSemSuporte = map[string]string{
-	"imageMessage":               "fotos",
 	"videoMessage":               "vídeos",
 	"documentMessage":            "documentos",
 	"documentWithCaptionMessage": "documentos",

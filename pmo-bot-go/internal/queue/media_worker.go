@@ -49,6 +49,9 @@ type MediaWorkerConfig struct {
 	// AudioVault guarda a gravação por 90 dias para não-repúdio (DT-42).
 	// Opcional: nil desativa o arquivamento sem afetar o resto do fluxo.
 	AudioVault AudioArchiver
+
+	// RegistrarFoto anota o custo de cada foto lida. Opcional.
+	RegistrarFoto func(from, modelo string, uso llm.UsoMetadados, duracao time.Duration)
 }
 
 // MediaWorker processa a camada de mídia (download + transcrição).
@@ -233,7 +236,7 @@ func (w *MediaWorker) processMedia(ctx context.Context, job *Job) (string, bool,
 
 	// --- Processamento de Imagem ---
 	if msg.IsImage {
-		return w.processImage(ctx, msg)
+		return w.processImage(ctx, msg, IsDeadLetter(job.AttemptCount+1))
 	}
 
 	return "", false, ErrUnsupportedMediaType
@@ -297,28 +300,51 @@ func (w *MediaWorker) processAudio(ctx context.Context, msg ports.IncomingEnvelo
 	return cleanText, ports.ResolveResponseMode(msg), nil
 }
 
-// processImage baixa a imagem e gera descrição agronômica via Gemini.
-func (w *MediaWorker) processImage(ctx context.Context, msg ports.IncomingEnvelope) (string, bool, error) {
-	imageCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+// maxFoto fica abaixo dos 20 MB que a API aceita por pedido, já em base64.
+const maxFoto = 12 << 20
+
+// processImage baixa a foto e troca por texto. ultima: não haverá outra
+// tentativa, e a legenda sozinha vale mais que o silêncio.
+func (w *MediaWorker) processImage(ctx context.Context, msg ports.IncomingEnvelope, ultima bool) (string, bool, error) {
+	// A leitura de uma nota cheia passa dos 20 s que bastavam para uma frase.
+	imageCtx, cancel := context.WithTimeout(ctx, 40*time.Second)
 	defer cancel()
 
-	imageBytes, mimeType, err := w.cfg.WhatsApp.DownloadMedia(imageCtx, msg.ChannelMsgID, msg.RawPayload)
+	leitura, err := w.lerFoto(imageCtx, msg)
 	if err != nil {
-		return "", false, fmt.Errorf("image_download_failed: %w", err)
-	}
-
-	description, _, err := w.cfg.LLM.DescribeImage(imageCtx, imageBytes, mimeType)
-	if err != nil {
-		// Fallback: usa a legenda da imagem se disponível
-		if msg.Body != "" {
-			return msg.Body, false, nil
+		if !ultima || strings.TrimSpace(msg.Body) == "" {
+			return "", false, err
 		}
-		return "", false, fmt.Errorf("image_description_failed: %w", err)
+		log.Printf("⚠️ [MediaWorker] Foto %s não foi lida, segue só a legenda: %v", msg.ID, err)
+		leitura = ports.FotoNaoLida
+	}
+	return ports.TextoDaFoto(leitura, msg.Body), ports.ResolveResponseMode(msg), nil
+}
+
+func (w *MediaWorker) lerFoto(ctx context.Context, msg ports.IncomingEnvelope) (string, error) {
+	foto, mimeType, err := w.cfg.WhatsApp.DownloadMedia(ctx, msg.ChannelMsgID, msg.RawPayload)
+	if err != nil {
+		return "", fmt.Errorf("image_download_failed: %w", err)
+	}
+	if len(foto) > maxFoto {
+		return "", fmt.Errorf("image_download_failed: foto de %d bytes", len(foto))
+	}
+	if !strings.HasPrefix(mimeType, "image/") {
+		mimeType = "image/jpeg" // é o que o WhatsApp manda
 	}
 
-	// Se há legenda além da descrição, combina os dois
-	if msg.Body != "" {
-		return description + "\n\nLegenda do usuário: " + msg.Body, ports.ResolveResponseMode(msg), nil
+	inicio := time.Now()
+	var uso llm.UsoMetadados
+	leitura, modelo, err := w.cfg.LLM.DescribeImage(llm.ComMedidor(ctx, &uso), foto, mimeType)
+	if err != nil {
+		return "", fmt.Errorf("image_description_failed: %w", err)
 	}
-	return description, ports.ResolveResponseMode(msg), nil
+	if strings.TrimSpace(leitura) == "" {
+		return "", errors.New("image_description_failed: leitura vazia")
+	}
+	log.Printf("📷 [MediaWorker] Foto %s lida em %dms (%d tokens)", msg.ID, time.Since(inicio).Milliseconds(), uso.TotalTokens)
+	if w.cfg.RegistrarFoto != nil {
+		w.cfg.RegistrarFoto(msg.From, modelo, uso, time.Since(inicio))
+	}
+	return leitura, nil
 }

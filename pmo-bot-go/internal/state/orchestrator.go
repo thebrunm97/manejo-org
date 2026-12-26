@@ -204,6 +204,12 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	}
 	todas := tools
 	tools = ferramentasDoAssunto(todas, userMessage, conversaAnterior)
+	comFoto := ports.TemFoto(userMessage)
+	if comFoto {
+		// Lista fechada: refazer o turno também só usa estas.
+		tools = ferramentasComFoto(todas, userMessage)
+		todas = tools
+	}
 	reduzidas := len(tools) > 0 && tools[len(tools)-1].Name == ferramentaOutras
 
 	for i := 0; i < 3; i++ {
@@ -312,6 +318,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					continue
 				}
 				finalTexto = textoNadaSalvo
+				if comFoto {
+					finalTexto = textoFotoSemRegistro
+				}
 				textoDoBot = true
 				if rascunho != "" {
 					finalTexto = rascunho
@@ -332,7 +341,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				if len(gravaram) == 0 {
 					corpo = o.encurtar(ctx, corpo, userMessage, usedTools, &usage)
 				}
-				finalTexto = comFonte(corpo, fonte)
+				finalTexto = comFonte(comSuspeita(corpo, userMessage), fonte)
 				history[len(history)-1].Content = finalTexto
 			}
 
@@ -389,6 +398,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		todasDiretas, todasPendentes := true, true
 		for _, tc := range resp.ToolCalls {
 			usedTools = append(usedTools, tc.Nome)
+			canteiroComoLocal(tc)
 			removerLocalInventado(tc.Args, history)
 			removerCertificacaoInventada(tc, history)
 			// Só o SIM do produtor confirma, e quem lê o SIM é o webhook. A IA
@@ -449,7 +459,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 			var toolResp ToolResponse
 			var errChain error
-			if p := perguntaDaQuantidade(o.Phone, tc, userMessage); p != "" {
+			if comFoto && foraDaLista(tools, tc.Nome) {
+				toolResp.Result = map[string]interface{}{"status": "recusada", "message": "Esta ferramenta não pode ser usada a partir de uma foto. Se a pessoa quiser isso, ela precisa escrever."}
+			} else if p := perguntaDaQuantidade(o.Phone, tc, userMessage); p != "" {
 				// Nada foi pedido nem gravado: falta o produtor dizer quanto foi.
 				if l := lembreteDaQuantidade(o.Phone, tc); !slices.Contains(faltaQuantidade, l) {
 					faltaQuantidade = append(faltaQuantidade, l)

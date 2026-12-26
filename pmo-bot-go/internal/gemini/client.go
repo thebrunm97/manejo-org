@@ -559,7 +559,9 @@ func (c *Client) DescribeImage(ctx context.Context, imageBytes []byte, mimeType 
 		SystemInstruction: &genai.Content{
 			Parts: []*genai.Part{{Text: prompt.VisionPrompt()}},
 		},
-		Temperature: genai.Ptr[float32](0.4),
+		// Baixa: é leitura, não redação. O teto cobre uma nota de umas 20 linhas.
+		Temperature:     genai.Ptr[float32](0.1),
+		MaxOutputTokens: 1024,
 	}
 
 	log.Printf("📡 [GEMINI SDK] Descrevendo imagem (%s, %d bytes) com %s", mimeType, len(imageBytes), modelName)
@@ -576,7 +578,10 @@ func (c *Client) DescribeImage(ctx context.Context, imageBytes []byte, mimeType 
 		return "", "", fmt.Errorf("vision description error: %w", err)
 	}
 
-	if len(resp.Candidates) == 0 || len(resp.Candidates[0].Content.Parts) == 0 {
+	if u := resp.UsageMetadata; u != nil {
+		llm.AnotarUso(ctx, u.PromptTokenCount, u.CandidatesTokenCount+u.ThoughtsTokenCount)
+	}
+	if len(resp.Candidates) == 0 || resp.Candidates[0].Content == nil || len(resp.Candidates[0].Content.Parts) == 0 {
 		return "", "", fmt.Errorf("empty vision response from %s", modelName)
 	}
 
