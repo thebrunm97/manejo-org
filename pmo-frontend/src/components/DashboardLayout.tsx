@@ -1,11 +1,12 @@
 // src/components/DashboardLayout.tsx
 
-import React, { useState, ReactNode } from 'react';
+import React, { useEffect, useState, ReactNode } from 'react';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 import { useAuth } from '../context/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { cn } from '../utils/cn';
+import { EVENTO_MENU_DO_GUIA } from './Common/passosDoGuia';
 
 interface DashboardLayoutProps {
     children: ReactNode;
@@ -17,6 +18,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
     const location = useLocation();
 
     const isMapView = location.pathname === '/mapa';
+
+    useEffect(() => {
+        const aoPedirMenu = (e: Event) => setMobileOpen((e as CustomEvent<boolean>).detail);
+        window.addEventListener(EVENTO_MENU_DO_GUIA, aoPedirMenu);
+        return () => window.removeEventListener(EVENTO_MENU_DO_GUIA, aoPedirMenu);
+    }, []);
 
     const handleDrawerToggle = () => {
         setMobileOpen(!mobileOpen);

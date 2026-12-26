@@ -1,0 +1,79 @@
+/* Guia do painel (driver.js): letra e botões em tamanho de celular. */
+
+/* A rolagem suave do <main> continuava depois de o balão já estar posicionado. */
+.driver-active main {
+  scroll-behavior: auto;
+}
+
+.driver-popover.guia-manejo {
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 18px;
+  border-radius: 16px;
+  color: #0f172a;
+}
+
+.driver-popover.guia-manejo .driver-popover-title {
+  padding-right: 36px;
+  font: 700 18px/1.35 "Inter", sans-serif;
+}
+
+.driver-popover.guia-manejo .driver-popover-description {
+  margin-top: 6px;
+  font: 400 16px/1.5 "Inter", sans-serif;
+  color: #334155;
+}
+
+.driver-popover.guia-manejo .driver-popover-close-btn {
+  width: 44px;
+  height: 44px;
+  top: 6px;
+  right: 6px;
+  line-height: 44px;
+  font-size: 24px;
+  color: #475569;
+}
+
+.driver-popover.guia-manejo .driver-popover-progress-text {
+  font-size: 14px;
+  color: #475569;
+}
+
+.driver-popover.guia-manejo .driver-popover-navigation-btns {
+  gap: 8px;
+}
+
+.driver-popover.guia-manejo .driver-popover-footer button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font: 600 15px/1 "Inter", sans-serif;
+  text-shadow: none;
+  color: #334155;
+}
+
+.driver-popover.guia-manejo .driver-popover-footer .driver-popover-next-btn {
+  background: #15803d;
+  border-color: #15803d;
+  color: #fff;
+}
+
+/* No primeiro passo não há para onde voltar. */
+.driver-popover.guia-manejo .driver-popover-prev-btn.driver-popover-btn-disabled {
+  display: none !important; /* a biblioteca põe display no próprio botão */
+}
+
+.driver-popover.guia-manejo .driver-popover-footer button:focus-visible,
+.driver-popover.guia-manejo .driver-popover-close-btn:focus-visible {
+  outline: 3px solid #86efac;
+  outline-offset: 2px;
+}
+
+/* O X recebe o foco ao abrir: contorno por dentro, para não encostar no texto. */
+.driver-popover.guia-manejo .driver-popover-close-btn:focus-visible {
+  outline-width: 2px;
+  outline-offset: -8px;
+  border-radius: 14px;
+}

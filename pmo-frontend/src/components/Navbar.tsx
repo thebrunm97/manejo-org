@@ -22,6 +22,7 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick, className }) => {
                 <div className="flex items-center gap-3">
                     <button
                         type="button"
+                        data-guia="menu-botao"
                         aria-label="open drawer"
                         onClick={onMenuClick}
                         className="md:hidden text-slate-600 hover:bg-slate-100 rounded-md p-2"

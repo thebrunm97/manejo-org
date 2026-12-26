@@ -33,6 +33,17 @@ interface SidebarProps {
   logout: () => void;
 }
 
+/** Itens que o guia do painel apresenta (ver Common/passosDoGuia.ts). */
+const ALVO_NO_GUIA: Partial<Record<RouteName, string>> = {
+  [SCREENS.NOTEBOOK]: 'menu-caderno',
+  [SCREENS.FINANCEIRO]: 'menu-financeiro',
+  [SCREENS.MAP]: 'menu-mapa',
+  [SCREENS.PROPERTY_PROFILE]: 'menu-propriedade',
+  [SCREENS.PROFILE]: 'menu-perfil',
+  [SCREENS.MURAL]: 'menu-mural',
+  [SCREENS.COOP_ORGANIZACOES]: 'menu-cooperativa',
+};
+
 const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) => {
   const { navigateTo, goToLogin, currentPath } = useAppNavigation();
   const { profile, isAdmin, isLoadingRole, currentPropriedade, allPropriedades } = useAuth();
@@ -135,7 +146,9 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
     }
   };
 
-  const SidebarContent = ({ isDesktop = false }: { isDesktop?: boolean }) => (
+  // Função, e não componente: como componente, era recriado a cada render e o
+  // menu inteiro era remontado (perdia a rolagem e o alvo do guia).
+  const renderConteudo = () => (
     <div className="flex flex-col h-full bg-agro-floresta text-agro-creme overflow-hidden">
       {/* 1. Logo */}
       <div className="h-16 flex items-center px-6 border-b border-white/5 shrink-0">
@@ -202,7 +215,7 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
             return (
               <button
                 key={item.name}
-                id={(isDesktop && item.path === SCREENS.MAP) ? "tour-sidebar-map" : undefined}
+                data-guia={ALVO_NO_GUIA[item.path]}
                 onClick={() => handleNavigate(item.path)}
                 className={cn(
                   "w-full flex items-center px-4 py-2.5 text-sm font-medium rounded-xl mx-2 mb-0.5 transition-colors relative max-w-[calc(100%-16px)] group",
@@ -272,13 +285,13 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
           "absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-agro-floresta shadow-soft transition-transform duration-300 ease-in-out border-r border-white/5",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}>
-          <SidebarContent />
+          {renderConteudo()}
         </div>
       </div>
 
       {/* Desktop Sidebar (Persistent) */}
       <aside className="hidden md:flex w-64 flex-col h-full bg-agro-floresta border-r border-white/5 text-agro-creme shrink-0 overflow-hidden">
-        <SidebarContent isDesktop />
+        {renderConteudo()}
       </aside>
 
       {/* Property Selector Modal */}

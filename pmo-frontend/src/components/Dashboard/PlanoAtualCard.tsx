@@ -17,7 +17,7 @@ const PlanoAtualCard: React.FC<PlanoAtualCardProps> = ({
     onEditar,
 }) => {
     return (
-        <div className="bg-white rounded-3xl border border-agro-ouro/15 p-6 lg:p-8 shadow-sm hover:shadow-xl transition-all duration-300 relative overflow-hidden flex flex-col h-full min-h-[200px] group">
+        <div data-guia="plano-atual" className="bg-white rounded-3xl border border-agro-ouro/15 p-6 lg:p-8 shadow-sm hover:shadow-xl transition-all duration-300 relative overflow-hidden flex flex-col h-full min-h-[200px] group">
             {/* Header: Icon + Label */}
             <div className="flex items-center gap-3 mb-6">
                 <div className="p-2.5 bg-green-50 rounded-2xl text-green-700 transition-transform group-hover:scale-110">
