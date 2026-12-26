@@ -2,11 +2,17 @@ import React, { useEffect } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import './ProductTour.css';
-import { montarPassos } from './passosDoGuia';
+import { ALVO_BOTAO_MENU, EVENTO_MENU_DO_GUIA, acharAlvo, paraDriver, passosDaTela } from './passosDoGuia';
 
 interface ProductTourProps {
     ready?: boolean;
 }
+
+/** Um pouco mais que a animação de abrir o menu (300 ms): antes disso o alvo ainda está andando. */
+const ESPERA_MENU_MS = 350;
+
+const pedirMenu = (aberto: boolean) =>
+    window.dispatchEvent(new CustomEvent(EVENTO_MENU_DO_GUIA, { detail: aberto }));
 
 export const ProductTour: React.FC<ProductTourProps> = ({ ready = true }) => {
     useEffect(() => {
@@ -19,8 +25,48 @@ export const ProductTour: React.FC<ProductTourProps> = ({ ready = true }) => {
 
         // Delay seguro para evitar layout shift
         const timer = setTimeout(() => {
-            const steps = montarPassos();
-            if (steps.length === 0) return;
+            const passos = passosDaTela();
+            if (passos.length === 0) return;
+
+            const botaoMenu = acharAlvo(ALVO_BOTAO_MENU);
+            let menuAberto = false;
+            let espera: ReturnType<typeof setTimeout> | undefined;
+
+            const irPara = (indice: number) => {
+                if (espera) return; // menu ainda abrindo ou fechando
+                if (!passos[indice]) return encerrar();
+
+                const precisaMenu = !!botaoMenu && !!passos[indice].noMenu;
+                if (precisaMenu === menuAberto) return driverObj.moveTo(indice);
+
+                menuAberto = precisaMenu;
+                pedirMenu(menuAberto);
+                espera = setTimeout(() => {
+                    espera = undefined;
+                    driverObj.moveTo(indice);
+                }, ESPERA_MENU_MS);
+            };
+            const avancar = () => irPara((driverObj.getActiveIndex() ?? 0) + 1);
+            const voltar = () => irPara((driverObj.getActiveIndex() ?? 0) - 1);
+
+            // Tocar no próprio botão do menu também avança: o guia abre o menu.
+            const aoTocarNoMenu = (e: Event) => {
+                e.stopPropagation();
+                if (passos[driverObj.getActiveIndex() ?? -1]?.alvo === ALVO_BOTAO_MENU) avancar();
+            };
+            botaoMenu?.addEventListener('click', aoTocarNoMenu);
+
+            fecharGuia = () => {
+                clearTimeout(espera);
+                botaoMenu?.removeEventListener('click', aoTocarNoMenu);
+                if (menuAberto) pedirMenu(false);
+                driverObj.destroy();
+                fecharGuia = undefined;
+            };
+            const encerrar = () => {
+                localStorage.setItem('hasSeenTour', 'true');
+                fecharGuia?.();
+            };
 
             const driverObj = driver({
                 showProgress: true,
@@ -37,14 +83,13 @@ export const ProductTour: React.FC<ProductTourProps> = ({ ready = true }) => {
                 nextBtnText: 'Próximo',
                 prevBtnText: 'Anterior',
                 onPopoverRender: ({ closeButton }) => closeButton.setAttribute('aria-label', 'Fechar guia'),
-                steps,
-                onDestroyStarted: () => {
-                    localStorage.setItem('hasSeenTour', 'true');
-                    driverObj.destroy();
-                },
+                onNextClick: avancar,
+                onPrevClick: voltar,
+                // O que está em destaque não abre outra tela por baixo do guia.
+                steps: passos.map(p => ({ ...paraDriver(p), disableActiveInteraction: p.alvo !== ALVO_BOTAO_MENU })),
+                onDestroyStarted: encerrar,
             });
 
-            fecharGuia = () => driverObj.destroy();
             driverObj.drive();
         }, 1500);
 

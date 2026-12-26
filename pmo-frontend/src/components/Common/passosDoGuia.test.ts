@@ -1,23 +1,21 @@
 import { describe, it, expect } from 'vitest';
-import { montarPassos } from './passosDoGuia';
-
-const alvos = (escondido: string) =>
-    montarPassos(id => id !== escondido).map(p => p.element);
+import { ALVO_BOTAO_MENU, PASSOS, passosDaTela } from './passosDoGuia';
 
 describe('guia do painel', () => {
-    it('no celular aponta para o botão do menu, não para o menu lateral escondido', () => {
-        const passos = alvos('tour-sidebar-map');
-        expect(passos).toContain('#tour-menu-button');
-        expect(passos).not.toContain('#tour-sidebar-map');
+    it('no celular mostra o botão do menu antes dos itens de dentro dele', () => {
+        const passos = passosDaTela(() => true);
+        const botao = passos.findIndex(p => p.alvo === ALVO_BOTAO_MENU);
+        expect(botao).toBeGreaterThan(-1);
+        expect(passos.findIndex(p => p.noMenu)).toBe(botao + 1);
     });
 
-    it('no computador aponta para o mapa no menu lateral', () => {
-        const passos = alvos('tour-menu-button');
-        expect(passos).toContain('#tour-sidebar-map');
-        expect(passos).not.toContain('#tour-menu-button');
+    it('deixa de fora o item que a pessoa não tem no menu', () => {
+        const alvos = passosDaTela(alvo => alvo !== 'menu-mapa').map(p => p.alvo);
+        expect(alvos).not.toContain('menu-mapa');
+        expect(alvos).toHaveLength(PASSOS.length - 1);
     });
 
     it('não cria passo sem alvo na tela', () => {
-        expect(montarPassos()).toEqual([]);
+        expect(passosDaTela()).toEqual([]);
     });
 });
