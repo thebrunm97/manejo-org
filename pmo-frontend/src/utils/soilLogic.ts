@@ -1,3 +1,5 @@
+import { lerNumero } from './lerNumero';
+
 export interface CropTargets {
     v_ideal: number;
     ph_ideal: number;
@@ -43,4 +45,11 @@ export const soilLogic = {
         // Default
         return { v_ideal: 60, ph_ideal: 6.0, ph_min: 5.5, ph_max: 6.5 };
     }
+};
+
+/** Situação de um valor da análise de solo. Campo vazio é falta de informação, não valor baixo. */
+export const situacaoDoSolo = (valor: string, ideal: (n: number) => boolean, foraDoIdeal: string): string => {
+    const numero = lerNumero(valor);
+    if (numero === 0) return 'Sem dado';
+    return ideal(numero) ? 'Ideal' : foraDoIdeal;
 };

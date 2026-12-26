@@ -18,6 +18,27 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.28.1",
+        date: "2026-12-26",
+        title: "Avisos que dizem o que falta",
+        description: "Quando falta uma informação, o aplicativo agora diz que falta, em vez de parecer um problema.",
+        sections: [
+            {
+                type: "Improvements",
+                items: [
+                    "Análise de solo do talhão: dá para preencher matéria orgânica e fósforo."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Saúde do solo: o que não foi preenchido aparece como \"Sem dado\", e não como \"Baixo\". Valores com vírgula são lidos certo.",
+                    "Previsão do tempo: quando não há previsão, o painel explica o motivo. Se ela estiver atrasada, mostra a data certa."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.28.0",
         date: "2026-12-26",
         title: "Tutorial em todas as seções",

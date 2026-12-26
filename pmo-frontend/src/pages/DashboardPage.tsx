@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 
 import HarvestDashboard from "../components/Dashboard/HarvestDashboard";
 import IconeClima from "../components/Dashboard/IconeClima";
+import SemPrevisao, { type SituacaoDoClima } from "../components/Dashboard/SemPrevisao";
 import PlanoAtualCard from "../components/Dashboard/PlanoAtualCard";
 import ManualRecordDialog from "../components/Dashboard/ManualRecordDialog";
 import WhatsappConnectDialog from "../components/Dashboard/WhatsappConnectDialog";
@@ -16,7 +17,6 @@ import WhatsappAssistantCard from "../components/Dashboard/WhatsappAssistantCard
 import {
   Plus,
   Settings,
-  CloudSun,
   MapPin,
 } from "lucide-react";
 
@@ -30,27 +30,9 @@ import {
 // Weather Widget (Real integration via Supabase)
 const WeatherWidget: React.FC<{
   weather: WeatherData | null;
-  loading: boolean;
-}> = ({ weather, loading }) => {
-  if (loading) {
-    return <div className="h-[220px] bg-slate-100 rounded-3xl animate-pulse col-span-1 xl:col-span-2 shadow-sm border border-slate-200" />;
-  }
-
-  if (!weather) {
-    return (
-      <div className="rounded-3xl p-6 lg:p-8 bg-gradient-to-br flex flex-col items-start justify-center text-left from-slate-50 to-slate-100/50 border border-slate-200 shadow-sm h-full min-h-[220px] col-span-1 xl:col-span-2 group transition-all duration-300 hover:shadow-md">
-        <div className="p-4 bg-white rounded-2xl shadow-sm text-cyan-500 mb-4 group-hover:-translate-y-1 transition-transform duration-300">
-          <CloudSun size={32} />
-        </div>
-        <h4 className="text-base font-bold text-slate-700 mb-1.5 tracking-tight">
-          Analisando Estação Meteorológica...
-        </h4>
-        <p className="text-xs text-slate-500 max-w-sm font-medium leading-relaxed">
-          Nossos algoritmos aguardam a emissão do próximo relatório meteorológico focado nos seus arredores para calcular as taxas de pulverização exatas.
-        </p>
-      </div>
-    );
-  }
+  situacao: SituacaoDoClima;
+}> = ({ weather, situacao }) => {
+  if (!weather) return <SemPrevisao situacao={situacao} />;
 
   const { current, forecast } = weather;
   const temp = Math.round(current.temperature);
@@ -60,7 +42,9 @@ const WeatherWidget: React.FC<{
   const RAIN_CHANCE_THRESHOLD = 5;
 
   const isWeatherStale = !forecast || !forecast.some((f: any) => f.date === hojeLocal);
-  const lastUpdatedAt = current.temperature ? 'Agora' : 'Desconhecido';
+  const lastUpdatedAt = weather.atualizadoEm
+    ? new Date(weather.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    : 'desconhecida';
 
   const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -141,6 +125,7 @@ const DashboardPage: React.FC = () => {
   
   const {
     weather,
+    weatherStatus,
     harvestStats,
     recentActivities,
     pmoName,
@@ -187,7 +172,7 @@ const DashboardPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-8 w-full">
           <PlanoAtualCard nomePlano={pmoName} versao={pmoVersion || 1} status="Em andamento" onVer={() => navigate("/caderno")} onEditar={() => navigate("/planos")} />
-          <WeatherWidget weather={weather} loading={false} />
+          <WeatherWidget weather={weather} situacao={weatherStatus} />
 
           <WhatsappAssistantCard
             telefone={userProfile?.telefone}

@@ -7,6 +7,7 @@ import {
     Pencil, Droplets, TreePine, Loader2, Map, Plus
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { situacaoDoSolo } from '../../utils/soilLogic';
 import { cn } from '../../utils/cn';
 
 interface Canteiro {
@@ -240,7 +241,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
     const areia = parseFloat(String(formData.areia).replace(',', '.')) || 0;
     const total = argila + silte + areia;
     const baseEsperada = unitMode === 'percent' ? 100 : 1000;
-    let classificacao = '--';
+    let classificacao = 'Sem dado';
     if (total > 0) {
         if (argila > 35) classificacao = 'Argiloso';
         else if (argila > 15 && areia > 45) classificacao = 'Franco-Arenoso';
@@ -531,7 +532,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                         </div>
                                         <div>
                                             <p className="font-sans text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Composição Física</p>
-                                            <h4 className="font-outfit text-xl font-black text-slate-900">{classificacao || 'Analisando...'}</h4>
+                                            <h4 className="font-outfit text-xl font-black text-slate-900">{classificacao}</h4>
                                         </div>
                                     </div>
                                     
@@ -551,7 +552,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                             <div key={item.label} className="text-center bg-slate-50/50 py-2 rounded-xl border border-slate-100/50">
                                                 <div className={cn("w-1.5 h-1.5 rounded-full mx-auto mb-1.5 shadow-sm", item.color)} />
                                                 <p className="font-sans text-[9px] font-black text-slate-400 uppercase tracking-widest">{item.label}</p>
-                                                <p className="font-outfit text-sm font-black text-slate-900">{item.val}%</p>
+                                                <p className="font-outfit text-sm font-black text-slate-900">{total > 0 ? `${item.val}%` : '--'}</p>
                                             </div>
                                         ))}
                                     </div>
@@ -560,10 +561,10 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                 {/* CHEMICAL METRICS - BENTO GRID REFACTORED */}
                                 <div className="grid grid-cols-2 gap-2 md:gap-4 md:pb-2">
                                     {[
-                                        { l: 'pH Solo', v: formData.ph_solo, u: 'CaCl2', i: <FlaskConical size={16} />, c: 'emerald', s: Number(formData.ph_solo) >= 6 && Number(formData.ph_solo) <= 7 ? 'Ideal' : 'Corrigir' },
-                                        { l: 'V % Sat.', v: formData.v_percent, u: '%', i: <Droplets size={16} />, c: 'sky', s: Number(formData.v_percent) >= 60 ? 'Ideal' : 'Baixo' },
-                                        { l: 'Mat. Org.', v: formData.materia_organica, u: 'g/dm³', i: <Layers size={16} />, c: 'amber', s: Number(formData.materia_organica) >= 2.5 ? 'Ideal' : 'Baixo' },
-                                        { l: 'Fósforo', v: formData.fosforo, u: 'mg', i: <Sprout size={16} />, c: 'emerald', s: Number(formData.fosforo) >= 20 ? 'Ideal' : 'Baixo' }
+                                        { l: 'pH Solo', v: formData.ph_solo, u: 'CaCl2', i: <FlaskConical size={16} />, c: 'emerald', s: situacaoDoSolo(formData.ph_solo, n => n >= 6 && n <= 7, 'Corrigir') },
+                                        { l: 'V % Sat.', v: formData.v_percent, u: '%', i: <Droplets size={16} />, c: 'sky', s: situacaoDoSolo(formData.v_percent, n => n >= 60, 'Baixo') },
+                                        { l: 'Mat. Org.', v: formData.materia_organica, u: '%', i: <Layers size={16} />, c: 'amber', s: situacaoDoSolo(formData.materia_organica, n => n >= 2.5, 'Baixo') },
+                                        { l: 'Fósforo', v: formData.fosforo, u: 'mg/dm³', i: <Sprout size={16} />, c: 'emerald', s: situacaoDoSolo(formData.fosforo, n => n >= 20, 'Baixo') }
                                     ].map((m, i) => (
                                         <div key={i} className="group relative bg-white border border-slate-200/60 p-3 rounded-2xl md:p-6 md:rounded-[26px] transition-all duration-300 hover:shadow-[0_20px_40px_-16px_rgba(0,0,0,0.08)] hover:-translate-y-1 overflow-hidden">
                                             <div className="absolute -top-4 -right-4 w-16 h-16 bg-slate-50 rounded-full group-hover:scale-150 transition-transform duration-500 opacity-20" />
@@ -577,7 +578,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                                 </div>
                                                 <span className={cn(
                                                     "text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full",
-                                                    m.s === 'Ideal' ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/10 text-amber-600"
+                                                    m.s === 'Ideal' ? "bg-emerald-500/10 text-emerald-700" : m.s === 'Sem dado' ? "bg-slate-100 text-slate-600" : "bg-amber-500/10 text-amber-700"
                                                 )}>{m.s}</span>
                                             </div>
                                             
@@ -616,6 +617,10 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1"><label className="text-xs font-bold text-slate-600">pH Solo</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="ph_solo" value={formData.ph_solo} onChange={handleChange} /></div>
                                 <div className="space-y-1"><label className="text-xs font-bold text-slate-600">V %</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="v_percent" value={formData.v_percent} onChange={handleChange} /></div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1"><label htmlFor="solo-materia_organica" className="text-xs font-bold text-slate-600">Mat. orgânica (%)</label><input id="solo-materia_organica" inputMode="decimal" className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="materia_organica" value={formData.materia_organica} onChange={handleChange} /></div>
+                                <div className="space-y-1"><label htmlFor="solo-fosforo" className="text-xs font-bold text-slate-600">Fósforo (mg/dm³)</label><input id="solo-fosforo" inputMode="decimal" className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="fosforo" value={formData.fosforo} onChange={handleChange} /></div>
                             </div>
                             <div className="grid grid-cols-3 gap-3 border-t border-slate-200 pt-3">
                                 <div className="space-y-1"><label className="text-xs font-bold text-emerald-700">Argila</label><input className="w-full px-3 py-2.5 text-base bg-emerald-50/50 border border-emerald-100 rounded-xl" name="teor_argila" value={formData.teor_argila} onChange={handleChange} /></div>

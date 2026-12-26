@@ -5,12 +5,14 @@ import {
   HarvestSummary,
 } from "../../services/dashboardService";
 import { getCurrentWeather, WeatherData } from "../../services/weatherService";
+import type { SituacaoDoClima } from "../../components/Dashboard/SemPrevisao";
 import { fetchAllPmos } from "../../services/pmoService";
 import { supabase } from "../../supabaseClient";
 
 // Tipos do Estado do Dashboard
 export interface DashboardData {
   weather: WeatherData | null;
+  weatherStatus: SituacaoDoClima;
   harvestStats: HarvestSummary;
   lastActivity: Date | null;
   recentActivities: any[];
@@ -28,10 +30,12 @@ export interface DashboardData {
 export function useDashboardLogic() {
   const { user, currentPropriedade, profile } = useAuth();
   const hasFetchedDashboardRef = useRef<string | null>(null);
+  const pedidoDoClimaRef = useRef(0);
 
   // Estado Combinado
   const [data, setData] = useState<DashboardData>({
     weather: null,
+    weatherStatus: 'carregando',
     harvestStats: {},
     lastActivity: null,
     recentActivities: [],
@@ -90,14 +94,23 @@ export function useDashboardLogic() {
       // 2. Clima
       if (activePmoId) {
         const loadWeatherAsync = async (id: string) => {
+          // Trocou de fazenda enquanto buscava: a resposta antiga não vale mais.
+          const pedido = ++pedidoDoClimaRef.current;
+          setData((prev) => ({ ...prev, weatherStatus: 'carregando' }));
           try {
             const weather = await getCurrentWeather(id);
-            setData((prev) => ({ ...prev, weather }));
+            if (pedido !== pedidoDoClimaRef.current) return;
+            setData((prev) => ({ ...prev, weather, weatherStatus: 'pronto' }));
           } catch (e) {
             console.warn("DashboardLogic: Weather fetch failed", e);
+            if (pedido !== pedidoDoClimaRef.current) return;
+            setData((prev) => ({ ...prev, weather: null, weatherStatus: 'erro' }));
           }
         };
         loadWeatherAsync(activePmoId);
+      } else {
+        pedidoDoClimaRef.current++;
+        setData((prev) => ({ ...prev, weather: null, weatherStatus: 'pronto' }));
       }
 
       // 3. Update State
