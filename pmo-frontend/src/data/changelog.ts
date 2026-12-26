@@ -29,7 +29,8 @@ export const changelogData: ChangelogEntry[] = [
                     "Sem internet: o aplicativo abre, você registra, e tudo vai para a nuvem quando o sinal voltar. Um botão mostra o que ainda falta enviar.",
                     "Texto ou áudio: escolha no seu perfil, ou na conversa, como o assistente responde.",
                     "Quem ajuda no sítio: veja no aplicativo quem são seus ajudantes, remova quem saiu e saiba quem fez cada registro.",
-                    "Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo."
+                    "Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo.",
+                    "Tutoriais: o painel, o caderno e o mapa mostram o que fazer na primeira visita. Toque no \"?\" para rever."
                 ]
             },
             {
@@ -45,6 +46,7 @@ export const changelogData: ChangelogEntry[] = [
                 items: [
                     "Plano de manejo: editar um plano que já existia não salvava. Agora salva.",
                     "Contorno dos talhões: voltou a aparecer no mapa.",
+                    "Desenho do talhão: desfazer apaga só o último ponto, e o botão Novo Talhão abre o mapa.",
                     "Letra branca: textos sumiam em celulares no modo escuro.",
                     "Duas compras na mesma mensagem: agora as duas são gravadas.",
                     "PDF do plano sai completo, e a etiqueta com QR code não sai mais em branco."

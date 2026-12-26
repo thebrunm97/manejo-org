@@ -11,6 +11,7 @@ Muita gente usa o ManejoOrg só pelo celular, às vezes sem sinal. Esta versão 
 * Texto ou áudio: escolha no seu perfil, ou na conversa, como o assistente responde.
 * Quem ajuda no sítio: veja no aplicativo quem são seus ajudantes, remova quem saiu e saiba quem fez cada registro.
 * Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo.
+* Tutoriais: o painel, o caderno e o mapa mostram o que fazer na primeira visita. Toque no "?" para rever.
 
 ### 🚀 Melhorias
 * Telas do celular: diário de campo, plano de manejo, cooperativa, cadastro e troca de propriedade refeitos para telas pequenas.
@@ -20,6 +21,7 @@ Muita gente usa o ManejoOrg só pelo celular, às vezes sem sinal. Esta versão 
 ### 🐛 Correções
 * Plano de manejo: editar um plano que já existia não salvava. Agora salva.
 * Contorno dos talhões: voltou a aparecer no mapa.
+* Desenho do talhão: desfazer apaga só o último ponto, e o botão Novo Talhão abre o mapa.
 * Letra branca: textos sumiam em celulares no modo escuro.
 * Duas compras na mesma mensagem: agora as duas são gravadas.
 * PDF do plano sai completo, e a etiqueta com QR code não sai mais em branco.

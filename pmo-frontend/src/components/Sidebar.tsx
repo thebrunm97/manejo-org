@@ -13,6 +13,7 @@ import {
   ChevronDown,
   CircleDollarSign,
   Building,
+  CircleHelp,
   HandHelping,
   MessageSquare,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { obterUrlAssinadaAvatar } from '../services/profileService';
 import { cn } from '../utils/cn';
 import PropertySelectorModal from './Common/PropertySelectorModal';
+import { abrirGuia, temGuia } from './Common/passosDoGuia';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { emailVisivel } from '../utils/emailTecnico';
@@ -236,6 +238,17 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
 
       {/* 3. Rodapé */}
       <div className="p-4 border-t border-white/5 shrink-0">
+        {/* No celular, o "?" fica na barra do topo. */}
+        {temGuia(currentPath) && (
+          <button
+            type="button"
+            onClick={abrirGuia}
+            className="hidden md:flex w-full items-center px-4 py-2.5 text-sm font-medium text-agro-creme/70 rounded-xl hover:bg-white/10 hover:text-agro-creme transition-colors"
+          >
+            <CircleHelp size={18} className="mr-3" />
+            Como usar esta tela
+          </button>
+        )}
         <button
           onClick={handleLogout}
           className="w-full flex items-center px-4 py-2.5 text-sm font-medium text-agro-creme/70 rounded-xl hover:text-rose-400 hover:bg-rose-500/10 transition-colors group"
