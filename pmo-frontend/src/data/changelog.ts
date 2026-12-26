@@ -18,6 +18,37 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.26.0",
+        date: "2026-12-26",
+        title: "Vendas entram no financeiro",
+        description: "O que você vende e gasta no caderno agora aparece no financeiro, ligado ao talhão.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Venda: o total é calculado pela quantidade e o preço, ou você digita só o total. Ele entra sozinho no financeiro.",
+                    "Venda: dá para dizer de qual talhão ou canteiro saiu, no aplicativo e no WhatsApp.",
+                    "Custos de manejo, colheita e compra anotados no aplicativo também entram no financeiro."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Corrigir, cancelar ou apagar um registro acerta o financeiro junto.",
+                    "WhatsApp: \"Talhão 1, canteiro 3\" agora é ligado ao talhão e ao canteiro cadastrados."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Registros feitos pelo WhatsApp que não apareciam no Diário de Campo agora aparecem.",
+                    "Ao corrigir um registro, o valor já anotado aparece na tela.",
+                    "Venda: a tela mostra qual campo falta preencher."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.25.0",
         date: "2026-12-26",
         title: "O aplicativo mostra o caminho",

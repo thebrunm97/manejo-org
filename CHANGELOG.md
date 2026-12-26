@@ -2,6 +2,24 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.26.0] - 2026-12-26 - "Vendas entram no financeiro"
+
+O que você vende e gasta no caderno agora aparece no financeiro, ligado ao talhão.
+
+### ✨ Novidades
+* Venda: o total é calculado pela quantidade e o preço, ou você digita só o total. Ele entra sozinho no financeiro.
+* Venda: dá para dizer de qual talhão ou canteiro saiu, no aplicativo e no WhatsApp.
+* Custos de manejo, colheita e compra anotados no aplicativo também entram no financeiro.
+
+### 🚀 Melhorias
+* Corrigir, cancelar ou apagar um registro acerta o financeiro junto.
+* WhatsApp: "Talhão 1, canteiro 3" agora é ligado ao talhão e ao canteiro cadastrados.
+
+### 🐛 Correções
+* Registros feitos pelo WhatsApp que não apareciam no Diário de Campo agora aparecem.
+* Ao corrigir um registro, o valor já anotado aparece na tela.
+* Venda: a tela mostra qual campo falta preencher.
+
 ## [0.25.0] - 2026-12-26 - "O aplicativo mostra o caminho"
 
 Quem abre uma tela pela primeira vez agora vê, passo a passo, o que dá para fazer nela.
