@@ -38,7 +38,7 @@ func (s *Server) registrarFerramentaSolo() {
 	})
 }
 
-func (s *Server) handleConsultarSoloIdeal(_ context.Context, args map[string]interface{}, _ TenantCtx) (interface{}, error) {
+func (s *Server) handleConsultarSoloIdeal(_ context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
 	texto := func(k string) string { v, _ := args[k].(string); return strings.TrimSpace(v) }
 	numero := func(k string) float64 {
 		v, err := parseArgToFloat(args[k])
@@ -47,11 +47,15 @@ func (s *Server) handleConsultarSoloIdeal(_ context.Context, args map[string]int
 		}
 		return v
 	}
-	return respostaSolo(dadosSolo{
+	resposta := respostaSolo(dadosSolo{
 		cultura: texto("cultura"), ph: numero("ph"), metodoPH: metodoDe(texto("metodo_ph")), v: numero("v_percent"),
 		fosforo: numero("fosforo"), metodoP: metodoFosforoDe(texto("metodo_fosforo")),
 		argila: numero("argila"), mo: numero("materia_organica"),
-	}), nil
+	})
+	if s.paisDoTenant(tenant) == "MZ" {
+		resposta += "\nEstas faixas são do Brasil (Minas Gerais e São Paulo). DIGA isso e oriente confirmar com um técnico da região."
+	}
+	return resposta, nil
 }
 
 type dadosSolo struct {

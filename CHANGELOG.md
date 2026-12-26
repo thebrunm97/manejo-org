@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.32.0] - 2026-12-26 - "Cooperativa mais clara"
+
+Membros, demandas e produção da organização agora ficam em abas, com tutorial em cada uma.
+
+### 🚀 Melhorias
+* Painel da cooperativa refeito: três abas no lugar dos botões, letras maiores e menos enfeite.
+* Tutorial em cada aba da organização. Toque no "?" para rever.
+
+### 🐛 Correções
+* Nova demanda: a unidade (kg, caixas) não fica mais cortada pelo campo de preço.
+* Nome da organização não é mais partido no meio da palavra.
+* Área das propriedades: quando falta no cadastro, soma os talhões em vez de mostrar 0 ha.
+* Saúde do solo: avisa quando a propriedade fica fora de Minas Gerais, de onde vêm as faixas.
+
 ## [0.31.0] - 2026-12-26 - "Converse sobre o seu solo"
 
 O assistente do WhatsApp agora entende o laudo de solo.

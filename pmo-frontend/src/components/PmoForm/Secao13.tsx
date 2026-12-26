@@ -70,7 +70,7 @@ const TabelaNutricao: React.FC<{ data: NutricaoItem[] | undefined; onDataChange:
                                     </td>
                                 ))}
                                 <td className="md:px-2 md:py-1">
-                                    <button type="button" aria-label={`Remover ${it.identificacao_ingrediente || it.animal || 'alimento'}`} onClick={() => rem(i)} className="flex min-h-11 items-center gap-2 rounded text-sm font-medium text-red-600 hover:bg-red-50 md:p-1"><Trash2 size={18} /><span className="md:hidden">Remover</span></button>
+                                    <button type="button" aria-label={`Remover ${it.identificacao_ingrediente || it.animal || 'alimento'}`} onClick={() => rem(i)} className="flex min-h-11 items-center gap-2 rounded text-sm font-medium text-red-600 hover:bg-red-50 lg:p-1"><Trash2 size={18} /><span className="lg:hidden">Remover</span></button>
                                 </td>
                             </tr>
                         ))}</tbody>

@@ -55,12 +55,14 @@ interface TalhaoDetailsDrawerProps {
     onEditMap?: () => void;
     /** Plano Pro: preenche a análise lendo o laudo em PDF. */
     podeLerLaudo?: boolean;
+    /** As faixas de solo são de outra região. */
+    avisoRegiao?: string | null;
     /** NDVI médio medido para este talhão, quando a camada NDVI foi consultada. */
     ndvi?: { ndvi: number | null; status: string };
 }
 
 const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
-    open, onClose, talhao, onDeleteCanteiro, onUpdateCanteiro, onCreateCanteiros, onDeleteTalhao, onUpdateTalhao, onEditMap, podeLerLaudo = false, ndvi
+    open, onClose, talhao, onDeleteCanteiro, onUpdateCanteiro, onCreateCanteiros, onDeleteTalhao, onUpdateTalhao, onEditMap, podeLerLaudo = false, avisoRegiao, ndvi
 }) => {
     const [tabIndex, setTabIndex] = useState(0);
     // No celular o card mostra resumo e ação; abas e conteúdo abrem sob demanda.
@@ -673,6 +675,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                         ? <>Faixas para <strong>{referencia.nome}</strong>. Fonte: manual de Minas Gerais (5ª Aproximação); pH: {referencia.fontePh}. Fósforo: {metodoP === 'resina' ? 'método resina, Boletim 100 (IAC)' : 'método Mehlich-1, manual de Minas'}. Matéria orgânica: classe geral, igual para todas as culturas.</>
                                         : <>Para comparar com o ideal, toque em Editar e informe a cultura do talhão. {talhao.cultura && 'Ainda não temos referência para todas as culturas.'}</>}
                                 </p>
+                                {referencia && avisoRegiao && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-950">{avisoRegiao}</p>}
 
                                 <button onClick={()=>setIsEditing(true)} className="w-full min-h-12 bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm rounded-xl transition-all border border-slate-200 flex items-center justify-center gap-2 group">
                                     <Pencil size={14} className="group-hover:rotate-12 transition-transform" />

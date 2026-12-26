@@ -119,3 +119,10 @@ export const avaliarFosforo = (valor: string, metodo: MetodoFosforo | null, argi
     if (n === 0) return { ...semDado, ideal };
     return n > critico ? { texto: 'Ideal', tom: 'bom', ideal } : { texto: 'Baixo', tom: 'alerta', ideal };
 };
+
+/** As faixas vêm de Minas; fora de lá servem de ponto de partida, e a pessoa precisa saber disso. */
+export const avisoDeRegiao = (uf?: string | null, pais?: string | null): string | null => {
+    if (pais === 'MZ') return 'Estas faixas são do Brasil. Em Moçambique, confirme com um técnico da região.';
+    const sigla = uf?.trim().toUpperCase();
+    return sigla && sigla !== 'MG' ? `Estas faixas são de Minas Gerais e a sua propriedade fica em ${sigla}. Confirme com um técnico da região.` : null;
+};

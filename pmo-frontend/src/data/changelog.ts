@@ -18,6 +18,30 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.32.0",
+        date: "2026-12-26",
+        title: "Cooperativa mais clara",
+        description: "Membros, demandas e produção da organização agora ficam em abas, com tutorial em cada uma.",
+        sections: [
+            {
+                type: "Improvements",
+                items: [
+                    "Painel da cooperativa refeito: três abas no lugar dos botões, letras maiores e menos enfeite.",
+                    "Tutorial em cada aba da organização. Toque no \"?\" para rever."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Nova demanda: a unidade (kg, caixas) não fica mais cortada pelo campo de preço.",
+                    "Nome da organização não é mais partido no meio da palavra.",
+                    "Área das propriedades: quando falta no cadastro, soma os talhões em vez de mostrar 0 ha.",
+                    "Saúde do solo: avisa quando a propriedade fica fora de Minas Gerais, de onde vêm as faixas."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.31.0",
         date: "2026-12-26",
         title: "Converse sobre o seu solo",

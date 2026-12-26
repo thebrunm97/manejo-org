@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, converterPh, referenciaDaCultura } from '../referenciaSolo';
+import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, avisoDeRegiao, converterPh, referenciaDaCultura } from '../referenciaSolo';
 
 describe('referenciaDaCultura', () => {
     it.each([
@@ -65,4 +65,11 @@ it('converte o pH nos dois sentidos, e recusa número que não é pH', () => {
     expect(converterPh('5,2', 'cacl2')).toBe('5,8');
     expect(converterPh('5,8', 'agua')).toBe('5,2');
     expect(['', '0,5', '52'].map(v => converterPh(v, 'agua'))).toEqual([null, null, null]);
+});
+
+it('avisa quando a propriedade não é de Minas', () => {
+    expect(avisoDeRegiao('MG', 'BR')).toBeNull();
+    expect(avisoDeRegiao(null, 'BR')).toBeNull();
+    expect(avisoDeRegiao('sp', 'BR')).toContain('fica em SP');
+    expect(avisoDeRegiao('L', 'MZ')).toContain('Moçambique');
 });
