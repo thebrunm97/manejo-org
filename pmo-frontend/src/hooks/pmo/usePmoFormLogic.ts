@@ -12,13 +12,12 @@
  *   - Estilos ou CSS
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 
 // Domain Layer
 import type {
     PMOFormData,
-    PmoPayload,
     SaveResult,
     SectionStatusMap,
     PmoStatus
@@ -32,14 +31,23 @@ import {
 // Service Layer
 import {
     fetchPmoById,
-    createPmo,
     updatePmo,
     syncCulturasAnuais,
     syncManejoInsumos
 } from '../../services/pmoService';
 
 // Utils
+import { useAuthCore } from '../../context/AuthCoreContext';
 import { localDb, SYNC_QUEUE_STORE } from '../../utils/db';
+import {
+    classificarErro,
+    comTrava,
+    criarPlanoUmaVez,
+    ehIdLocal,
+    enfileirar,
+    novoIdLocal,
+    tirarVersaoAntigaDaFila
+} from '../../utils/filaOffline';
 import { initialFormData } from '../../utils/formData';
 import { deepMerge } from '../../utils/deepMerge';
 
@@ -86,7 +94,6 @@ export interface UsePmoFormLogicReturn {
     // ─────────────────────────────────────────────────────────────────
     saveDraft: () => Promise<SaveResult>;
     submitFinal: () => Promise<SaveResult>;
-    syncPendingChanges: () => Promise<void>;
 }
 
 // ==================================================================
@@ -101,6 +108,9 @@ const TOTAL_STEPS = 19; // 18 seções + Caderno de Campo
 
 export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFormLogicReturn {
     const { pmoId: optionsPmoId, initialTab } = options;
+
+    const { user } = useAuthCore();
+    const userId = user?.id;
 
     // Router hooks
     const navigate = useNavigate();
@@ -133,6 +143,8 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
     });
 
     const [editablePmoId, setEditablePmoId] = useState<string | null>(null);
+    /** Id local dado a um plano novo aberto nesta tela: o conteúdo já está aqui. */
+    const idCriadoAqui = useRef<string | null>(null);
 
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -147,21 +159,6 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
     // DERIVED VALUES
     // ─────────────────────────────────────────────────────────────────
     const totalSteps = TOTAL_STEPS;
-
-    // ─────────────────────────────────────────────────────────────────
-    // OFFLINE SYNC
-    // ─────────────────────────────────────────────────────────────────
-    // ─────────────────────────────────────────────────────────────────
-    // OFFLINE SYNC (REFACTORED: Now uses SYNC_QUEUE_STORE)
-    // ─────────────────────────────────────────────────────────────────
-    const syncPendingChanges = useCallback(async () => {
-        // Redundância opcional: Força trigger no sync global
-        // Mas o useSyncEngine já lida com 'online'.
-    }, []);
-
-    // ─────────────────────────────────────────────────────────────────
-    // EFFECTS
-    // ─────────────────────────────────────────────────────────────────
 
     // ─────────────────────────────────────────────────────────────────
     // EFFECTS
@@ -180,12 +177,6 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
         }
     }, [currentStep, navigate, location.search]);
 
-    // Effect 2: Register online listener for sync
-    useEffect(() => {
-        window.addEventListener('online', syncPendingChanges);
-        return () => window.removeEventListener('online', syncPendingChanges);
-    }, [syncPendingChanges]);
-
     // Effect 3: Initialize edit mode based on pmoId
     useEffect(() => {
         setIsLoading(true);
@@ -193,6 +184,7 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
             setIsEditMode(true);
             setEditablePmoId(pmoId);
         } else {
+            idCriadoAqui.current = null;
             setIsEditMode(false);
             setEditablePmoId(null);
             setFormData(initialFormData as PMOFormData);
@@ -204,13 +196,13 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
     // Effect 4: Fetch PMO data when editablePmoId changes
     useEffect(() => {
         const fetchPmoData = async () => {
-            if (!editablePmoId) return;
-
-            await syncPendingChanges();
+            if (!editablePmoId || editablePmoId === idCriadoAqui.current) return;
 
             try {
-                // Check offline storage first
-                const offlineData = await localDb.get(editablePmoId);
+                // O que foi salvo neste aparelho e ainda não subiu é mais novo
+                // que o servidor.
+                const naFila = await localDb.get(editablePmoId, SYNC_QUEUE_STORE);
+                const offlineData = naFila?.payload;
                 if (offlineData) {
                     setFormData(deepMerge(initialFormData, offlineData.form_data));
                     setNomeIdentificadorState(offlineData.nome_identificador);
@@ -236,7 +228,7 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
         };
 
         fetchPmoData();
-    }, [editablePmoId, syncPendingChanges, navigate]);
+    }, [editablePmoId, navigate]);
 
     // ─────────────────────────────────────────────────────────────────
     // ACTIONS
@@ -291,81 +283,77 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
             return { success: false, error: 'Nome identificador obrigatório' };
         }
 
-        const cleanedData = cleanFormDataForSubmission(formData);
-        const pmoIdToSave = editablePmoId || `offline_${Date.now()}`;
-
-        // Set temporary ID if creating offline
-        if (!editablePmoId && !navigator.onLine) {
-            setEditablePmoId(pmoIdToSave);
-        }
-
-        const payload: PmoPayload = {
-            id: pmoIdToSave,
+        const dados = {
             nome_identificador: nomeIdentificador,
-            form_data: cleanedData,
+            form_data: cleanFormDataForSubmission(formData),
             status
         };
+        // Um plano novo recebe o id local UMA vez: é a chave com que o servidor
+        // reconhece um reenvio, então tem de ser a mesma em toda tentativa.
+        const pmoIdToSave = editablePmoId || idCriadoAqui.current || novoIdLocal();
+        const ehNovo = ehIdLocal(pmoIdToSave);
+        if (ehNovo && !editablePmoId) idCriadoAqui.current = pmoIdToSave;
 
-        // ─────────────────────────────────────────────────────────────
-        // ONLINE PATH
-        // ─────────────────────────────────────────────────────────────
-        // ─────────────────────────────────────────────────────────────
-        // ONLINE PATH
-        // ─────────────────────────────────────────────────────────────
-        if (navigator.onLine) {
+        const guardarNoAparelho = async () => {
+            await enfileirar('PMODATA_SAVE', { ...dados, id: pmoIdToSave }, userId);
+            if (!editablePmoId) setEditablePmoId(pmoIdToSave);
+        };
+
+        try {
+            // ── Sem internet ─────────────────────────────────────────
+            if (!navigator.onLine) {
+                setSaveStatus('Você está offline. Guardando neste aparelho...');
+                try {
+                    await guardarNoAparelho();
+                } catch (err) {
+                    const errorMessage = err instanceof Error ? err.message : 'Erro ao salvar offline';
+                    setError(`Não foi possível salvar localmente. (${errorMessage})`);
+                    return { success: false, error: errorMessage };
+                }
+                setIsDirty(false);
+                setSaveStatus('Salvo neste aparelho! Será enviado quando a internet voltar.');
+                return { success: true, isOffline: true };
+            }
+
+            // ── Com internet ─────────────────────────────────────────
             setSaveStatus('Salvando na nuvem...');
-
             try {
-                let result: SaveResult;
-                let newPmoId = editablePmoId;
-
-                // Create or Update
-                if (isEditMode && editablePmoId && typeof editablePmoId === 'string' && !editablePmoId.startsWith('offline_')) {
-                    result = await updatePmo(editablePmoId, {
-                        nome_identificador: nomeIdentificador,
-                        form_data: cleanedData,
-                        status
-                    });
-                } else {
-                    result = await createPmo({
-                        nome_identificador: nomeIdentificador,
-                        form_data: cleanedData,
-                        status
-                    });
-
-                    if (result.success && result.pmoId) {
-                        newPmoId = result.pmoId;
-
-                        // Clean up offline entry if exists
-                        if (typeof pmoIdToSave === 'string' && pmoIdToSave.startsWith('offline_')) {
-                            await localDb.delete(pmoIdToSave, SYNC_QUEUE_STORE);
-                        }
-
-                        // Navigate to edit mode
-                        if (!editablePmoId) {
-                            navigate(`/pmo/${newPmoId}/editar`, { replace: true });
-                            setEditablePmoId(newPmoId);
-                            setIsEditMode(true);
+                const pmoIdSalvo = await comTrava(pmoIdToSave, async () => {
+                    let id = pmoIdToSave;
+                    if (ehNovo) {
+                        id = await criarPlanoUmaVez(pmoIdToSave, dados);
+                    } else {
+                        const result = await updatePmo(pmoIdToSave, dados);
+                        if (!result.success) {
+                            throw Object.assign(new Error(result.error), {
+                                code: result.errorCode,
+                                status: result.errorStatus
+                            });
                         }
                     }
+                    await tirarVersaoAntigaDaFila(pmoIdToSave);
+                    return id;
+                });
+
+                // Tabelas derivadas do plano: falhar aqui não desfaz o que já foi salvo.
+                setSaveStatus('Sincronizando tabelas...');
+                try {
+                    const culturas = extractCulturasAnuais(formData);
+                    if (culturas.length > 0) await syncCulturasAnuais(pmoIdSalvo, culturas);
+                } catch (e) {
+                    console.error('[usePmoFormLogic] culturas_anuais não sincronizadas:', e);
+                }
+                try {
+                    const insumos = extractManejoInsumos(formData);
+                    if (insumos.length > 0) await syncManejoInsumos(pmoIdSalvo, insumos);
+                } catch (e) {
+                    console.error('[usePmoFormLogic] insumos de manejo não sincronizados:', e);
                 }
 
-                if (!result.success) {
-                    throw new Error(result.error);
-                }
-
-                // Sync related tables (non-blocking)
-                if (newPmoId && typeof newPmoId === 'string' && !newPmoId.startsWith('offline_')) {
-                    setSaveStatus('Sincronizando tabelas...');
-                    try {
-                        const culturas = extractCulturasAnuais(formData);
-                        if (culturas.length > 0) await syncCulturasAnuais(newPmoId, culturas);
-                    } catch (e) { }
-
-                    try {
-                        const insumos = extractManejoInsumos(formData);
-                        if (insumos.length > 0) await syncManejoInsumos(newPmoId, insumos);
-                    } catch (e) { }
+                if (ehNovo) {
+                    navigate(`/pmo/${pmoIdSalvo}/editar`, { replace: true });
+                    setEditablePmoId(pmoIdSalvo);
+                    setIsEditMode(true);
                 }
 
                 setSaveStatus(status === 'RASCUNHO' ? 'Rascunho salvo com sucesso!' : 'Plano finalizado!');
@@ -375,52 +363,26 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
                     setTimeout(() => navigate('/'), 2000);
                 }
 
-                return { success: true, pmoId: newPmoId || undefined };
-
+                return { success: true, pmoId: pmoIdSalvo };
             } catch (err) {
                 const errorMessage = err instanceof Error ? err.message : 'Erro desconhecido';
                 console.error('Erro ao salvar:', err);
 
-                // Fallback to offline queue
-                setSaveStatus('Falha na nuvem. Agendando sincronização local...');
-                await localDb.set({
-                    id: pmoIdToSave,
-                    type: 'PMODATA_SAVE',
-                    payload: payload,
-                    timestamp: new Date().toISOString(),
-                    retries: 0,
-                    status: 'pending'
-                }, SYNC_QUEUE_STORE);
-                setError(`Falha na conexão. Dados agendados para sync.`);
+                await guardarNoAparelho();
+                setIsDirty(false);
+                setSaveStatus('Guardado neste aparelho. Vamos tentar enviar de novo.');
+                setError(classificarErro(err) === 'rede'
+                    ? 'A internet falhou. O plano ficou guardado neste aparelho e será enviado sozinho.'
+                    : `O servidor não aceitou o plano agora (${errorMessage}). Ele ficou guardado neste aparelho.`);
 
                 return { success: false, error: errorMessage, isOffline: true };
-            } finally {
-                setIsSaving(false);
-                setTimeout(() => setSaveStatus(''), 3000);
             }
-        }
-
-        // ─────────────────────────────────────────────────────────────
-        // OFFLINE PATH
-        // ─────────────────────────────────────────────────────────────
-        setSaveStatus('Você está offline. Agendando sincronização local...');
-        try {
-            await localDb.set({
-                id: pmoIdToSave,
-                type: 'PMODATA_SAVE',
-                payload: payload,
-                timestamp: new Date().toISOString(),
-                retries: 0,
-                status: 'pending'
-            }, SYNC_QUEUE_STORE);
-            setIsDirty(false);
-            setSaveStatus('Salvo localmente! Sincronização agendada.');
-            return { success: true, isOffline: true };
         } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : 'Erro ao salvar offline';
-            setError(`Não foi possível salvar localmente. (${errorMessage})`);
+            const errorMessage = err instanceof Error ? err.message : 'Erro desconhecido';
+            setError(`Não foi possível salvar o plano, nem na nuvem nem neste aparelho. (${errorMessage})`);
             return { success: false, error: errorMessage };
         } finally {
+            setIsSaving(false);
             setTimeout(() => setSaveStatus(''), 3000);
         }
     }, [
@@ -428,8 +390,8 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
         nomeIdentificador,
         formData,
         editablePmoId,
-        isEditMode,
-        navigate
+        navigate,
+        userId
     ]);
 
     const saveDraft = useCallback(() => saveInternal('RASCUNHO'), [saveInternal]);
@@ -463,8 +425,7 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
 
         // Persistence
         saveDraft,
-        submitFinal,
-        syncPendingChanges
+        submitFinal
     };
 }
 

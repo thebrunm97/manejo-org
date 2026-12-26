@@ -1,60 +1,59 @@
-# 📶 Offline Sync — Estratégia de Sincronização
+# 📶 Offline — o que é salvo sem internet
 
-O ManejoORG foi projetado para funcionar no "meio do mato", onde a conexão de internet é instável ou inexistente. A arquitetura **Offline-First** garante que nenhum dado de manejo seja perdido.
+O produtor registra na roça, sem sinal. O registro fica no aparelho e sobe
+sozinho quando a internet volta.
 
----
+> Vale para o **caderno** (inclusive limpeza e compostagem) e para o **plano de
+> manejo**. Fotos, áudios, talhões e demandas exigem internet.
 
-## 1. Stack Tecnológica Offline
-O sistema utiliza o navegador como um "banco de dados local temporário" antes de enviar as informações para o Supabase.
+## Onde fica guardado
 
-| Tecnologia | Função |
+IndexedDB `pmo-digital-db` ([`utils/db.ts`](../../pmo-frontend/src/utils/db.ts)):
+
+| Store | Uso |
 |---|---|
-| **IndexedDB** | Banco de dados NoSQL embarcado no navegador para armazenamento persistente de registros. |
-| **`idb` (Library)** | Wrapper leve para facilitar o uso de Promises com IndexedDB. |
-| **`useSyncEngine`** | Custom Hook global que monitora o status da rede e processa a fila de sincronização. |
+| `offline-sync-queue` | A fila. Tudo o que espera envio está aqui. |
+| `pending-caderno` | Só leitura: itens de versões antigas do app, movidos para a fila ao abrir. |
+| `pending-pmos` | Sem uso. Existe porque versões antigas gravavam nela. |
 
----
+Cada item da fila tem: `id`, `type` (`CADERNO_SAVE`, `LIMPEZA_SAVE`,
+`COMPOSTAGEM_SAVE`, `PMODATA_SAVE`), `payload`, `userId`, `revisao`, `retries`,
+`status` (`pending` ou `failed`) e `error`.
 
-## 2. Schema Local (`utils/db.ts`)
-O banco de dados IndexedDB (`manejo-org-db`) possui as seguintes *Object Stores*:
+## Regras ([`utils/filaOffline.ts`](../../pmo-frontend/src/utils/filaOffline.ts))
 
-- **`pending_pmo_data`:** Dados de formulários de Planos de Manejo que ainda não foram salvos no servidor.
-- **`pending_caderno_data`:** Registros de atividades de campo (colheita, plantio, etc) capturados offline.
-- **`sync_queue`:** Fila de operações atômicas (metadados das requisições pendentes).
+1. **Um registro nunca vira dois.** O id é escolhido no aparelho
+   (`offline_<uuid>`) antes da primeira tentativa e é o mesmo em todas. No
+   caderno, o UUID é o próprio id da linha: se ela já existe, a resposta
+   anterior se perdeu e o app só atualiza. No plano, é a `idempotency_key` de
+   `create_pmo`.
+2. **Uma edição nunca some.** Cada salvamento muda a `revisao`. O item só sai da
+   fila se a revisão ainda for a que foi enviada.
+3. **O mais novo vence.** Salvar direto, com internet, tira da fila a versão
+   antiga do mesmo registro.
+4. **Uma aba por vez.** Cada item é enviado dentro de uma trava
+   (`navigator.locks`) que vale entre abas.
+5. **Cada um envia o seu.** Num aparelho dividido, os itens de outra pessoa
+   ficam guardados até ela entrar. Sair da conta não apaga a fila.
 
----
+## Quando envia ([`useSyncEngine`](../../pmo-frontend/src/hooks/offline/useSyncEngine.ts))
 
-## 3. Fluxo de Sincronização
+Ao abrir o app, ao voltar a internet, ao voltar para a aba e a cada 2 minutos.
 
-### Passo 1: Captura (Salvamento Local)
-Quando o usuário clica em "Salvar" e não há internet:
-1. O sistema intercepta o erro de rede.
-2. Os dados são serializados em JSON e salvos na store correspondente do IndexedDB.
-3. Uma notificação amigável é exibida: *"Salvo localmente! Sincronização pendente."*
+| Erro | O que acontece |
+|---|---|
+| Rede, ou servidor fora (408, 429, 502–504) | Tenta sempre, com espera crescente até 1 hora. |
+| Sessão vencida | Para tudo e pede para entrar. Não conta tentativa. |
+| O servidor recusou | 5 tentativas; depois vira `failed` e espera a pessoa. |
 
-### Passo 2: Monitoramento (`useSyncEngine`)
-O motor de sincronização roda globalmente no `App.tsx`:
-1. Escuta o evento `window.addEventListener('online')`.
-2. A cada **30 segundos**, caso o navegador esteja com `navigator.onLine = true`, ele verifica se há itens nas stores `pending_`.
+## O que a pessoa vê
 
-### Passo 3: Reconciliação (Push to Cloud)
-1. O `useSyncEngine` lê a fila de baixo para cima (ordem cronológica).
-2. Tenta enviar cada registro para as RPCs do Supabase.
-3. Se o servidor responder com sucesso (HTTP 200/201), o item é **deletado** do IndexedDB local.
-4. Se o erro persistir, o item permanece na fila para a próxima tentativa (Backoff exponencial simplificado).
+O botão **"Esperando envio: N"** só aparece quando há algo na fila (vermelho se
+algo foi recusado). Ele abre a lista, com o motivo da recusa e as opções de
+enviar agora, abrir o plano ou apagar.
 
----
+## Limites conhecidos
 
-## 4. UI: Indicadores de Status
-O usuário é informado sobre o estado da sua conexão através de ícones na `Sidebar` ou `Navbar`:
-
-- **Ícone Verde (Cloud Check):** Sistema online e todos os dados sincronizados.
-- **Ícone Âmbar (Refresh/Warning):** Existem registros "presos" no dispositivo aguardando internet.
-- **Ícone Vermelho (Wifi Off):** O dispositivo está totalmente desconectado.
-
----
-
-## 5. Cuidados e Limitações
-- **Conflitos de Versão:** O sistema utiliza `last_modified_at` para garantir que dados mais antigos no servidor não sobreponham alterações locais recentes.
-- **Limpeza de Cache:** Ao fazer *Logout*, por segurança, o IndexedDB local é limpo para evitar vazamento de dados entre diferentes usuários no mesmo dispositivo.
-- **Tamanho do Arquivo:** Atualmente, apenas metadados e textos são sincronizados offline. Upload de imagens e áudios exige conexão ativa no momento do envio (futura melhoria).
+- Dois aparelhos editando o mesmo registro: vale o último a chegar.
+- Navegador sem `navigator.locks` (Safari anterior ao 15.4) funciona sem a trava
+  entre abas; a regra 1 continua evitando o registro em dobro.

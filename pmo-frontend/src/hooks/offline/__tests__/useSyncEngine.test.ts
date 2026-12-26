@@ -1,194 +1,203 @@
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { useSyncEngine } from '../useSyncEngine';
-import { localDb, CADERNO_STORE, SYNC_QUEUE_STORE } from '../../../utils/db';
-import { cadernoService } from '../../../services/cadernoService';
-import { updatePmo } from '../../../services/pmoService';
 import { toast } from 'react-toastify';
+import { MAX_RECUSAS, useSyncEngine } from '../useSyncEngine';
+import { cadernoService } from '../../../services/cadernoService';
+import { createPmo, updatePmo } from '../../../services/pmoService';
+import { antigos, fila, limparBanco, porNaFila, porNoAntigo } from '../../../test/localDbEmMemoria';
 
-// Mocks
-vi.mock('../../../utils/db', () => ({
-    localDb: {
-        getAll: vi.fn(),
-        set: vi.fn(),
-        delete: vi.fn(),
-        get: vi.fn(),
-        clear: vi.fn()
-    },
-    CADERNO_STORE: 'pending-caderno',
-    SYNC_QUEUE_STORE: 'offline-sync-queue'
-}));
-
+vi.mock('../../../utils/db', async () => (await import('../../../test/localDbEmMemoria')).moduloDb);
 vi.mock('../../../services/cadernoService', () => ({
-    cadernoService: {
-        addRegistro: vi.fn(),
-        updateRegistro: vi.fn()
-    }
+    cadernoService: { addRegistro: vi.fn(), updateRegistro: vi.fn() }
 }));
-
-vi.mock('../../../services/pmoService', () => ({
-    createPmo: vi.fn(),
-    updatePmo: vi.fn()
-}));
-
+vi.mock('../../../services/pmoService', () => ({ createPmo: vi.fn(), updatePmo: vi.fn() }));
 vi.mock('react-toastify', () => ({
-    toast: {
-        info: vi.fn(() => 'toast-id'),
-        success: vi.fn(),
-        warn: vi.fn(),
-        dismiss: vi.fn(),
-        error: vi.fn()
-    }
+    toast: { info: vi.fn(() => 'toast-id'), success: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), error: vi.fn() }
 }));
+
+const EU = 'user-a';
+const UUID = '11111111-1111-4111-8111-111111111111';
+const UUID2 = '22222222-2222-4222-8222-222222222222';
+const erro = (message: string, extra = {}) => Object.assign(new Error(message), extra);
+const online = (onLine: boolean) => vi.stubGlobal('navigator', { onLine });
+
+const sincronizar = async (userId: string | undefined = EU) => {
+    const hook = renderHook(() => useSyncEngine(userId));
+    await waitFor(() => expect(hook.result.current.isSyncing).toBe(false));
+    await act(async () => { await hook.result.current.syncPendingRecords(true); });
+    return hook;
+};
 
 describe('useSyncEngine', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
-        vi.stubGlobal('navigator', { onLine: true });
+        vi.resetAllMocks();
+        vi.mocked(toast.info).mockReturnValue('toast-id');
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        limparBanco();
+        online(true);
+    });
+    afterEach(() => { vi.unstubAllGlobals(); });
+
+    it('não envia nada sem internet nem sem usuário', async () => {
+        porNaFila({ id: `offline_${UUID}`, type: 'CADERNO_SAVE', payload: { id: `offline_${UUID}` } });
+
+        online(false);
+        await sincronizar();
+        online(true);
+        renderHook(() => useSyncEngine(undefined));
+        await act(async () => {});
+
+        expect(cadernoService.addRegistro).not.toHaveBeenCalled();
+        expect(fila()).toHaveLength(1);
     });
 
-    afterEach(() => {
-        vi.unstubAllGlobals();
+    it('registro novo vai com o UUID do próprio id local e sai da fila', async () => {
+        porNaFila({ id: `offline_${UUID}`, type: 'CADERNO_SAVE', payload: { id: `offline_${UUID}`, produto: 'Couve', updated_at: 'x' } });
+
+        await sincronizar();
+
+        expect(cadernoService.addRegistro).toHaveBeenCalledTimes(1);
+        expect(cadernoService.addRegistro).toHaveBeenCalledWith({ id: UUID, produto: 'Couve' });
+        expect(fila()).toEqual([]);
+        expect(toast.success).toHaveBeenCalledWith('1 registro sincronizado!');
     });
 
-    it('should be defined', () => {
-        const { result } = renderHook(() => useSyncEngine());
-        expect(result.current).toBeDefined();
-    });
-
-    it('should not sync if offline', async () => {
-        Object.defineProperty(global.navigator, 'onLine', { value: false });
-
-        const { result } = renderHook(() => useSyncEngine());
-
-        await act(async () => {
-            await result.current.syncPendingRecords();
-        });
-
-        expect(localDb.getAll).not.toHaveBeenCalled();
-    });
-
-    it('should migrate legacy items if sync queue is empty', async () => {
-        const mockLegacyItems = [
-            { id: 'legacy-1', data: 'test1' }
-        ];
-
-        // First call SYNC_QUEUE_STORE (empty), then CADERNO_STORE (has legacy)
-        vi.mocked(localDb.getAll)
-            .mockResolvedValueOnce([]) // SYNC_QUEUE
-            .mockResolvedValueOnce(mockLegacyItems); // CADERNO_STORE
-
-        renderHook(() => useSyncEngine());
-
-        // Effect will trigger syncPendingRecords
-        await act(async () => {
-            // Wait for internal promises
-        });
-
-        expect(localDb.set).toHaveBeenCalledWith(
-            expect.objectContaining({
-                id: 'legacy-1',
-                type: 'CADERNO_SAVE',
-                payload: mockLegacyItems[0]
-            }),
-            SYNC_QUEUE_STORE
+    it('resposta perdida: o servidor já tem o registro, então atualiza em vez de duplicar', async () => {
+        porNaFila({ id: `offline_${UUID}`, type: 'CADERNO_SAVE', payload: { id: `offline_${UUID}`, produto: 'Couve' } });
+        vi.mocked(cadernoService.addRegistro).mockRejectedValue(
+            erro('duplicate key value violates unique constraint "caderno_campo_pkey"', { code: '23505', status: 409 })
         );
-        expect(localDb.delete).toHaveBeenCalledWith('legacy-1', CADERNO_STORE);
+
+        await sincronizar();
+
+        expect(cadernoService.updateRegistro).toHaveBeenCalledWith(UUID, { produto: 'Couve' });
+        expect(fila()).toEqual([]);
     });
 
-    it('should process CADERNO_SAVE items (new record)', async () => {
-        const mockPendingItems = [
-            {
-                id: 'queue-1',
-                type: 'CADERNO_SAVE',
-                payload: { id: 'offline_123', content: 'test' }
-            }
-        ];
+    it('item de versão antiga do app, sem UUID, usa o mesmo UUID em toda tentativa', async () => {
+        porNaFila({ id: 'offline_1766_abc', type: 'CADERNO_SAVE', payload: { id: 'offline_1766_abc' } });
+        vi.mocked(cadernoService.addRegistro)
+            .mockRejectedValueOnce(erro('Failed to fetch'))
+            .mockResolvedValue({} as any);
 
-        vi.mocked(localDb.getAll).mockResolvedValue(mockPendingItems);
-        vi.mocked(cadernoService.addRegistro).mockResolvedValue({ success: true } as any);
+        await sincronizar();
 
-        renderHook(() => useSyncEngine());
+        const ids = vi.mocked(cadernoService.addRegistro).mock.calls.map(([r]) => r.id);
+        expect(ids).toHaveLength(2);
+        expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+        expect(ids[1]).toBe(ids[0]);
+    });
 
-        await act(async () => {
-            // Wait for sync loop
+    it('edição feita durante o envio não é apagada da fila', async () => {
+        porNaFila({ id: 'real-1', type: 'CADERNO_SAVE', revisao: 'r1', payload: { id: 'real-1', produto: 'v1' } });
+        vi.mocked(cadernoService.updateRegistro).mockImplementationOnce(async () => {
+            porNaFila({ id: 'real-1', type: 'CADERNO_SAVE', revisao: 'r2', payload: { id: 'real-1', produto: 'v2' } });
+            return {} as any;
         });
 
-        expect(cadernoService.addRegistro).toHaveBeenCalled();
-        expect(localDb.delete).toHaveBeenCalledWith('queue-1', SYNC_QUEUE_STORE);
-        expect(toast.success).toHaveBeenCalledWith('1 registros sincronizados!');
+        renderHook(() => useSyncEngine(EU));
+        await waitFor(() => expect(cadernoService.updateRegistro).toHaveBeenCalledTimes(1));
+        await act(async () => {});
+
+        expect(fila()[0].payload.produto).toBe('v2');
     });
 
-    it('should process PMODATA_SAVE items (update record)', async () => {
-        const mockPendingItems = [
-            {
-                id: 'queue-2',
-                type: 'PMODATA_SAVE',
-                payload: { id: 'real_id_456', content: 'update' }
-            }
-        ];
+    it('não envia o registro de outra pessoa que usa o mesmo aparelho', async () => {
+        porNaFila({ id: `offline_${UUID}`, type: 'CADERNO_SAVE', userId: 'user-b', payload: { id: `offline_${UUID}` } });
 
-        vi.mocked(localDb.getAll).mockResolvedValue(mockPendingItems);
+        await sincronizar();
+
+        expect(cadernoService.addRegistro).not.toHaveBeenCalled();
+        expect(fila()).toHaveLength(1);
+    });
+
+    it('recusa do servidor não trava os outros itens e, repetida, para de tentar', async () => {
+        porNaFila({ id: `offline_${UUID}`, type: 'CADERNO_SAVE', timestamp: '1', payload: { id: `offline_${UUID}`, produto: 'ruim' } });
+        porNaFila({ id: `offline_${UUID2}`, type: 'CADERNO_SAVE', timestamp: '2', payload: { id: `offline_${UUID2}`, produto: 'bom' } });
+        vi.mocked(cadernoService.addRegistro).mockImplementation(async (r: any) => {
+            if (r.produto === 'ruim') throw erro('Propriedade inválida', { code: 'P0001', status: 400 });
+            return r;
+        });
+
+        const { result } = await sincronizar();
+        expect(fila().map(i => i.payload.produto)).toEqual(['ruim']);
+
+        for (let i = 0; i < MAX_RECUSAS + 2; i++) {
+            await act(async () => { await result.current.syncPendingRecords(true); });
+        }
+
+        expect(fila()[0]).toMatchObject({ status: 'failed', retries: MAX_RECUSAS, error: 'Propriedade inválida' });
+        expect(toast.warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('erro de rede nunca desiste e, sem forçar, respeita a espera', async () => {
+        porNaFila({ id: 'real-1', type: 'CADERNO_SAVE', payload: { id: 'real-1' } });
+        vi.mocked(cadernoService.updateRegistro).mockRejectedValue(erro('Load failed'));
+
+        const { result } = await sincronizar();
+        for (let i = 0; i < MAX_RECUSAS + 2; i++) {
+            await act(async () => { await result.current.syncPendingRecords(true); });
+        }
+        expect(fila()[0].status).toBe('pending');
+
+        const antes = vi.mocked(cadernoService.updateRegistro).mock.calls.length;
+        await act(async () => { await result.current.syncPendingRecords(); });
+        expect(cadernoService.updateRegistro).toHaveBeenCalledTimes(antes);
+    });
+
+    it('sessão vencida para tudo e não conta tentativa', async () => {
+        porNaFila({ id: 'real-1', type: 'CADERNO_SAVE', timestamp: '1', payload: { id: 'real-1' } });
+        porNaFila({ id: 'real-2', type: 'CADERNO_SAVE', timestamp: '2', payload: { id: 'real-2' } });
+        vi.mocked(cadernoService.updateRegistro).mockRejectedValue(erro('JWT expired', { status: 401 }));
+
+        renderHook(() => useSyncEngine(EU));
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+        expect(cadernoService.updateRegistro).toHaveBeenCalledTimes(1);
+        expect(fila().map(i => i.retries)).toEqual([0, 0]);
+    });
+
+    it('plano novo: cria com a chave local e grava o conteúdo mais recente', async () => {
+        porNaFila({ id: 'offline_123', type: 'PMODATA_SAVE', payload: { id: 'offline_123', nome_identificador: 'Sítio' } });
+        vi.mocked(createPmo).mockResolvedValue({ success: true, pmoId: '77' });
         vi.mocked(updatePmo).mockResolvedValue({ success: true });
 
-        renderHook(() => useSyncEngine());
+        await sincronizar();
 
-        await act(async () => {
-            // Wait
-        });
-
-        expect(updatePmo).toHaveBeenCalledWith('real_id_456', expect.any(Object));
-        expect(localDb.delete).toHaveBeenCalledWith('queue-2', SYNC_QUEUE_STORE);
+        expect(createPmo).toHaveBeenCalledWith({ nome_identificador: 'Sítio', idempotency_key: 'offline_123' });
+        expect(updatePmo).toHaveBeenCalledWith('77', { nome_identificador: 'Sítio' });
+        expect(fila()).toEqual([]);
     });
 
-    // Skip reason: Multiple triggers from useEffect in tests cause race conditions 
-    // and unexpected calls to the mocked localDb.
-    it.skip('should handle failures in individual items and continue', async () => {
-        const mockPendingItems = [
-            {
-                id: 'queue-fail',
-                type: 'CADERNO_SAVE',
-                payload: { id: 'offline_fail', content: 'fail' }
-            },
-            {
-                id: 'queue-success',
-                type: 'CADERNO_SAVE',
-                payload: { id: 'offline_success', content: 'success' }
-            }
-        ];
+    it('plano existente é atualizado', async () => {
+        porNaFila({ id: '6', type: 'PMODATA_SAVE', payload: { id: '6', nome_identificador: 'Sítio' } });
+        vi.mocked(updatePmo).mockResolvedValue({ success: true });
 
-        vi.mocked(localDb.getAll).mockResolvedValue(mockPendingItems);
-        vi.mocked(cadernoService.addRegistro)
-            .mockRejectedValueOnce(new Error('API Error'))
-            .mockResolvedValueOnce({ success: true } as any);
+        await sincronizar();
 
-        renderHook(() => useSyncEngine());
-
-        await act(async () => {
-            // Wait
-        });
-
-        expect(toast.warn).toHaveBeenCalledWith('1 falhas na sincronização. Tentaremos novamente.');
-        expect(toast.success).toHaveBeenCalledWith('1 registros sincronizados!');
-
-        // Check that it was deleted with the correct ID
-        expect(localDb.delete).toHaveBeenCalledWith('queue-success', SYNC_QUEUE_STORE);
-        // It might have been called more times due to useEffect syncs, 
-        // but we care that the failed one was NOT deleted from SYNC_QUEUE_STORE
-        expect(localDb.delete).not.toHaveBeenCalledWith('queue-fail', SYNC_QUEUE_STORE);
+        expect(updatePmo).toHaveBeenCalledWith('6', { nome_identificador: 'Sítio' });
+        expect(createPmo).not.toHaveBeenCalled();
+        expect(fila()).toEqual([]);
     });
 
-    it('should sync when window comes back online', async () => {
-        vi.mocked(localDb.getAll).mockResolvedValue([]);
-        renderHook(() => useSyncEngine());
+    it('traz os itens do armazenamento antigo e já envia', async () => {
+        porNoAntigo({ id: 'offline_1', produto: 'Alface' });
 
-        const initialCalls = vi.mocked(localDb.getAll).mock.calls.length;
+        await sincronizar();
 
-        // Simulate online event
-        await act(async () => {
-            window.dispatchEvent(new Event('online'));
-        });
+        expect(antigos()).toEqual([]);
+        expect(cadernoService.addRegistro).toHaveBeenCalledWith(expect.objectContaining({ produto: 'Alface' }));
+    });
 
-        expect(vi.mocked(localDb.getAll).mock.calls.length).toBeGreaterThan(initialCalls);
+    it('envia quando a internet volta', async () => {
+        online(false);
+        porNaFila({ id: 'real-1', type: 'CADERNO_SAVE', retries: 3, lastAttempt: new Date().toISOString(), payload: { id: 'real-1' } });
+        renderHook(() => useSyncEngine(EU));
+        await act(async () => {});
+
+        online(true);
+        await act(async () => { window.dispatchEvent(new Event('online')); });
+
+        await waitFor(() => expect(fila()).toEqual([]));
     });
 });
