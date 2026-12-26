@@ -77,6 +77,14 @@ func ferramentasDoTexto(texto string) map[string]bool {
 	return nomes
 }
 
+// perguntaTomadaPorSaudacao diz se o roteador chamou de conversa fiada uma
+// mensagem que fala de um assunto nosso: "o que a cooperativa está precisando?"
+// recebia "Olá! Sou o assistente..." no lugar da resposta.
+func perguntaTomadaPorSaudacao(r llm.UnifiedIntentResult, texto string) bool {
+	return len(r.Intents) == 1 && r.Intents[0] == llm.IntentChat && len(r.Entities) == 0 &&
+		ferramentasDoTexto(texto) != nil
+}
+
 // ferramentaOutras é a saída para quando o assunto foi mal reconhecido: a IA
 // pede o resto, e o mesmo turno é refeito com todas as ferramentas.
 const ferramentaOutras = "ver_outras_ferramentas"

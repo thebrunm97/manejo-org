@@ -757,6 +757,11 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 		unifiedRes.Intents = []llm.Intent{llm.IntentDatabase}
 	}
 
+	if perguntaTomadaPorSaudacao(unifiedRes, body) {
+		log.Printf("🧭 [FSM] CHAT com assunto conhecido — Intents forçados para [DATABASE]")
+		unifiedRes.Intents = []llm.Intent{llm.IntentDatabase}
+	}
+
 	log.Printf("🧭 [FSM] Intents: %v | Entities: %d | Guard: ON", unifiedRes.Intents, len(unifiedRes.Entities))
 
 	// 3. Fast-Track: Simple Chat Logic
