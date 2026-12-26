@@ -14,6 +14,7 @@ A saúde do solo agora compara o laudo com o que a cultura do talhão precisa.
 ### 🐛 Correções
 * Os dados da análise de solo e as cores do talhão agora ficam salvos. Antes, sumiam ao reabrir.
 * Fósforo: o ideal muda conforme a argila do solo. Sem a cultura ou a argila, o app pede a informação em vez de julgar.
+* Mapa: ao tocar em um talhão, ele aparece inteiro acima do card, e o balão não cobre mais a etiqueta com o nome.
 
 ## [0.29.0] - 2026-12-26 - "Plano de manejo pelo WhatsApp"
 
