@@ -92,7 +92,7 @@ const VegetalImportDialog: React.FC<VegetalImportDialogProps> = ({
     const someSelected = selectedIds.size > 0 && selectedIds.size < suggestions.length;
 
     return (
-        <div className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+        <div className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" onClick={onClose}>
             <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col min-h-[60vh]" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
@@ -100,7 +100,7 @@ const VegetalImportDialog: React.FC<VegetalImportDialogProps> = ({
                         <Download size={22} className="text-green-600" />
                         <h2 className="text-lg font-semibold text-gray-900">Importar do Caderno de Campo</h2>
                     </div>
-                    <button type="button" onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600 rounded"><X size={20} /></button>
+                    <button type="button" onClick={onClose} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center text-gray-500 hover:text-gray-700 rounded"><X size={20} /></button>
                 </div>
 
                 {/* Content */}
@@ -118,8 +118,8 @@ const VegetalImportDialog: React.FC<VegetalImportDialogProps> = ({
                             </div>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto max-h-[400px]">
-                            <table className="min-w-full text-sm">
+                        <div className="md:overflow-x-auto">
+                            <table className="tabela-empilhada min-w-full text-sm">
                                 <thead className="sticky top-0 bg-gray-50 z-10">
                                     <tr className="border-b border-gray-200">
                                         <th className="px-3 py-2.5 text-left w-10">
@@ -157,7 +157,7 @@ const VegetalImportDialog: React.FC<VegetalImportDialogProps> = ({
                                                         type="checkbox"
                                                         checked={isSelected}
                                                         onChange={() => handleSelect(item.id)}
-                                                        className="w-4 h-4 rounded border-gray-300 text-green-600 focus:ring-green-500 cursor-pointer"
+                                                        className="h-6 w-6 rounded border-gray-300 text-green-600 focus:ring-green-500 cursor-pointer md:h-4 md:w-4"
                                                     />
                                                 </td>
                                                 <td className="px-3 py-2.5">
@@ -166,27 +166,27 @@ const VegetalImportDialog: React.FC<VegetalImportDialogProps> = ({
                                                         <span className="font-bold text-gray-800">{item.produto}</span>
                                                     </div>
                                                 </td>
-                                                <td className="px-3 py-2.5 text-gray-500">
+                                                <td data-rotulo="Local" className="px-3 py-2.5 text-gray-600">
                                                     {item.talhoes_canteiros || 'N/I'}
                                                 </td>
-                                                <td className="px-3 py-2.5">
+                                                <td data-rotulo="Registrado em" className="px-3 py-2.5">
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-gray-300 text-gray-600">
                                                         {formatDate(itemWithDate.data_plantio_temp)}
                                                     </span>
                                                 </td>
-                                                <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                                                <td data-rotulo="Colheita estimada" className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                                                     <div className="flex gap-1">
                                                         <input
                                                             type="number"
                                                             placeholder="0"
                                                             value={estimates[item.id] !== undefined ? estimates[item.id] : ''}
                                                             onChange={(e) => handleEstimateChange(item.id, e.target.value)}
-                                                            className="w-20 border border-gray-300 rounded p-1 text-xs focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                                                            className="min-h-11 w-20 border border-gray-300 rounded p-1 text-base md:min-h-0 md:text-xs focus:ring-1 focus:ring-green-500 focus:border-green-500"
                                                         />
                                                         <select
                                                             value={units[item.id] || item.producao_unidade || 'kg'}
                                                             onChange={(e) => handleUnitChange(item.id, e.target.value)}
-                                                            className="w-[70px] border border-gray-300 rounded p-1 text-xs bg-white focus:ring-1 focus:ring-green-500"
+                                                            className="min-h-11 w-[70px] border border-gray-300 rounded p-1 text-sm md:min-h-0 md:text-xs bg-white focus:ring-1 focus:ring-green-500"
                                                         >
                                                             <option value="kg">kg</option>
                                                             <option value="ton">ton</option>

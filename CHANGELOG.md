@@ -2,6 +2,80 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.24.0] - 2026-12-26 - "Aplicativo melhor no celular e plano que salva de verdade"
+
+Muita gente usa o ManejoOrg só pelo celular, às vezes sem sinal. Esta versão cuida disso: telas que cabem e se leem, e registros que não se perdem sem internet.
+
+### ✨ Novidades
+* Sem internet: o aplicativo abre, você registra, e tudo vai para a nuvem quando o sinal voltar. Um botão mostra o que ainda falta enviar.
+* Texto ou áudio: escolha no seu perfil, ou na conversa, como o assistente responde.
+* Quem ajuda no sítio: veja no aplicativo quem são seus ajudantes, remova quem saiu e saiba quem fez cada registro.
+* Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo.
+
+### 🚀 Melhorias
+* Telas do celular: diário de campo, plano de manejo, cooperativa e troca de propriedade refeitos para telas pequenas.
+* Colheita no painel: caixas e quilos não se misturam mais na soma.
+* Respostas mais curtas e diretas no WhatsApp.
+
+### 🐛 Correções
+* Plano de manejo: editar um plano que já existia não salvava. Agora salva.
+* Contorno dos talhões: voltou a aparecer no mapa.
+* Letra branca: textos sumiam em celulares no modo escuro.
+* Duas compras na mesma mensagem: agora as duas são gravadas.
+* PDF do plano sai completo, e a etiqueta com QR code não sai mais em branco.
+
+## [0.23.0] - 2026-12-20 - "Lembretes, ajudantes e a cooperativa de ponta a ponta"
+
+O assistente passou a lembrar você das tarefas, a conversar com quem ajuda no sítio e a avisar sobre as ofertas da cooperativa.
+
+### ✨ Novidades
+* Lembretes: peça na conversa ("me lembra de irrigar amanhã às 7") e receba o aviso na hora. Responda "já fiz" quando terminar.
+* Ajudantes: convide pelo WhatsApp quem trabalha com você. A pessoa registra do próprio número, na sua propriedade.
+* Cadastro pela conversa: sítio, localização e áreas são cadastrados direto no WhatsApp.
+* Mude o nome e a localização da propriedade pela conversa.
+* Demandas da cooperativa: da publicação à oferta aceita, com aviso no WhatsApp.
+
+### 🚀 Melhorias
+* Você confirma antes de gravar: plantio, manejo e colheita só entram no caderno depois do seu "sim", com a data e o local à vista.
+* Respostas mais rápidas, e previsão do tempo sem espera.
+* Se o assistente estiver fora do ar, sua mensagem fica guardada e é respondida depois.
+* Privacidade: menos dados pessoais circulam entre os sistemas, e a página pública do QR code não mostra o que não deve.
+
+### 🐛 Correções
+* O assistente não diz mais que salvou algo que não foi salvo.
+* Plantio era gravado com quantidade zero.
+* Compra de máquina entra como despesa, não como insumo.
+
+## [0.22.0] - 2026-10-29 - "Seu caderno na conversa: consulta, PDF e criação de aves"
+
+Além de registrar, agora dá para perguntar. O assistente mostra o que está no caderno, soma e envia em PDF.
+
+### ✨ Novidades
+* Consulte o caderno pelo WhatsApp: "o que colhi este mês?", com a soma por produto.
+* Caderno de campo em PDF, enviado na própria conversa.
+* Criação de aves: registre e acompanhe lotes pelo WhatsApp.
+* Cultura nova no caderno vira sugestão para a Seção 2 do plano.
+
+### 🚀 Melhorias
+* Aviso de registro repetido: o assistente pergunta antes de gravar a mesma coisa duas vezes.
+* Compras: o assistente pergunta o tipo do insumo e o peso da embalagem quando faltam.
+
+## [0.21.0] - 2026-10-10 - "ManejoOrg em Moçambique"
+
+O assistente passou a atender também produtores de Moçambique, com o vocabulário, a moeda e o calendário de lá.
+
+### ✨ Novidades
+* Janela de sementeira por zona agroecológica de Moçambique, com a fonte da informação.
+* Cadastro da machamba com distrito e província, em português de Moçambique.
+* Valores em metical e base técnica própria do país.
+
+### 🚀 Melhorias
+* Menos consumo de internet: respostas em texto por padrão e áudios menores.
+* Mapa: tocar no talhão com o dedo ficou mais fácil.
+
+### 🐛 Correções
+* Datas e horários seguem o fuso de cada produtor.
+
 ## [0.20.0] - 2026-09-08 - "Mapa por satélite, novos canais de atendimento e blindagem de dados 🛰️"
 
 Um mês inteiro de trabalho de bastidor: o mapa da propriedade ganhou visão de satélite com saúde da lavoura por talhão, o assistente passou a atender também por Telegram e Chat Web (além do WhatsApp), e a plataforma migrou para infraestrutura própria com uma varredura de segurança que fechou uma série de brechas de isolamento entre contas. Também entra a primeira consulta de janela de plantio usando dados oficiais do MAPA (ZARC).

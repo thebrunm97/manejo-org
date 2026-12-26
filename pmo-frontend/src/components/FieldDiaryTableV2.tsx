@@ -19,6 +19,7 @@ import { formatDateBR, formatComplianceMessage } from '../utils/formatters';
 import { AlertTriangle } from 'lucide-react'; // Already used
 import { useIsMobile } from '../hooks/useIsMobile';
 import { SignedAudioPlayer } from './shared/SignedAudioPlayer';
+import { siglaUnidade } from '../utils/colheitas';
 
 interface FieldDiaryTableV2Props {
     // Data (Prefiltered & Paginated)
@@ -53,7 +54,7 @@ const getStatusClasses = (tipo: string): { bg: string; text: string; border: str
         'Insumo': { bg: 'bg-amber-100', text: 'text-amber-800', border: 'border-amber-300' },
         'Manejo': { bg: 'bg-blue-100', text: 'text-blue-800', border: 'border-blue-300' },
         'Plantio': { bg: 'bg-green-100', text: 'text-green-800', border: 'border-green-300' },
-        'Colheita': { bg: 'bg-primary-main/10', text: 'text-primary-dark', border: 'border-primary-main/30' },
+        'Colheita': { bg: 'bg-orange-100', text: 'text-orange-800', border: 'border-orange-300' },
         'CANCELADO': { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-300' },
     };
     return map[tipo] || { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-300' };
@@ -69,6 +70,20 @@ const getMobileBorderColor = (tipo: string): string => {
     };
     return map[tipo] || '#bdbdbd';
 };
+
+const acaoDoCartao = 'flex flex-1 items-center justify-center gap-1.5 min-h-[48px] px-1 text-sm font-semibold transition-colors';
+
+const opcoesDeAtividade = (
+    <>
+        <option value="Todos">Todas as atividades</option>
+        <option value={ActivityType.PLANTIO}>Plantio</option>
+        <option value={ActivityType.MANEJO}>Manejo</option>
+        <option value={ActivityType.COLHEITA}>Colheita</option>
+        <option value={ActivityType.INSUMO}>Insumo</option>
+        <option value={ActivityType.OUTRO}>Outro</option>
+        <option value={ActivityType.CANCELADO}>Cancelado</option>
+    </>
+);
 
 const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
     registros,
@@ -132,6 +147,22 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
             return `${locaisArr[0]} +${locaisArr.length - 1}`;
         }
         return reg.talhao_canteiro || 'Local não informado';
+    };
+
+    // No celular, o bloco de detalhes só aparece quando há o que mostrar.
+    const temDetalhes = (row: CadernoCampoRecord): boolean => {
+        const d: Record<string, unknown> = { ...row.detalhes_tecnicos };
+        switch (row.tipo_atividade) {
+            case ActivityType.COLHEITA: return Boolean(d.lote || d.classificacao);
+            case ActivityType.PLANTIO: return true;
+            case ActivityType.MANEJO: return Boolean(d.subtipo || d.atividade || d.tipo_manejo || row.observacao_original);
+            default: return Boolean(row.observacao_original?.trim());
+        }
+    };
+
+    const quantidade = (row: CadernoCampoRecord): string => {
+        const valor = Number(row.quantidade_valor) || 0;
+        return valor > 0 ? `${valor.toLocaleString('pt-BR')} ${siglaUnidade(row.quantidade_unidade)}`.trim() : '';
     };
 
     const renderDetails = (row: CadernoCampoRecord) => {
@@ -293,13 +324,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                 value={filtrosAtivos.tipo_atividade}
                                 onChange={(e) => handleFilterChange('tipo_atividade', e.target.value)}
                             >
-                                <option value="Todos">Todas</option>
-                                <option value={ActivityType.PLANTIO}>Plantio</option>
-                                <option value={ActivityType.MANEJO}>Manejo</option>
-                                <option value={ActivityType.COLHEITA}>Colheita</option>
-                                <option value={ActivityType.INSUMO}>Insumo</option>
-                                <option value={ActivityType.OUTRO}>Outro</option>
-                                <option value={ActivityType.CANCELADO}>CANCELADO</option>
+                                {opcoesDeAtividade}
                             </select>
                             <div className="flex justify-between gap-1">
                                 <button
@@ -398,41 +423,50 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
     const to = Math.min((page + 1) * rowsPerPage, totalCount);
 
     return (
-        <div className="w-full max-w-full min-w-0 overflow-hidden flex flex-col gap-6 mb-10">
+        <div className="w-full max-w-full min-w-0 overflow-hidden flex flex-col gap-4 mb-10">
             {/* 1. HEADER & ACTIONS */}
-            <div className="p-2 bg-white rounded-lg border border-gray-200 shadow-sm">
-                <div className="flex flex-col gap-1">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 sm:gap-2">
-                        <h6 className="flex gap-1 font-bold text-lg items-center">
-                            <ListChecks className="w-5 h-5 text-primary-main" /> Diário de Campo
-                        </h6>
-                        <div className="flex items-center gap-1 flex-wrap max-w-full sm:max-w-none">
-                            <button
-                                type="button"
-                                className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50"
-                                onClick={onAtualizar}
-                            >
-                                <RefreshCw className="w-4 h-4 mr-1.5" />
-                                Atualizar
-                            </button>
-                            <button
-                                type="button"
-                                className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md shadow-sm hover:bg-green-700"
-                                onClick={onNovoRegistro}
-                            >
-                                <Plus className="w-4 h-4 mr-1.5" />
-                                Novo Registro
-                            </button>
-                        </div>
+            <div className="p-4 bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h1 className="flex gap-2 font-bold text-xl text-slate-900 items-center">
+                        <ListChecks className="w-6 h-6 text-primary-main" aria-hidden /> Diário de Campo
+                    </h1>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            className="flex-1 sm:flex-none order-2 sm:order-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+                            onClick={onAtualizar}
+                        >
+                            <RefreshCw className="w-4 h-4" aria-hidden /> Atualizar
+                        </button>
+                        <button
+                            type="button"
+                            className="flex-1 sm:flex-none order-1 sm:order-2 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-sm font-bold text-white bg-green-700 rounded-lg hover:bg-green-800"
+                            onClick={onNovoRegistro}
+                        >
+                            <Plus className="w-4 h-4" aria-hidden /> Novo registro
+                        </button>
                     </div>
-                    <label className="inline-flex items-center gap-2 ml-0 cursor-pointer">
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {/* No computador o filtro fica no título da coluna; no celular não há colunas. */}
+                    {telaPequena && (
+                        <select
+                            aria-label="Filtrar por atividade"
+                            className="flex-1 min-w-[150px] min-h-[44px] px-3 text-sm border border-gray-300 rounded-lg"
+                            value={filtrosAtivos.tipo_atividade}
+                            onChange={(e) => handleFilterChange('tipo_atividade', e.target.value)}
+                        >
+                            {opcoesDeAtividade}
+                        </select>
+                    )}
+                    <label className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer">
                         <input
                             type="checkbox"
                             checked={filtrosAtivos.incluirCancelados}
                             onChange={(e) => handleFilterChange('incluirCancelados', e.target.checked)}
-                            className="w-4 h-4 rounded border-gray-300 text-primary-main focus:ring-primary-main/30"
+                            className="w-5 h-5 rounded border-gray-300 accent-green-700"
                         />
-                        <span className="text-sm text-gray-500">Ver Cancelados</span>
+                        <span className="text-sm text-gray-700">Ver cancelados</span>
                     </label>
                 </div>
             </div>
@@ -555,7 +589,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                     </div>}
 
                     {/* --- MOBILE CARDS --- */}
-                    {telaPequena && <div className="flex flex-col gap-2">
+                    {telaPequena && <div className="flex flex-col gap-3">
                         {registros.map((reg) => {
                             const isCancelled = reg.tipo_atividade === ActivityType.CANCELADO;
                             const borderColor = getMobileBorderColor(reg.tipo_atividade);
@@ -564,93 +598,71 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                             const alertIcon = getAlertIcon(reg);
 
                             return (
-                                <div
+                                <article
                                     key={reg.id}
-                                    className="rounded-xl shadow-md overflow-hidden"
-                                    style={{ borderWidth: 2, borderStyle: 'solid', borderColor, opacity: isCancelled ? 0.7 : 1 }}
+                                    className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden text-slate-900"
+                                    style={{ borderLeft: `5px solid ${borderColor}`, opacity: isCancelled ? 0.7 : 1 }}
                                 >
-                                    {/* Card Header */}
-                                    <div className="p-2.5 border-b border-gray-200 bg-gray-50">
-                                        <div className="flex justify-between items-center mb-1.5">
-                                            <span className="text-sm text-gray-500 font-medium flex items-center gap-0.5">
-                                                <Calendar className="w-4 h-4" /> {formatDateBR(reg.data_registro)}
+                                    <div className="p-4 flex flex-col gap-2">
+                                        <div className="flex justify-between items-center gap-2">
+                                            <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${sc.bg} ${sc.text}`}>
+                                                {isCancelled ? 'Cancelado' : reg.tipo_atividade}
                                             </span>
-                                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${sc.bg} ${sc.text}`}>
-                                                {reg.tipo_atividade.toUpperCase()}
+                                            <span className="text-sm text-gray-600 flex items-center gap-1.5 whitespace-nowrap">
+                                                <Calendar className="w-4 h-4" aria-hidden /> {formatDateBR(reg.data_registro)}
                                             </span>
                                         </div>
-                                        <h6 className="text-lg font-bold leading-tight">{reg.produto}</h6>
-                                        {renderQuemRegistrou(reg)}
-                                    </div>
 
-                                    {/* Card Body */}
-                                    <div className="p-2">
-                                        <div className="bg-gray-50 rounded-lg border border-gray-200 p-1.5">
-                                            <p className="text-[10px] uppercase font-bold text-gray-500 mb-0.5 flex items-center gap-0.5">
-                                                <MapPin className="w-3 h-3" /> Localização
+                                        <div>
+                                            <h2 className="text-lg font-bold leading-tight break-words">
+                                                {reg.produto?.trim() || 'Produto não informado'}
+                                                {quantidade(reg) && <span className="font-semibold text-gray-700"> · {quantidade(reg)}</span>}
+                                            </h2>
+                                            <p className="mt-1 text-sm text-gray-700 flex items-start gap-1.5">
+                                                <MapPin className="w-4 h-4 mt-0.5 text-gray-500" aria-label="Local" />
+                                                <span className="min-w-0 break-words">{getRegistroLocalResumo(reg)}</span>
                                             </p>
-                                            <p className="text-sm font-medium">{getRegistroLocalResumo(reg)}</p>
+                                            {renderQuemRegistrou(reg)}
                                         </div>
-                                        {(hasAlert || reg.observacao_original || reg.detalhes_tecnicos) && (
-                                            <>
-                                                <p className="text-[10px] uppercase font-bold text-gray-500 mt-2 mb-1">Observações</p>
-                                                {formatComplianceMessage(reg.observacao_original) ? (
-                                                    <details className="mt-2 rounded-md border border-amber-200 bg-amber-50 text-sm text-amber-800">
-                                                        <summary className="flex min-h-11 cursor-pointer items-center gap-2 p-3 font-bold">
-                                                            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
-                                                            Ver Alerta de Compliance
-                                                        </summary>
-                                                        <div className="px-3 pb-3">{formatComplianceMessage(reg.observacao_original)}</div>
-                                                    </details>
-                                                ) : hasAlert ? (
-                                                    <div className="flex items-center gap-1 bg-orange-50 border border-orange-200 rounded-lg p-1.5">
-                                                        {alertIcon} <span className="text-sm text-orange-800 font-medium">Registro Automático</span>
-                                                    </div>
-                                                ) : (
-                                                    <div className="mt-0.5 p-1.5 bg-yellow-50 border border-yellow-100 rounded-lg">{renderDetails(reg)}</div>
-                                                )}
-                                            </>
+
+                                        {formatComplianceMessage(reg.observacao_original) ? (
+                                            <details className="rounded-lg border border-amber-200 bg-amber-50 text-sm text-amber-900">
+                                                <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 font-bold">
+                                                    <AlertTriangle className="w-4 h-4 text-amber-600" aria-hidden />
+                                                    Ver alerta
+                                                </summary>
+                                                <div className="px-3 pb-3">{formatComplianceMessage(reg.observacao_original)}</div>
+                                            </details>
+                                        ) : hasAlert ? (
+                                            <div className="flex items-center gap-1 bg-orange-50 border border-orange-200 rounded-lg p-2 text-sm text-orange-900 font-medium">
+                                                {alertIcon} Registro automático
+                                            </div>
+                                        ) : temDetalhes(reg) && (
+                                            <div className="text-sm text-gray-700">{renderDetails(reg)}</div>
                                         )}
                                     </div>
 
-                                    {/* Card Footer Actions */}
-                                    <div className="flex flex-wrap sm:flex-nowrap gap-0.5 sm:gap-1 w-full border-t border-gray-200 bg-gray-50 p-1">
-                                        <button
-                                            type="button"
-                                            className="flex items-center justify-center flex-1 px-2 py-2 gap-1 text-xs sm:text-sm font-bold text-gray-600 rounded-md hover:bg-gray-200 transition-colors"
-                                            onClick={() => onVisualizar(reg)}
-                                        >
-                                            <Eye className="w-4 h-4" /> VER
+                                    <div className="flex w-full border-t border-gray-200 divide-x divide-gray-200">
+                                        <button type="button" className={`${acaoDoCartao} text-gray-700 hover:bg-gray-50`} onClick={() => onVisualizar(reg)}>
+                                            <Eye className="w-4 h-4" aria-hidden /> Ver
                                         </button>
                                         {!isCancelled && (
                                             <>
-                                                <button
-                                                    type="button"
-                                                    className="flex items-center justify-center flex-1 px-2 py-2 gap-1 text-xs sm:text-sm font-bold text-indigo-700 rounded-md hover:bg-indigo-50 transition-colors"
-                                                    onClick={() => onEditar(reg)}
-                                                >
-                                                    <Pencil className="w-4 h-4" /> EDITAR
+                                                <button type="button" className={`${acaoDoCartao} text-indigo-700 hover:bg-indigo-50`} onClick={() => onEditar(reg)}>
+                                                    <Pencil className="w-4 h-4" aria-hidden /> Editar
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    className="flex items-center justify-center flex-1 px-2 py-2 gap-1 text-xs sm:text-sm font-bold text-red-700 rounded-md hover:bg-red-50 transition-colors"
-                                                    onClick={() => onExcluir(reg)}
-                                                >
-                                                    <Trash2 className="w-4 h-4" /> EXCLUIR
+                                                {(reg.tipo_atividade === ActivityType.COLHEITA || reg.tipo_atividade === 'Colheita') && onGerarRastreabilidade && (
+                                                    <button type="button" className={`${acaoDoCartao} text-emerald-700 hover:bg-emerald-50`} onClick={() => onGerarRastreabilidade(reg)}>
+                                                        <QrCode className="w-4 h-4" aria-hidden /> Selo
+                                                    </button>
+                                                )}
+                                                <button type="button" className={`${acaoDoCartao} text-red-700 hover:bg-red-50`} onClick={() => onExcluir(reg)}>
+                                                    <Trash2 className="w-4 h-4" aria-hidden /> Excluir
                                                 </button>
-                                            {(reg.tipo_atividade === ActivityType.COLHEITA || reg.tipo_atividade === 'Colheita') && onGerarRastreabilidade && (
-                                                <button
-                                                    type="button"
-                                                    className="flex items-center justify-center flex-1 px-2 py-2 gap-1 text-xs sm:text-sm font-bold text-emerald-700 rounded-md hover:bg-emerald-50 transition-colors"
-                                                    onClick={() => onGerarRastreabilidade(reg)}
-                                                >
-                                                    <QrCode className="w-4 h-4" /> SELO
-                                                </button>
-                                            )}
-                                        </>
-                                    )}
+                                            </>
+                                        )}
                                     </div>
-                                </div>
+                                </article>
                             );
                         })}
                     </div>}
@@ -675,7 +687,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                 <button
                                     type="button"
                                     disabled={page === 0}
-                                    className="px-2 py-1 border border-gray-300 rounded-md text-sm hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="min-w-[44px] min-h-[44px] border border-gray-300 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                                     onClick={() => onPageChange(null, page - 1)}
                                 >
                                     ←
@@ -683,7 +695,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                 <button
                                     type="button"
                                     disabled={page >= totalPages - 1}
-                                    className="px-2 py-1 border border-gray-300 rounded-md text-sm hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="min-w-[44px] min-h-[44px] border border-gray-300 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                                     onClick={() => onPageChange(null, page + 1)}
                                 >
                                     →

@@ -102,12 +102,16 @@ const PmoFormPage: React.FC = () => {
 
     // Auto-show toast when saveStatus changes
     useEffect(() => {
-        if (saveStatus) {
-            setToastMsg(saveStatus);
-            const timer = setTimeout(() => setToastMsg(null), 4000);
-            return () => clearTimeout(timer);
-        }
+        if (saveStatus) setToastMsg(saveStatus);
     }, [saveStatus]);
+
+    // Conta o tempo do aviso, não do saveStatus: ele se limpa antes dos 4 s, o
+    // que cancelava o relógio e deixava o aviso preso na tela.
+    useEffect(() => {
+        if (!toastMsg) return;
+        const timer = setTimeout(() => setToastMsg(null), 4000);
+        return () => clearTimeout(timer);
+    }, [toastMsg]);
 
     // ─────────────────────────────────────────────────────────────────
     // SECTION CONFIG (static, memoized)
@@ -234,14 +238,14 @@ const PmoFormPage: React.FC = () => {
             {/* Stepper */}
             <div className="w-full mb-4">
                 {isMobile ? (
-                    <div className="sticky top-0 z-[100] bg-white shadow-sm rounded-md p-2">
+                    <div className="bg-white shadow-sm rounded-md p-2">
                         <div className="w-full bg-gray-200 rounded-full h-2">
                             <div
                                 className="bg-green-600 h-2 rounded-full transition-all duration-300"
                                 style={{ width: `${progressPct}%` }}
                             />
                         </div>
-                        <p className="text-xs text-gray-500 text-center mt-1">Seção {currentStep} de {totalSteps}</p>
+                        <p className="text-xs text-gray-500 text-center mt-1">Seção {currentStep} de {totalSteps}{currentSectionConfig && `: ${currentSectionConfig.label}`}</p>
                     </div>
                 ) : (
                     <DesktopStepper
@@ -255,7 +259,9 @@ const PmoFormPage: React.FC = () => {
 
             {/* Form Content */}
             <div>
-                <form onSubmit={(e: FormEvent) => { e.preventDefault(); handleSubmitFinal(); }}>
+                {/* O plano só é finalizado pelo botão "Finalizar e Salvar". Ligado ao envio do
+                    formulário, qualquer botão sem type="button" numa seção o finalizava. */}
+                <form onSubmit={(e: FormEvent) => e.preventDefault()}>
                     {currentSectionConfig && (
                         <currentSectionConfig.Component
                             key={currentSectionConfig.key}
@@ -297,7 +303,8 @@ const PmoFormPage: React.FC = () => {
                     onPrev={irPara(prevStep)}
                     onSaveDraft={handleSaveDraft}
                     onGoToSections={() => setSectionsModalOpen(true)}
-                    isNextDisabled={isLoading || isSaving || currentStep === totalSteps}
+                    onFinish={currentStep === totalSteps ? handleSubmitFinal : undefined}
+                    isNextDisabled={isLoading || isSaving}
                     isPrevDisabled={isLoading || isSaving || currentStep === 1}
                 />
             )}
@@ -340,9 +347,9 @@ const PmoFormPage: React.FC = () => {
 
             {/* Toast Notification (replaces MUI Snackbar) */}
             {toastMsg && (
-                <div className="fixed top-4 right-4 z-50 bg-gray-800 text-white px-4 py-3 rounded-lg shadow-lg text-sm animate-fade-in flex items-center gap-2">
+                <div role="status" className="fixed inset-x-4 top-20 sm:left-auto sm:right-4 sm:top-4 z-[60] bg-gray-800 text-white px-4 py-3 rounded-lg shadow-lg text-sm animate-fade-in flex items-center justify-between gap-2">
                     <span>{toastMsg}</span>
-                    <button type="button" onClick={() => setToastMsg(null)} className="text-gray-300 hover:text-white"><X size={14} /></button>
+                    <button type="button" aria-label="Fechar aviso" onClick={() => setToastMsg(null)} className="-my-2 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-gray-300 hover:text-white"><X size={14} /></button>
                 </div>
             )}
         </div>

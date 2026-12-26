@@ -1,33 +1,10 @@
 import React from 'react';
 import {
-  Tractor, Scale, Flower2, FlaskConical, Package, FileText
+  Tractor, Flower2, FlaskConical, Package, FileText
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { HarvestSummary } from '../../services/dashboardService';
 import { formatDateBR } from '../../utils/formatters';
-
-const formatUnit = (unit: string | undefined): string => {
-  if (!unit) return '';
-  const u = unit.trim().toUpperCase();
-  switch (u) {
-    case 'UNIDADE':
-    case 'UNIDADES':
-      return 'UNID';
-    case 'QUILOGRAMA':
-    case 'QUILOGRAMAS':
-    case 'QUILO':
-    case 'QUILOS':
-      return 'KG';
-    case 'LITRO':
-    case 'LITROS':
-      return 'L';
-    case 'TONELADA':
-    case 'TONELADAS':
-      return 'TON';
-    default:
-      return u;
-  }
-};
 
 // --- Activity type → visual config ---
 const getActivityConfig = (tipo: string | undefined) => {
@@ -62,36 +39,19 @@ const HarvestDashboard: React.FC<HarvestDashboardProps> = ({ harvestStats, recen
       </h6>
 
       {/* Carousel de Resumo */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-6 pb-2 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 pb-2 mb-6">
         {Object.entries(harvestStats).length === 0 ? (
           <div className="col-span-full px-4 py-3 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-2xl">
             Nenhuma atividade de colheita registrada recentemente.
           </div>
         ) : (
           Object.entries(harvestStats).map(([key, dados]) => (
-            <div
-              key={key}
-              className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-start group min-h-48"
-            >
-              <div
-                className="w-12 h-12 rounded-2xl mb-4 flex items-center justify-center transition-transform group-hover:scale-110"
-                style={{ backgroundColor: '#E8F5E9', color: '#1B5E20' }}
-              >
-                <Scale className="w-6 h-6" />
-              </div>
-              <div className="w-full min-w-0">
-                <div className="flex items-baseline gap-1.5 mb-1 flex-nowrap min-w-0">
-                  <span className="text-3xl font-black text-slate-900 tracking-tight leading-none shrink-0">
-                    {dados.total.toLocaleString('pt-BR')}
-                  </span>
-                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wide leading-none truncate min-w-0">
-                    {formatUnit(dados.unidade)}
-                  </span>
-                </div>
-                <p className="text-sm font-bold text-slate-700 capitalize line-clamp-2 break-words">
-                  {dados.produto.toLowerCase()}
-                </p>
-              </div>
+            <div key={key} className="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm min-w-0">
+              <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+                <span className="text-2xl font-black text-slate-900 tracking-tight">{dados.total.toLocaleString('pt-BR')}</span>
+                <span className="text-sm font-bold text-slate-600 uppercase">{dados.unidade}</span>
+              </p>
+              <p className="text-sm font-bold text-slate-700 capitalize break-words">{dados.produto.toLowerCase()}</p>
             </div>
           ))
         )}
@@ -131,19 +91,19 @@ const HarvestDashboard: React.FC<HarvestDashboardProps> = ({ harvestStats, recen
                   </div>
                   <div className="flex-grow min-w-0">
                     <p className="text-base font-black text-slate-950 leading-tight">{cfg.label}</p>
-                    <p className="text-sm text-slate-700 font-bold whitespace-nowrap overflow-hidden text-ellipsis">
-                      {row.produto}
+                    <p className="text-sm text-slate-700 font-bold line-clamp-2 break-words">
+                      {row.produto?.trim() || 'Produto não informado'}
                       {row.talhao_canteiro && (
                         <span className="text-slate-600">{' • '}{row.talhao_canteiro}</span>
                       )}
                     </p>
                   </div>
-                  <div className="flex flex-col items-end gap-0.5">
+                  <div className="flex flex-col items-end gap-0.5 shrink-0">
                     <span
-                      className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-colors"
+                      className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-colors"
                       style={{ backgroundColor: '#F1F5F9', color: '#475569' }}
                     >
-                      {formatDateBR(row.data_registro, { day: '2-digit', month: 'short' }).replace('.', '')}
+                      {formatDateBR(row.data_registro, { day: '2-digit', month: 'short' }).replace(' de ', ' ').replace('.', '')}
                     </span>
                   </div>
                 </button>

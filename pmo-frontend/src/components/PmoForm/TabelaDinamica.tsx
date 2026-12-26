@@ -369,13 +369,13 @@ export default function TabelaDinamica<T extends TableRowBase>({
     return (
         <div className="my-3">
             {/* Header */}
-            <div className="flex justify-between items-center mb-2">
+            <div className="flex justify-between items-center gap-3 mb-2">
                 {label && <h3 className="text-lg font-semibold text-gray-800">{label}</h3>}
                 {!readOnly && (
                     <button
                         type="button"
                         onClick={adicionarItem}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg transition-colors"
+                        className="inline-flex items-center shrink-0 gap-1.5 min-h-11 px-3 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg transition-colors"
                     >
                         <PlusCircle size={16} /> Adicionar
                     </button>
@@ -392,7 +392,7 @@ export default function TabelaDinamica<T extends TableRowBase>({
                         <button
                             type="button"
                             onClick={adicionarItem}
-                            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-green-700 hover:bg-green-50 rounded-lg transition-colors"
+                            className="mt-2 inline-flex items-center gap-1.5 min-h-11 px-4 text-sm font-semibold text-green-700 hover:bg-green-50 rounded-lg transition-colors"
                         >
                             <PlusCircle size={18} />
                             Adicionar {itemNoun ? `nov${itemNoun}` : ''} {itemName}
@@ -419,7 +419,7 @@ export default function TabelaDinamica<T extends TableRowBase>({
                         >
                             {/* Card Header */}
                             <div
-                                className={`flex items-center gap-3 px-4 py-3 ${isOpen ? 'bg-white' : 'bg-gray-50'} ${hasRowClick && !isOpen ? 'cursor-pointer hover:bg-gray-100' : ''
+                                className={`flex items-center gap-3 py-2 pl-4 pr-2 ${isOpen ? 'bg-white' : 'bg-gray-50'} ${hasRowClick && !isOpen ? 'cursor-pointer hover:bg-gray-100' : ''
                                     } transition-colors`}
                                 onClick={() => {
                                     // CR#1: onRowClick fires on header click (only when card is closed)
@@ -454,7 +454,8 @@ export default function TabelaDinamica<T extends TableRowBase>({
                                         <button
                                             type="button"
                                             title="Remover"
-                                            className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                            aria-label="Remover"
+                                            className="flex h-11 w-11 items-center justify-center text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                                             onClick={(e) => {
                                                 // CR#1: stopPropagation so delete doesn't trigger onRowClick
                                                 e.stopPropagation();
@@ -467,7 +468,8 @@ export default function TabelaDinamica<T extends TableRowBase>({
                                     <button
                                         type="button"
                                         title={isOpen ? 'Fechar' : 'Expandir'}
-                                        className="p-1.5 text-gray-500 hover:bg-gray-200 rounded-lg transition-colors"
+                                        aria-label={isOpen ? 'Fechar' : 'Expandir'}
+                                        className="flex h-11 w-11 items-center justify-center text-gray-500 hover:bg-gray-200 rounded-lg transition-colors"
                                         onClick={(e) => {
                                             // CR#1: stopPropagation so chevron doesn't trigger onRowClick
                                             e.stopPropagation();
@@ -507,7 +509,7 @@ export default function TabelaDinamica<T extends TableRowBase>({
                 <button
                     type="button"
                     onClick={adicionarItem}
-                    className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-green-700 hover:bg-green-50 rounded-lg transition-colors"
+                    className="mt-3 inline-flex items-center gap-1.5 min-h-11 px-4 text-sm font-semibold text-green-700 hover:bg-green-50 rounded-lg transition-colors"
                 >
                     <PlusCircle size={18} />
                     Adicionar nov{itemNoun} {itemName}

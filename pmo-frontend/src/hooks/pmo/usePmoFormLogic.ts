@@ -41,6 +41,7 @@ import {
     criarPlanoUmaVez,
     ehIdLocal,
     enfileirar,
+    motivoLegivel,
     novoIdLocal,
     tirarVersaoAntigaDaFila
 } from '../../utils/filaOffline';
@@ -352,9 +353,10 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
                 await guardarNoAparelho();
                 setIsDirty(false);
                 setSaveStatus('Guardado neste aparelho. Vamos tentar enviar de novo.');
+                const motivo = motivoLegivel(errorMessage);
                 setError(classificarErro(err) === 'rede'
                     ? 'A internet falhou. O plano ficou guardado neste aparelho e será enviado sozinho.'
-                    : `O servidor não aceitou o plano agora (${errorMessage}). Ele ficou guardado neste aparelho.`);
+                    : `O plano ainda não foi para a nuvem${motivo ? `: ${motivo}` : ', por um erro nosso'}. Nada se perdeu: ele está guardado neste aparelho.`);
 
                 return { success: false, error: errorMessage, isOffline: true };
             }

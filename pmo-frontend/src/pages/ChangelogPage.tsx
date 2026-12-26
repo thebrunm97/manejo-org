@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { changelogData } from '../data/changelog';
+import { changelogData, formatDate } from '../data/changelog';
 import {
     Tag,
     Calendar,
@@ -12,7 +12,10 @@ import {
     Wrench
 } from 'lucide-react';
 
+const VERSOES_RECENTES = 5;
+
 const ChangelogPage: React.FC = () => {
+    const [mostrarTodas, setMostrarTodas] = useState(false);
     const navigate = useNavigate();
     const { user } = useAuth();
 
@@ -43,30 +46,18 @@ const ChangelogPage: React.FC = () => {
 
     const latestVersion = changelogData[0]?.version || 'v1.0.0';
 
-    const formatDate = (dateStr: string) => {
-        try {
-            const date = new Date(dateStr);
-            // Fallback for cases where direct date constructor fails with some strings
-            if (isNaN(date.getTime())) return dateStr;
-            return new Intl.DateTimeFormat('pt-BR', { 
-                day: 'numeric', 
-                month: 'long', 
-                year: 'numeric' 
-            }).format(date);
-        } catch (e) {
-            return dateStr;
-        }
-    };
+    const visiveis = mostrarTodas ? changelogData : changelogData.slice(0, VERSOES_RECENTES);
 
     return (
         <div className="min-h-screen bg-agro-creme font-sans selection:bg-agro-ouro/30 selection:text-agro-floresta relative overflow-hidden bg-grain">
             {/* Header / Nav */}
             <header className="fixed top-0 left-0 right-0 z-50 bg-agro-creme/80 backdrop-blur-xl border-b border-agro-floresta/5 transition-all duration-300">
-                <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+                <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
                     <button
+                        type="button"
                         onClick={handleBack}
                         aria-label="Voltar para a página anterior"
-                        className="group flex items-center gap-2 text-agro-floresta/60 hover:text-agro-floresta transition-colors outline-none focus-visible:ring-2 focus-visible:ring-agro-ouro rounded-lg"
+                        className="group flex min-h-11 items-center gap-1 text-agro-floresta/80 hover:text-agro-floresta transition-colors outline-none focus-visible:ring-2 focus-visible:ring-agro-ouro rounded-lg"
                     >
                         <div className="p-2 rounded-full group-hover:bg-agro-floresta/5 transition-colors">
                             <ArrowLeft size={18} />
@@ -80,20 +71,20 @@ const ChangelogPage: React.FC = () => {
                 </div>
             </header>
 
-            <main className="pt-32 pb-24 px-6 md:px-8">
+            <main className="pt-24 pb-16 px-4 md:pt-32 md:pb-24 md:px-8">
                 {/* Hero Section */}
-                <section className="max-w-3xl mx-auto text-center mb-24 animate-pmo-reveal">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-agro-ouro/10 border border-agro-ouro/20 text-agro-ouro text-[10px] font-black mb-6 tracking-[0.2em] uppercase">
+                <section className="max-w-3xl mx-auto text-left mb-10 md:text-center md:mb-24 animate-pmo-reveal">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-agro-ouro/10 border border-agro-ouro/20 text-agro-ouro text-xs font-bold mb-4 md:mb-6">
                         <span className="relative flex h-2 w-2">
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-agro-ouro opacity-75"></span>
                             <span className="relative inline-flex rounded-full h-2 w-2 bg-agro-ouro"></span>
                         </span>
-                        Versão Atual: {latestVersion}
+                        Versão atual: {latestVersion}
                     </div>
-                    <h1 className="text-4xl md:text-6xl font-black text-agro-floresta mb-6 tracking-tighter leading-[1.05] text-wrap-balance">
+                    <h1 className="text-3xl md:text-6xl font-black text-agro-floresta mb-3 md:mb-6 tracking-tight leading-tight text-wrap-balance">
                         Novidades do Manejo<span className="text-agro-ouro">Org</span>
                     </h1>
-                    <p className="text-lg md:text-xl text-agro-floresta/60 leading-relaxed max-w-2xl mx-auto font-medium">
+                    <p className="text-base md:text-xl text-agro-floresta/80 leading-relaxed max-w-2xl mx-auto font-medium">
                         Acompanhe cada melhoria, nova ferramenta e ajuste que criamos para simplificar sua vida no campo.
                     </p>
                 </section>
@@ -103,12 +94,12 @@ const ChangelogPage: React.FC = () => {
                     {/* Vertical Line */}
                     <div className="absolute left-[11px] md:left-1/2 md:-ml-[0.5px] top-4 bottom-0 w-[1px] bg-slate-200/80" />
 
-                    <div className="space-y-24">
-                        {changelogData.map((entry, index) => (
+                    <div className="space-y-12 md:space-y-24">
+                        {visiveis.map((entry, index) => (
                             <div 
                                 key={entry.version} 
-                                className="relative grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-24 items-start animate-pmo-reveal"
-                                style={{ animationDelay: `${index * 150}ms` }}
+                                className="relative grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-24 items-start animate-pmo-reveal"
+                                style={{ animationDelay: `${Math.min(index, 3) * 100}ms` }}
                             >
                                 {/* Dot Marker */}
                                 <div className="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-2 z-10 flex items-center justify-center">
@@ -118,31 +109,31 @@ const ChangelogPage: React.FC = () => {
                                 </div>
 
                                 {/* Metadata (Versão & Data) */}
-                                <div className={`pl-10 md:pl-0 pt-1 flex flex-col ${index % 2 === 0 ? 'md:items-end md:text-right' : 'md:col-start-2'}`}>
+                                <div className={`pl-8 md:pl-0 pt-1 flex flex-col ${index % 2 === 0 ? 'md:items-end md:text-right' : 'md:col-start-2'}`}>
                                     <div className="flex items-center gap-1.5 text-agro-ouro font-black text-sm mb-1 tracking-widest uppercase">
                                         {entry.version}
                                     </div>
-                                    <div className={`flex items-center gap-2 text-agro-floresta/40 text-xs font-bold uppercase tracking-wider ${index % 2 === 0 ? 'md:flex-row-reverse' : ''}`}>
-                                        <Calendar size={13} className="text-agro-floresta/30" />
+                                    <div className={`flex items-center gap-2 text-agro-floresta/70 text-sm font-medium ${index % 2 === 0 ? 'md:flex-row-reverse' : ''}`}>
+                                        <Calendar size={14} className="text-agro-floresta/60" />
                                         {formatDate(entry.date)}
                                     </div>
                                 </div>
 
                                 {/* Content Card */}
-                                <div className={`pl-10 md:pl-0 ${index % 2 === 0 ? 'md:col-start-2' : 'md:row-start-1 md:col-start-1 md:text-right'}`}>
-                                    <h2 className="text-2xl font-black text-agro-floresta mb-3 tracking-tight">
+                                <div className={`pl-8 md:pl-0 ${index % 2 === 0 ? 'md:col-start-2' : 'md:row-start-1 md:col-start-1 md:text-right'}`}>
+                                    <h2 className="text-xl md:text-2xl font-black text-agro-floresta mb-2 md:mb-3 tracking-tight break-words">
                                         {entry.title}
                                     </h2>
-                                    <p className="text-agro-floresta/70 leading-relaxed mb-8 font-medium">
+                                    <p className="text-agro-floresta/80 leading-relaxed mb-5 md:mb-8">
                                         {entry.description}
                                     </p>
 
-                                    <div className="space-y-8">
+                                    <div className="space-y-6 md:space-y-8">
                                         {entry.sections.map((section, sIndex) => (
                                             <div key={sIndex} className={`space-y-4 ${index % 2 !== 0 ? 'md:flex md:flex-col md:items-end' : ''}`}>
                                                 {/* Section Header */}
                                                 <div className="flex items-center gap-2">
-                                                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-[0.1em] ${getTypeStyles(section.type).replace('emerald', 'agro-floresta').replace('blue', 'sky').replace('slate', 'stone').replace('amber', 'agro-ouro')}`}>
+                                                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold ${getTypeStyles(section.type).replace('emerald', 'agro-floresta').replace('blue', 'sky').replace('slate', 'stone').replace('amber', 'agro-ouro')}`}>
                                                         {getTypeIcon(section.type).props.className.includes('emerald') ? <Rocket size={14} className="text-agro-floresta" /> : getTypeIcon(section.type)}
                                                         {section.type === 'Improvements' ? 'Melhorias' :
                                                             section.type === 'Fixes' ? 'Correções' :
@@ -151,9 +142,9 @@ const ChangelogPage: React.FC = () => {
                                                 </div>
 
                                                 {/* Items List */}
-                                                <ul className={`space-y-4 ${index % 2 !== 0 ? 'md:text-right' : ''}`}>
+                                                <ul className={`space-y-3 ${index % 2 !== 0 ? 'md:text-right' : ''}`}>
                                                     {section.items.map((item, iIndex) => (
-                                                        <li key={iIndex} className={`flex gap-3 text-agro-floresta/80 text-[13px] leading-relaxed font-bold ${index % 2 !== 0 ? 'md:flex-row-reverse md:text-right' : ''}`}>
+                                                        <li key={iIndex} className={`flex gap-3 text-agro-floresta/90 text-[15px] leading-relaxed ${index % 2 !== 0 ? 'md:flex-row-reverse md:text-right' : ''}`}>
                                                             <div className={`mt-2 w-1.5 h-1.5 rounded-full bg-agro-ouro/40 shrink-0 ${index % 2 !== 0 ? 'md:mt-2' : ''}`} />
                                                             <span>{item}</span>
                                                         </li>
@@ -168,16 +159,26 @@ const ChangelogPage: React.FC = () => {
                     </div>
                 </div>
 
+                {!mostrarTodas && (
+                    <button
+                        type="button"
+                        onClick={() => setMostrarTodas(true)}
+                        className="mx-auto mt-10 flex min-h-12 w-full max-w-sm items-center justify-center rounded-full border border-agro-floresta/20 px-6 text-sm font-semibold text-agro-floresta hover:bg-agro-floresta/5"
+                    >
+                        Ver versões anteriores
+                    </button>
+                )}
+
                 {/* Footer CTA */}
-                <section className="max-w-3xl mx-auto mt-32 text-center p-12 rounded-[40px] bg-agro-floresta text-agro-creme border border-white/5 shadow-2xl relative overflow-hidden group">
+                <section className="max-w-3xl mx-auto mt-16 md:mt-32 text-center p-6 md:p-12 rounded-3xl bg-agro-floresta text-agro-creme border border-white/5 shadow-2xl relative overflow-hidden group">
                     <div className="absolute inset-0 bg-agro-ouro/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
                     <h3 className="text-2xl font-black mb-4 tracking-tight">Dúvidas sobre as atualizações?</h3>
-                    <p className="text-agro-creme/60 mb-8 font-bold leading-relaxed max-w-md mx-auto">Siga nosso canal oficial e acompanhe as demonstrações técnicas e novidades em tempo real.</p>
+                    <p className="text-agro-creme/80 mb-6 leading-relaxed max-w-md mx-auto">Siga nosso canal oficial e acompanhe as demonstrações técnicas e novidades em tempo real.</p>
                     <a 
                         href="https://instagram.com/manejo_org" 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-3 px-10 py-4 rounded-full bg-agro-ouro text-agro-floresta font-black hover:shadow-xl hover:shadow-agro-ouro/20 transition-all active:scale-95 text-sm uppercase tracking-widest"
+                        className="inline-flex items-center justify-center gap-3 min-h-12 px-6 md:px-10 py-3 rounded-full bg-agro-ouro text-agro-floresta font-bold hover:shadow-xl hover:shadow-agro-ouro/20 transition-all active:scale-95 text-sm"
                     >
                         Acessar Novidades @manejo<span className="opacity-50">org</span>
                     </a>

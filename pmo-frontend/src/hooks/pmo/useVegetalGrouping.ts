@@ -1,13 +1,13 @@
 ﻿import { useState, useMemo, useCallback } from 'react';
 import { VegetalItem } from '../../domain/pmo/pmoTypes';
+import { siglaUnidade } from '../../utils/colheitas';
 
 export interface CulturaGroup {
     nome: string;
     items: VegetalItem[];
-    totalArea: number;
-    areaUnidade: string;
-    totalProducao: number;
-    producaoUnidade: string;
+    totalAreaHa: number;
+    /** Um total por unidade: caixa não se soma com quilo. */
+    producao: { total: number; unidade: string }[];
 }
 
 const generateUniqueId = (): number =>
@@ -55,22 +55,19 @@ export const useVegetalGrouping = (
                     return sum + toHectares(item.area_plantada, item.area_plantada_unidade);
                 }, 0);
 
-                // Usar unidade do primeiro item com área definida, ou 'ha' como padrão
-
-                // Somar produção (assume mesma unidade)
-                const totalProducao = items.reduce((sum, item) => {
-                    return sum + (item.producao_esperada_ano || 0);
-                }, 0);
-
-                const producaoUnidade = items.find(i => i.producao_unidade)?.producao_unidade || 'kg';
+                const porUnidade = new Map<string, number>();
+                for (const item of items) {
+                    const quantidade = Number(item.producao_esperada_ano) || 0;
+                    if (quantidade <= 0) continue;
+                    const unidade = siglaUnidade(item.producao_unidade) || 'kg';
+                    porUnidade.set(unidade, (porUnidade.get(unidade) ?? 0) + quantidade);
+                }
 
                 return {
                     nome,
                     items,
-                    totalArea: totalAreaHa,
-                    areaUnidade: 'ha', // Sempre mostra em ha no resumo
-                    totalProducao,
-                    producaoUnidade,
+                    totalAreaHa,
+                    producao: [...porUnidade].map(([unidade, total]) => ({ total, unidade })),
                 };
             })
             .sort((a, b) => a.nome.localeCompare(b.nome));

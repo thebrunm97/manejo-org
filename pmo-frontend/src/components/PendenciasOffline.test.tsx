@@ -29,13 +29,24 @@ describe('PendenciasOffline', () => {
         porNaFila({ id: 'r1', type: 'CADERNO_SAVE', status: 'failed', retries: 5, error: 'Propriedade inválida', payload: { id: 'r1', tipo_atividade: 'Plantio', produto: 'Couve' } });
         const enviar = await montar();
 
-        fireEvent.click(screen.getByRole('button', { name: /Esperando envio: 1/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Não enviado: 1/ }));
         expect(screen.getByText('Plantio: Couve')).toBeInTheDocument();
         expect(screen.getByText(/Propriedade inválida/)).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Enviar agora' }));
         await waitFor(() => expect(enviar).toHaveBeenCalled());
         expect(fila()[0]).toMatchObject({ status: 'pending', retries: 0 });
+    });
+
+    it('erro interno vira aviso simples, com o texto técnico só no detalhe', async () => {
+        porNaFila({ id: 'r1', type: 'PMODATA_SAVE', status: 'failed', retries: 5, error: 'record "v_record" has no field "cultura"', payload: { id: 'r1', nome_identificador: 'Sítio' } });
+        await montar();
+        fireEvent.click(screen.getByRole('button', { name: /Não enviado: 1/ }));
+
+        expect(screen.getByText(/Houve um erro do nosso lado/)).toBeInTheDocument();
+        expect(screen.getByText(/v_record/).closest('details')).not.toHaveAttribute('open');
+        // O botão flutuante cobria os botões da janela.
+        expect(screen.queryByRole('button', { name: /Não enviado/ })).toBeNull();
     });
 
     it('só apaga depois de confirmar', async () => {

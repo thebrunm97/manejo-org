@@ -20,8 +20,20 @@ const textareaCls = "w-full border border-gray-300 rounded-md p-3 text-sm focus:
 
 const AP: React.FC<{ title: string; defaultOpen?: boolean; children: React.ReactNode }> = ({ title, defaultOpen = false, children }) => {
     const [o, setO] = useState(defaultOpen);
-    return (<div className="border border-gray-200 rounded-lg overflow-hidden"><button onClick={() => setO(!o)} className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors text-left"><span className="font-bold text-sm text-gray-800">{title}</span><ChevronDown size={18} className={`text-gray-500 transition-transform ${o ? 'rotate-180' : ''}`} /></button>{o && <div className="p-4">{children}</div>}</div>);
+    return (<div className="border border-gray-200 rounded-lg overflow-hidden"><button type="button" onClick={() => setO(!o)} className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors text-left"><span className="font-bold text-sm text-gray-800">{title}</span><ChevronDown size={18} className={`text-gray-500 transition-transform ${o ? 'rotate-180' : ''}`} /></button>{o && <div className="p-3 sm:p-4">{children}</div>}</div>);
 };
+
+const campoCls = "min-h-11 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500 md:min-h-0 md:px-2 md:py-1.5 md:text-sm";
+const adicionarCls = "mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-green-700 hover:bg-green-50";
+const CAMPOS_NUTRICAO: { campo: keyof NutricaoItem; rotulo: string }[] = [
+    { campo: 'animal', rotulo: 'Animal' },
+    { campo: 'identificacao_ingrediente', rotulo: 'Ingrediente' },
+    { campo: 'origem_transgenica', rotulo: 'Transgênica?' },
+    { campo: 'descricao', rotulo: 'Descrição' },
+    { campo: 'procedencia', rotulo: 'Procedência' },
+    { campo: 'frequencia', rotulo: 'Frequência' },
+    { campo: 'quantidade', rotulo: 'Quantidade' }
+];
 
 // Sub: Tabela Nutrição Animal
 const TabelaNutricao: React.FC<{ data: NutricaoItem[] | undefined; onDataChange: (d: NutricaoItem[]) => void }> = ({ data, onDataChange }) => {
@@ -32,26 +44,40 @@ const TabelaNutricao: React.FC<{ data: NutricaoItem[] | undefined; onDataChange:
     return (
         <div>
             <p className="text-sm text-gray-500 mb-2">*Em caso de alimentação externa, informe se provém de sistema orgânico.</p>
-            <div className="border border-gray-200 rounded-lg overflow-auto">
-                <table className="w-full text-sm">
-                    <thead><tr className="bg-gray-50 border-b border-gray-200">
-                        {['Animal', 'Ingrediente', 'Transgênica?', 'Descrição', 'Procedência', 'Frequência', 'Quantidade', 'Ação'].map(h => <th key={h} className="px-2 py-2 text-left font-bold text-gray-700">{h}</th>)}
-                    </tr></thead>
-                    <tbody>{sd.map((it, i) => (
-                        <tr key={i} className="border-b border-gray-100 hover:bg-gray-50">
-                            <td className="px-2 py-1"><input className={inputCls} value={it.animal || ''} onChange={e => ch(i, 'animal', e.target.value)} /></td>
-                            <td className="px-2 py-1"><input className={inputCls} value={it.identificacao_ingrediente || ''} onChange={e => ch(i, 'identificacao_ingrediente', e.target.value)} /></td>
-                            <td className="px-2 py-1"><div className="flex items-center gap-1 whitespace-nowrap text-xs"><label className="flex items-center gap-0.5"><input type="radio" checked={it.origem_transgenica === true} onChange={() => ch(i, 'origem_transgenica', true)} className="w-3 h-3" />Sim</label><label className="flex items-center gap-0.5"><input type="radio" checked={it.origem_transgenica === false} onChange={() => ch(i, 'origem_transgenica', false)} className="w-3 h-3" />Não</label></div></td>
-                            <td className="px-2 py-1"><input className={inputCls} value={it.descricao || ''} onChange={e => ch(i, 'descricao', e.target.value)} /></td>
-                            <td className="px-2 py-1"><input className={inputCls} value={it.procedencia || ''} onChange={e => ch(i, 'procedencia', e.target.value)} /></td>
-                            <td className="px-2 py-1"><input className={inputCls} value={it.frequencia || ''} onChange={e => ch(i, 'frequencia', e.target.value)} /></td>
-                            <td className="px-2 py-1"><input className={inputCls} value={it.quantidade || ''} onChange={e => ch(i, 'quantidade', e.target.value)} /></td>
-                            <td className="px-2 py-1 text-center"><button onClick={() => rem(i)} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={16} /></button></td>
-                        </tr>
-                    ))}</tbody>
-                </table>
-            </div>
-            <button onClick={add} className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 text-sm text-green-700 hover:bg-green-50 rounded-md"><PlusCircle size={16} />Adicionar Nutrição</button>
+            {sd.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500">Nenhum alimento informado ainda.</p>
+            ) : (
+                <div className="border border-gray-200 rounded-lg bg-white md:overflow-x-auto">
+                    <table className="tabela-empilhada tabela-de-campos w-full text-sm">
+                        <thead><tr className="bg-gray-50 border-b border-gray-200">
+                            {[...CAMPOS_NUTRICAO.map(c => c.rotulo), 'Ação'].map(h => <th key={h} className="px-2 py-2 text-left font-bold text-gray-700">{h}</th>)}
+                        </tr></thead>
+                        <tbody>{sd.map((it, i) => (
+                            <tr key={i} className="border-b border-gray-200 last:border-b-0">
+                                {CAMPOS_NUTRICAO.map(({ campo, rotulo }) => (
+                                    <td key={campo} data-rotulo={rotulo} className="md:px-2 md:py-1">
+                                        {campo === 'origem_transgenica' ? (
+                                            <div className="flex gap-6 md:gap-3">
+                                                {[true, false].map(v => (
+                                                    <label key={String(v)} className="flex min-h-11 items-center gap-2 whitespace-nowrap text-gray-700 md:min-h-0">
+                                                        <input type="radio" checked={it.origem_transgenica === v} onChange={() => ch(i, campo, v)} className="h-5 w-5 accent-green-600 md:h-4 md:w-4" />{v ? 'Sim' : 'Não'}
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <input aria-label={rotulo} className={campoCls} value={it[campo] || ''} onChange={e => ch(i, campo, e.target.value)} />
+                                        )}
+                                    </td>
+                                ))}
+                                <td className="md:px-2 md:py-1">
+                                    <button type="button" aria-label={`Remover ${it.identificacao_ingrediente || it.animal || 'alimento'}`} onClick={() => rem(i)} className="flex min-h-11 items-center gap-2 rounded text-sm font-medium text-red-600 hover:bg-red-50 md:p-1"><Trash2 size={18} /><span className="md:hidden">Remover</span></button>
+                                </td>
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+            )}
+            <button type="button" onClick={add} className={adicionarCls}><PlusCircle size={16} />Adicionar Nutrição</button>
         </div>
     );
 };
@@ -67,13 +93,15 @@ const PlanoAnual: React.FC<{ data: AlimentoItem[] | undefined; onDataChange: (d:
 
     if (isMobile) return (
         <div>{sd.map((it, i) => (
-            <div key={i} className="border border-gray-200 rounded-lg p-3 mb-2 relative shadow-sm">
-                <button onClick={() => rem(i)} className="absolute top-2 right-2 p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={16} /></button>
-                <div><label className={labelCls}>Alimento</label><input className="w-full border border-gray-300 rounded-md p-2 text-sm" value={it.alimento || ''} onChange={e => ch(i, 'alimento', e.target.value)} /></div>
-                <p className="text-xs text-gray-500 mt-2 mb-1">Marque os meses:</p>
-                <div className="grid grid-cols-4 gap-1">{meses.map(m => <label key={m} className="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" checked={it[m] || false} onChange={e => ch(i, m, e.target.checked)} className="w-3.5 h-3.5 accent-green-600" />{m}</label>)}</div>
+            <div key={i} className="mb-3 rounded-lg border border-gray-200 bg-white p-3">
+                <label className="block text-sm font-medium text-gray-700">Alimento
+                    <input className={`${campoCls} mt-1`} value={it.alimento || ''} onChange={e => ch(i, 'alimento', e.target.value)} />
+                </label>
+                <p className="mb-1 mt-3 text-sm font-medium text-gray-700">Meses em que é oferecido</p>
+                <div className="grid grid-cols-3 gap-2">{meses.map(m => <label key={m} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm text-gray-800 ${it[m] ? 'border-green-600 bg-green-50 font-semibold' : 'border-gray-200'}`}><input type="checkbox" checked={it[m] || false} onChange={e => ch(i, m, e.target.checked)} className="h-5 w-5 accent-green-600" />{m}</label>)}</div>
+                <button type="button" aria-label={`Remover ${it.alimento || 'alimento'}`} onClick={() => rem(i)} className="mt-2 flex min-h-11 items-center gap-2 text-sm font-medium text-red-600"><Trash2 size={18} />Remover</button>
             </div>
-        ))}<button onClick={add} className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 text-sm text-green-700 hover:bg-green-50 rounded-md"><PlusCircle size={16} />Adicionar Alimento</button></div>
+        ))}<button type="button" onClick={add} className={adicionarCls}><PlusCircle size={16} />Adicionar Alimento</button></div>
     );
 
     return (
@@ -85,12 +113,12 @@ const PlanoAnual: React.FC<{ data: AlimentoItem[] | undefined; onDataChange: (d:
                         <tr key={i} className="border-b border-gray-100 hover:bg-gray-50">
                             <td className="px-2 py-1"><input className={inputCls} value={it.alimento || ''} onChange={e => ch(i, 'alimento', e.target.value)} /></td>
                             {meses.map(m => <td key={m} className="text-center"><input type="checkbox" checked={it[m] || false} onChange={e => ch(i, m, e.target.checked)} className="w-4 h-4 accent-green-600" /></td>)}
-                            <td className="text-center"><button onClick={() => rem(i)} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={16} /></button></td>
+                            <td className="text-center"><button type="button" onClick={() => rem(i)} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 size={16} /></button></td>
                         </tr>
                     ))}</tbody>
                 </table>
             </div>
-            <button onClick={add} className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 text-sm text-green-700 hover:bg-green-50 rounded-md"><PlusCircle size={16} />Adicionar Alimento</button>
+            <button type="button" onClick={add} className={adicionarCls}><PlusCircle size={16} />Adicionar Alimento</button>
         </div>
     );
 };
