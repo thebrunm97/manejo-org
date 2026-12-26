@@ -2,6 +2,14 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.24.1] - 2026-12-26 - "Sem barras de rolagem no celular"
+
+Um ajuste pequeno para quem usa o ManejoOrg pelo celular.
+
+### 🐛 Correções
+* Barras de rolagem: não aparecem mais no celular. Para rolar, é só deslizar o dedo.
+* Detalhes de uma conversa no painel de administração: a tela não fica mais cortada à direita.
+
 ## [0.24.0] - 2026-12-26 - "Aplicativo melhor no celular e plano que salva de verdade"
 
 Muita gente usa o ManejoOrg só pelo celular, às vezes sem sinal. Esta versão cuida disso: telas que cabem e se leem, e registros que não se perdem sem internet.

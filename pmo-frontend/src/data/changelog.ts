@@ -18,6 +18,21 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.24.1",
+        date: "2026-12-26",
+        title: "Sem barras de rolagem no celular",
+        description: "Um ajuste pequeno para quem usa o ManejoOrg pelo celular.",
+        sections: [
+            {
+                type: "Fixes",
+                items: [
+                    "Barras de rolagem: não aparecem mais no celular. Para rolar, é só deslizar o dedo.",
+                    "Detalhes de uma conversa no painel de administração: a tela não fica mais cortada à direita."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.24.0",
         date: "2026-12-26",
         title: "Aplicativo melhor no celular e plano que salva de verdade",
