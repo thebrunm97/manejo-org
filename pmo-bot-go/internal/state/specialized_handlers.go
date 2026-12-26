@@ -152,6 +152,6 @@ func handleDuvidaFallback(ctx context.Context, wpClient ports.ChannelSender, tts
 		historyManager.TriggerAsyncCompression(phone, llmClient.(llm.LLMProvider), 1500) // 1500 tokens threshold
 	}
 
-	return botResponse, ProcessResult{Success: true, Reason: "agent_responded"}
+	return botResponse, ProcessResult{Success: true, Reason: "agent_responded", assunto: orchestrator.assunto}
 }
 

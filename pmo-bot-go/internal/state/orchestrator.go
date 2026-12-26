@@ -49,6 +49,8 @@ type Orchestrator struct {
 	// History guarda o estado da conversa quando uma compra gravada pede
 	// complemento (StateAguardandoDetalheCompra). Nil desliga a pergunta.
 	History *history.Manager
+	// assunto da última resposta; ver assuntoDasFerramentas.
+	assunto string
 }
 
 // NewOrchestrator creates a new agentic orchestrator.
@@ -332,6 +334,10 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				history[len(history)-1].Content = finalTexto
 			}
 
+			if !textoDoBot && rascunho == "" && len(gravaram) == 0 {
+				o.assunto = assuntoDasFerramentas(usedTools)
+			}
+
 			if finalTexto != "" && o.OutputJudge != nil && !textoDoBot {
 				// Mesma derivação usada pela telemetria (loopIntent): manter as
 				// duas cópias em sincronia era convite a divergência silenciosa.
@@ -357,6 +363,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					if !verdict.Approved {
 						log.Printf("🚨 [Judge] Resposta BLOQUEADA — violations=%v reason=%s", verdict.Violations, verdict.Reason)
 						finalTexto = buildJudgeBlockedMessage(verdict, gravaram, feitos)
+						o.assunto = ""
 						history[len(history)-1].Content = finalTexto
 					}
 				}
@@ -744,5 +751,6 @@ func textoPedidoConfirmacao(phone string, feitas, avisos []string, tcs ...llm.Ch
 // ptMZ passa o texto fixo do pedido para o português de Moçambique.
 var ptMZ = strings.NewReplacer(
 	"o registro de ", "o registo de ", "este registro", "este registo", "estes registros", "estes registos",
-	"para salvar", "para guardar", "não salvei", "não guardei", "Já salvei", "Já guardei",
+	"para salvar", "para guardar", "não salvei", "não guardei", "Já salvei", "Já guardei", "ou me diga", "ou diga-me",
+	"*Tipo:* Semeadura", "*Tipo:* Sementeira",
 )

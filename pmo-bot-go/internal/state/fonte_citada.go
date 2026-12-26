@@ -15,7 +15,7 @@ import (
 var (
 	// Na ordem: _Fonte: X_, (Fonte: X) e Fonte: X até o fim da frase. Nem todas
 	// são citação: ver citacoesDeFonte.
-	reFonte = regexp.MustCompile(`(?im)_\(?\*?fontes?:\*?[^_\n]*_|\(\*?fontes?:\*?[^)\n]*\)|\*?\bfontes?:\*?[^\n]*?(?:\.(?:[ \t]|$)|$)`)
+	reFonte = regexp.MustCompile(`(?im)_\(?\*?fontes?:\*?[^_\n]*_|\(\*?fontes?:\*?(?:[^()\n]|\([^()\n]*\))*\)|\*?\bfontes?:\*?[^\n]*?(?:\.(?:[ \t]|$)|$)`)
 	// O formato que o prompt pede, sempre citação.
 	reFonteItalico = regexp.MustCompile(`(?i)^_\(?\*?fonte:`)
 	// Nome de quem publica ou de tipo de documento (texto já normalizado).
@@ -24,6 +24,9 @@ var (
 	reTituloDocumento = regexp.MustCompile(`(?:material tecnico|documento interno) '([^'\n]+)'`)
 	rePalavraTitulo   = regexp.MustCompile(`[a-z0-9]{3,}`)
 	reLinhaVazia      = regexp.MustCompile(`(?m)^[ \t]*[*•-]?[ \t]*\.?[ \t]*$`)
+	// O ponto que vinha depois da citação: "da chuva. (Fonte: X)." e "da chuva (Fonte: X).".
+	rePontoRepetido = regexp.MustCompile(`([.!?])[ \t]+\.([ \t\n]|$)`)
+	rePontoSolto    = regexp.MustCompile(`[ \t]+\.([ \t\n]|$)`)
 	reQuebras         = regexp.MustCompile(`\n{3,}`)
 )
 
@@ -64,6 +67,9 @@ func separarFonte(texto string, resultados []string) (corpo, fonte string) {
 		corpo += texto[fim:p[0]]
 		fim = p[1]
 		nome := strings.Trim(c[strings.Index(c, ":")+1:], " _*().")
+		if strings.Count(nome, "(") > strings.Count(nome, ")") {
+			nome += ")"
+		}
 		if !combinaComFonte(nome, conhecidas) {
 			inventadas++
 		} else if fonte == "" {
@@ -73,7 +79,8 @@ func separarFonte(texto string, resultados []string) (corpo, fonte string) {
 	if inventadas > 0 {
 		log.Printf("telemetry event=fonte_inventada quantas=%d", inventadas)
 	}
-	corpo = reLinhaVazia.ReplaceAllString(corpo+texto[fim:], "")
+	corpo = rePontoRepetido.ReplaceAllString(corpo+texto[fim:], "$1$2")
+	corpo = reLinhaVazia.ReplaceAllString(rePontoSolto.ReplaceAllString(corpo, ".$1"), "")
 	corpo = strings.TrimSpace(reQuebras.ReplaceAllString(corpo, "\n\n"))
 	if corpo == "" && fonte == "" {
 		corpo = semFonteParaCitar

@@ -86,6 +86,7 @@ type IncomingEnvelope struct {
 	Type                    string
 	IsAudio                 bool
 	IsImage                 bool
+	FalouPorAudio           bool // a mensagem chegou em áudio; IsAudio é apagado depois da transcrição
 	MidiaSemSuporte         string // "fotos", "vídeos"…: mensagem que o bot não abre; o produtor é avisado
 	Localizacao             *Ponto // pino do WhatsApp; só o cadastro do sítio usa
 	Contato                 *Contato // cartão de contato; só o convite de ajudante usa

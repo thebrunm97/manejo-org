@@ -20,7 +20,7 @@ var assuntos = []struct {
 		[]string{"registrar_avicultura", "consultar_avicultura", "registrar_venda", "registrar_compra_insumo"}},
 	{"colheita", regexp.MustCompile(`\b(colh|apanh|safra)|\b(bat|tir)(i|ei|er|ar|emos|amos|eu|ou)\b`),
 		[]string{"registrar_colheita", "consultar_registros"}},
-	{"plantio", regexp.MustCompile(`\b(plant|seme|transplant|mudas?\b|cultiv|viveiro|enxert|estacas?\b)`),
+	{"plantio", regexp.MustCompile(`\b(plant|seme|transplant|mudas?\b|plantulas?\b|cultiv|viveiro|alfobre|enxert|estacas?\b)`),
 		[]string{"registrar_plantio", "registrar_propagacao_vegetal", "consultar_janela_plantio", "sugerir_cultura_plano", "salvar_localizacao_propriedade"}},
 	{"compra", regexp.MustCompile(`\b(compr|pagu|paguei|pago|gast|despesa|custo|custou|nota fiscal|nf|fatura|factura|boleto|reais|meticais|mt|lancei|fornecedor)|r\$`),
 		[]string{"registrar_compra_insumo", "registrar_despesa", "registrar_propagacao_vegetal", "consultar_balanco_financeiro", "consultar_registros"}},

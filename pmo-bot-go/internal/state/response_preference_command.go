@@ -31,6 +31,7 @@ var comandosPreferencia = map[string]ports.ResponsePreference{
 	"apenas texto":    ports.PreferenceText,
 	"sem audio":       ports.PreferenceText,
 	"sem áudio":       ports.PreferenceText,
+	"/texto":          ports.PreferenceText,
 	"parar audio":     ports.PreferenceText,
 	"parar áudio":     ports.PreferenceText,
 	"nao quero audio": ports.PreferenceText,
@@ -44,6 +45,12 @@ var comandosPreferencia = map[string]ports.ResponsePreference{
 	"com áudio":             ports.PreferenceAudio,
 	"me responde por audio": ports.PreferenceAudio,
 	"me responde por áudio": ports.PreferenceAudio,
+
+	"quero ouvir":           ports.PreferenceAudio,
+	"quero em audio":        ports.PreferenceAudio,
+	"quero em áudio":        ports.PreferenceAudio,
+	"/audio":                ports.PreferenceAudio,
+	"/áudio":                ports.PreferenceAudio,
 
 	"modo automatico": ports.PreferenceAuto,
 	"modo automático": ports.PreferenceAuto,
