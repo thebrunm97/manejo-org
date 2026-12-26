@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'react-qr-code';
 import { 
     X, 
@@ -30,16 +31,16 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({
         window.print();
     };
 
-    return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+    return createPortal(
+        <div className="folha-de-impressao fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 print:static print:block print:p-0">
             {/* Backdrop */}
             <div 
-                className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
+                className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity print:hidden" 
                 onClick={onClose}
             />
 
             {/* Modal */}
-            <div className="relative bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-300 max-h-[90vh] overflow-y-auto print:shadow-none print:rounded-none print:max-w-none print:w-full">
+            <div className="relative bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-300 max-h-[90vh] overflow-y-auto print:max-h-none print:overflow-visible print:shadow-none print:rounded-none print:max-w-none print:w-full">
                 
                 {/* Header (Hidden on Print) */}
                 <div className="p-6 border-b border-slate-100 flex items-center justify-between print:hidden">
@@ -121,7 +122,8 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({
                     </p>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

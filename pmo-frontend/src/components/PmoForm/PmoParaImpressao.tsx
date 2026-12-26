@@ -1,431 +1,143 @@
 // src/components/PmoForm/PmoParaImpressao.tsx
 
-import React from 'react';
-import { Printer, X } from 'lucide-react';
-
-import { formatSmartTotal } from '../../utils/formatters';
-
-// Types
-interface DadosCadastrais {
-    nome_produtor?: string;
-    cpf_cnpj?: string;
-    nome_propriedade?: string;
-    logradouro?: string;
-    municipio?: string;
-    uf?: string;
-    email?: string;
-    telefone?: string;
-}
-
-interface ProdutoVegetal {
-    produto?: string;
-    producao_esperada_ano?: string | number;
-    producao_unidade?: string;
-    area_plantada?: string | number;
-    area_plantada_unidade?: string;
-    talhoes_canteiros?: any;
-    localizacao?: any;
-}
-
-interface Animal {
-    especie?: string;
-    n_de_animais?: number;
-    sistema_producao?: string;
-    producao_esperada_ano?: string | number;
-    producao_unidade?: string;
-}
-
-interface Insumo {
-    insumo?: string;
-    origem?: string;
-    finalidade_uso?: string;
-}
-
-interface DadosPmo {
-    secao_1_descricao_propriedade?: {
-        dados_cadastrais?: DadosCadastrais;
-    };
-    secao_2_atividades_produtivas_organicas?: {
-        producao_primaria_vegetal?: {
-            produtos_primaria_vegetal?: ProdutoVegetal[];
-        };
-        producao_primaria_animal?: {
-            animais_primaria_animal?: Animal[];
-        };
-    };
-    secao_8_insumos_equipamentos?: {
-        insumos_materiais?: {
-            lista_insumos?: Insumo[];
-        };
-    };
-}
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AlertTriangle, Loader2, Printer, X } from 'lucide-react';
+import { supabase } from '../../supabaseClient';
+import { pmoParaPapel, Resposta } from '../../utils/pmoParaPapel';
 
 interface PmoParaImpressaoProps {
-    dadosPmo: DadosPmo | null;
-    onClose?: () => void;
+    dadosPmo: Record<string, any> | null;
+    /** Plano já no servidor: busca também as sementes e mudas registradas pelo WhatsApp. */
+    pmoId?: string | number | null;
+    nomePlano?: string;
+    onClose: () => void;
 }
 
-interface SimpleTableProps {
-    title?: string;
-    headers: string[];
-    rows: (string | number | undefined)[][];
+// Fora do layout do app (portal), para a folha não ser cortada pela área de rolagem.
+const css = `
+.pmo-papel { position: fixed; inset: 0; z-index: 9998; overflow: auto; background: #525659; padding: 72px 8px 40px; }
+.pmo-folha { background: #fff; color: #000; max-width: 210mm; margin: 0 auto; padding: 12mm; box-sizing: border-box; font: 12px/1.45 Arial, sans-serif; }
+.pmo-folha h1 { font-size: 20px; font-weight: bold; margin: 0; }
+.pmo-folha h2 { font-size: 14px; font-weight: bold; background: #e0e0e0; border: 1px solid #000; padding: 4px 6px; margin: 18px 0 8px; break-after: avoid; }
+.pmo-folha h3 { font-size: 12px; font-weight: bold; margin: 8px 0 2px; break-after: avoid; }
+.pmo-folha p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pmo-folha .vazio { color: #555; font-style: italic; }
+.pmo-folha table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 11px; }
+.pmo-folha th, .pmo-folha td { border: 1px solid #000; padding: 4px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.pmo-folha th { background: #f0f0f0; }
+.pmo-folha tr { break-inside: avoid; }
+@media print {
+  .pmo-papel { position: static; overflow: visible; background: none; padding: 0; }
+  .pmo-folha { max-width: none; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pmo-papel .nao-imprimir { display: none !important; }
 }
-
-
-
-interface GroupedVegetal {
-    displayName: string;
-    producao: Record<string, number>;
-    area: Record<string, number>;
-    locaisAgrupados: Record<string, number>;
-}
-
-// Estilos Globais de Impressão com Cleanup
-const cssText = `
-    @media print {
-      @page {
-        size: A4;
-        margin: 10mm;
-      }
-      
-      body * {
-        visibility: hidden;
-      }
-      
-      #area-impressao, #area-impressao * {
-        visibility: visible;
-      }
-      
-      #area-impressao {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        background: white;
-        color: black;
-        box-shadow: none !important;
-      }
-
-      .no-print {
-        display: none !important;
-      }
-
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 20px;
-        font-size: 11px;
-        font-family: 'Arial', sans-serif;
-      }
-
-      th, td {
-        border: 1px solid #000;
-        padding: 6px 8px;
-        text-align: left;
-        vertical-align: top;
-      }
-
-      th {
-        background-color: #f0f0f0 !important;
-        font-weight: bold;
-        text-transform: uppercase;
-        -webkit-print-color-adjust: exact;
-      }
-
-      h1, h2, h3, h4, h5, h6 {
-        color: #000;
-        margin-bottom: 10px;
-        page-break-after: avoid;
-      }
-
-      .page-break {
-        page-break-before: always;
-      }
-      
-      .section-block {
-        break-inside: avoid;
-        margin-bottom: 25px;
-      }
-    }
-
-    .print-preview-container {
-      background-color: #525659;
-      min-height: 100vh;
-      padding: 40px 0;
-      display: flex;
-      justify-content: center;
-    }
-
-    .a4-page {
-      background: white;
-      width: 210mm;
-      min-height: 297mm;
-      padding: 20mm;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-      margin: 0 auto;
-      box-sizing: border-box;
-      position: relative;
-    }
 `;
 
-const PrintStyles: React.FC = () => {
-    React.useEffect(() => {
-        const style = document.createElement('style');
-        style.setAttribute('data-print-styles', 'true');
-        style.innerHTML = cssText;
-        document.head.appendChild(style);
-        return () => {
-            document.head.removeChild(style);
-        };
-    }, []);
+const LISTAS_SEMENTES = ['sementes_mudas_organicas', 'sementes_mudas_nao_organicas', 'sementes_mudas_nao_informadas'] as const;
 
-    return null;
-};
-
-// Componente Auxiliar de Tabela Simples
-const SimpleTable: React.FC<SimpleTableProps> = ({ title, headers, rows }) => {
-    if (!rows || rows.length === 0) return null;
-    return (
-        <div className="section-block">
-            {title && <h3 style={{ fontSize: '14px', borderBottom: '2px solid black', paddingBottom: '4px', marginTop: '0' }}>{title}</h3>}
+const Bloco: React.FC<{ resposta: Resposta }> = ({ resposta: { titulo, texto, tabela } }) => (
+    <div>
+        <h3>{titulo}</h3>
+        {texto && <p>{texto}</p>}
+        {tabela && (
             <table>
-                <thead>
-                    <tr>
-                        {headers.map((h, i) => <th key={i}>{h}</th>)}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row, i) => (
-                        <tr key={i}>
-                            {row.map((cell, j) => <td key={j}>{cell}</td>)}
-                        </tr>
-                    ))}
-                </tbody>
+                <thead><tr>{tabela.colunas.map(c => <th key={c}>{c}</th>)}</tr></thead>
+                <tbody>{tabela.linhas.map((l, i) => <tr key={i}>{l.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
             </table>
-        </div>
-    );
-};
+        )}
+        {!texto && !tabela && <p className="vazio">Não informado</p>}
+    </div>
+);
 
-// Componente Auxiliar de Campo Valor
-const PmoParaImpressao: React.FC<PmoParaImpressaoProps> = ({ dadosPmo, onClose }) => {
-    const handlePrint = () => {
-        window.print();
-    };
+const PmoParaImpressao: React.FC<PmoParaImpressaoProps> = ({ dadosPmo, pmoId, nomePlano, onClose }) => {
+    const noServidor = !!pmoId && !String(pmoId).startsWith('offline_');
+    const [sementes, setSementes] = useState<any[] | null>(null);
+    const [situacao, setSituacao] = useState<'buscando' | 'pronto' | 'falhou'>(noServidor ? 'buscando' : 'pronto');
+
+    useEffect(() => {
+        if (!noServidor) return;
+        let ativo = true;
+        const buscar = async () => {
+            try {
+                const { data, error } = await supabase.from('pmo_propagacao')
+                    .select('id, tipo, especies, origem, quantidade, sistema_organico, data_compra').eq('pmo_id', Number(pmoId));
+                if (error) throw error;
+                if (ativo) { setSementes(data ?? []); setSituacao('pronto'); }
+            } catch {
+                if (ativo) setSituacao('falhou');
+            }
+        };
+        buscar();
+        return () => { ativo = false; };
+    }, [pmoId, noServidor]);
+
+    const secoes = useMemo(() => {
+        const dados = dadosPmo ?? {};
+        if (!sementes) return pmoParaPapel(dados);
+        // A tabela manda; do plano só entra o que ainda não foi para ela (sem id).
+        const s9 = dados.secao_9_propagacao_vegetal ?? {};
+        const daTabela = {
+            sementes_mudas_organicas: sementes.filter(s => s.sistema_organico === true),
+            sementes_mudas_nao_organicas: sementes.filter(s => s.sistema_organico === false),
+            sementes_mudas_nao_informadas: sementes.filter(s => s.sistema_organico == null),
+        };
+        const listas = Object.fromEntries(LISTAS_SEMENTES.map(chave => [
+            chave, [...daTabela[chave], ...(Array.isArray(s9[chave]) ? s9[chave] : []).filter((i: any) => !i?.id)],
+        ]));
+        return pmoParaPapel({ ...dados, secao_9_propagacao_vegetal: { ...s9, ...listas } });
+    }, [dadosPmo, sementes]);
 
     if (!dadosPmo) return null;
 
-    // --- Extração de Dados ---
-
-    // 1. Dados Básicos
-    const dadosCadastrais = dadosPmo.secao_1_descricao_propriedade?.dados_cadastrais || {};
-    const endereco = `${dadosCadastrais.logradouro || ''}, ${dadosCadastrais.municipio || ''} - ${dadosCadastrais.uf || ''}`;
-
-    // 2. Culturas (Agrupamento Inteligente + Soma de Unidades)
-    const rawVegetais = dadosPmo.secao_2_atividades_produtivas_organicas?.producao_primaria_vegetal?.produtos_primaria_vegetal || [];
-
-    // Agrupamento
-    const groupedVegetais = rawVegetais.reduce<Record<string, GroupedVegetal>>((acc, item) => {
-        const nameKey = (item.produto || '').trim().toUpperCase();
-        if (!nameKey) return acc;
-
-        if (!acc[nameKey]) {
-            acc[nameKey] = {
-                displayName: (item.produto || '').toUpperCase(),
-                producao: {},
-                area: {},
-                locaisAgrupados: {}
-            };
-        }
-
-        // Processar Produção
-        const prodQtd = parseFloat((item.producao_esperada_ano || '').toString().replace(',', '.')) || 0;
-        const prodUnit = item.producao_unidade || 'kg';
-        acc[nameKey].producao[prodUnit] = (acc[nameKey].producao[prodUnit] || 0) + prodQtd;
-
-        // Processar Área
-        const areaQtd = parseFloat((item.area_plantada || '').toString().replace(',', '.')) || 0;
-        const areaUnit = item.area_plantada_unidade || 'm²';
-        acc[nameKey].area[areaUnit] = (acc[nameKey].area[areaUnit] || 0) + areaQtd;
-
-        // --- LÓGICA DE EXTRAÇÃO DE LOCAL (AGRUPADA) ---
-        const rawLocal = item.talhoes_canteiros || item.localizacao;
-        let parentName = 'ÁREA GERAL';
-
-        if (typeof rawLocal === 'string') {
-            parentName = rawLocal;
-        } else if (rawLocal && typeof rawLocal === 'object') {
-            parentName = rawLocal.descricao?.talhao_nome ||
-                rawLocal.talhao_nome ||
-                rawLocal.label ||
-                'ÁREA GERAL';
-        }
-
-        const parentKey = parentName.trim().toUpperCase();
-        if (parentKey) {
-            acc[nameKey].locaisAgrupados[parentKey] = (acc[nameKey].locaisAgrupados[parentKey] || 0) + 1;
-        }
-
-        return acc;
-    }, {});
-
-    // Função Auxiliar de Formatação (Smart Format Local)
-    const formatSmartTotals = (totalsMap: Record<string, number>, type: 'peso' | 'area'): string => {
-        return Object.entries(totalsMap).map(([unit, value]) => {
-            const unitLower = (unit || '').toLowerCase();
-
-            if (type === 'peso' && (unitLower === 'kg' || unitLower === 'kilograma') && value >= 1000) {
-                return `${(value / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 3 })} ton`;
-            }
-
-            if (type === 'area' && (unitLower === 'm²' || unitLower === 'm2') && value >= 100) {
-                return `${(value / 10000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 4 })} ha`;
-            }
-
-            return `${value.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${unit}`;
-        }).join(' + ');
-    };
-
-    const linhasProdutos = Object.values(groupedVegetais).map(group => {
-        const locais = Object.entries(group.locaisAgrupados)
-            .map(([nome, qtd]) => `${nome} (${qtd})`)
-            .join(', ');
-
-        const areaTotal = formatSmartTotals(group.area, 'area');
-        const producaoTotal = formatSmartTotals(group.producao, 'peso');
-
-        return [group.displayName, locais, areaTotal, producaoTotal];
-    });
-
-    // 3. Animais
-    const animais = dadosPmo.secao_2_atividades_produtivas_organicas?.producao_primaria_animal?.animais_primaria_animal || [];
-
-    const linhasAnimais = animais.map(a => {
-        const producao = formatSmartTotal([a], 'producao_esperada_ano', 'producao_unidade');
-        return [
-            a.especie,
-            a.n_de_animais,
-            a.sistema_producao,
-            producao
-        ];
-    });
-
-    // 4. Insumos (Seção 8)
-    const insumos = dadosPmo.secao_8_insumos_equipamentos?.insumos_materiais?.lista_insumos || [];
-    const linhasInsumos = insumos.map(i => [i.insumo, i.origem, i.finalidade_uso]);
-
-    // Data atual
-    const dataImpressao = new Date().toLocaleDateString('pt-BR');
-
-    return (
-        <div className="print-preview-container">
-            <PrintStyles />
-
-            {/* Botões Flutuantes (Não Impressos) */}
-            <div className="fixed top-5 right-5 z-[9999] flex gap-2 no-print">
+    return createPortal(
+        <div className="pmo-papel folha-de-impressao" role="dialog" aria-label="Plano de manejo para imprimir">
+            <style>{css}</style>
+            <div className="nao-imprimir fixed top-3 right-3 z-[9999] flex gap-2">
                 <button
                     type="button"
-                    onClick={handlePrint}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-md font-medium shadow-lg hover:bg-green-700 transition-colors"
+                    onClick={() => window.print()}
+                    disabled={situacao === 'buscando'}
+                    className="inline-flex items-center gap-2 min-h-11 px-4 py-2.5 bg-green-600 text-white rounded-md font-medium shadow-lg hover:bg-green-700 disabled:opacity-60"
                 >
-                    <Printer size={18} />
+                    {situacao === 'buscando' ? <Loader2 size={18} className="animate-spin" /> : <Printer size={18} />}
                     Imprimir / Salvar PDF
                 </button>
-                {onClose && (
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-600 text-white rounded-md font-medium shadow-lg hover:bg-gray-700 transition-colors"
-                    >
-                        <X size={18} />
-                        Fechar
-                    </button>
-                )}
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="inline-flex items-center gap-2 min-h-11 px-4 py-2.5 bg-gray-700 text-white rounded-md font-medium shadow-lg hover:bg-gray-800"
+                >
+                    <X size={18} />
+                    Fechar
+                </button>
             </div>
 
-            {/* Área da Folha A4 */}
-            <div id="area-impressao" className="a4-page">
-                {/* Cabeçalho */}
-                <header style={{ borderBottom: '2px solid black', paddingBottom: '10px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                        <h1 style={{ fontSize: '24px', margin: 0, textTransform: 'uppercase' }}>Plano de Manejo<span className="text-agro-ouro">Org</span></h1>
-                        <p style={{ margin: '5px 0 0 0', fontSize: '12px' }}>Relatório Técnico Completo</p>
-                    </div>
-                    <div style={{ textAlign: 'right', fontSize: '12px' }}>
-                        <strong>Data de Emissão:</strong> {dataImpressao}<br />
-                        <strong>Vigência:</strong> Indeterminada
-                    </div>
+            {situacao === 'falhou' && (
+                <p role="alert" className="nao-imprimir flex items-start gap-2 max-w-[210mm] mx-auto mb-3 p-3 rounded-md bg-amber-50 text-amber-900 text-sm">
+                    <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+                    Não foi possível buscar as sementes e mudas registradas pelo WhatsApp. A seção 9 pode estar incompleta.
+                </p>
+            )}
+
+            <article className="pmo-folha">
+                <header>
+                    <h1>Plano de Manejo Orgânico</h1>
+                    {nomePlano && <p>{nomePlano}</p>}
+                    <p>Emitido em {new Date().toLocaleDateString('pt-BR')}</p>
                 </header>
-
-                {/* 1. Identificação */}
-                <div className="section-block">
-                    <h2 style={{ fontSize: '16px', backgroundColor: '#e0e0e0', padding: '5px', border: '1px solid black', margin: '0 0 10px 0' }}>1. IDENTIFICAÇÃO</h2>
-                    <table style={{ width: '100%' }}>
-                        <tbody>
-                            <tr>
-                                <td width="20%" style={{ background: '#f9f9f9' }}><strong>Produtor:</strong></td>
-                                <td width="30%">{dadosCadastrais.nome_produtor || ''}</td>
-                                <td width="20%" style={{ background: '#f9f9f9' }}><strong>CPF/CNPJ:</strong></td>
-                                <td width="30%">{dadosCadastrais.cpf_cnpj || ''}</td>
-                            </tr>
-                            <tr>
-                                <td style={{ background: '#f9f9f9' }}><strong>Propriedade:</strong></td>
-                                <td>{dadosCadastrais.nome_propriedade || ''}</td>
-                                <td style={{ background: '#f9f9f9' }}><strong>Localização:</strong></td>
-                                <td>{endereco}</td>
-                            </tr>
-                            <tr>
-                                <td style={{ background: '#f9f9f9' }}><strong>Email:</strong></td>
-                                <td>{dadosCadastrais.email || ''}</td>
-                                <td style={{ background: '#f9f9f9' }}><strong>Telefone:</strong></td>
-                                <td>{dadosCadastrais.telefone || ''}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* 2. Produtos Vegetais (Agrupado) */}
-                {linhasProdutos.length > 0 && (
-                    <div className="section-block">
-                        <h2 style={{ fontSize: '16px', backgroundColor: '#e0e0e0', padding: '5px', border: '1px solid black', margin: '0 0 10px 0' }}>2. PRODUÇÃO VEGETAL ORGÂNICA</h2>
-                        <SimpleTable
-                            headers={['Cultura/Produto', 'Localização(ões)', 'Área Total', 'Est. Produção (Ano)']}
-                            rows={linhasProdutos}
-                        />
-                    </div>
-                )}
-
-                {/* 3. Produção Animal */}
-                {linhasAnimais.length > 0 && (
-                    <div className="section-block">
-                        <h2 style={{ fontSize: '16px', backgroundColor: '#e0e0e0', padding: '5px', border: '1px solid black', margin: '0 0 10px 0' }}>3. PRODUÇÃO ANIMAL ORGÂNICA</h2>
-                        <SimpleTable
-                            headers={['Espécie', 'Nº Animais', 'Sistema de Produção', 'Est. Produção (Ano)']}
-                            rows={linhasAnimais}
-                        />
-                    </div>
-                )}
-
-                {/* 4. Insumos */}
-                {linhasInsumos.length > 0 && (
-                    <div className="section-block">
-                        <h2 style={{ fontSize: '16px', backgroundColor: '#e0e0e0', padding: '5px', border: '1px solid black', margin: '0 0 10px 0' }}>4. INSUMOS EXTERNOS</h2>
-                        <SimpleTable
-                            headers={['Insumo', 'Origem', 'Finalidade']}
-                            rows={linhasInsumos}
-                        />
-                    </div>
-                )}
-
-                {/* Rodapé do Relatório */}
-                <div style={{ marginTop: '50px', borderTop: '1px solid black', paddingTop: '10px', fontSize: '10px', textAlign: 'center' }}>
-                    <p>Este documento é parte integrante do Plano de ManejoOrg. Gerado via Sistema {import.meta.env.VITE_APP_NAME}.</p>
-                </div>
-            </div>
-        </div>
+                {secoes.map(s => (
+                    <section key={s.numero}>
+                        <h2>{s.numero}. {s.titulo}</h2>
+                        {s.preenchida
+                            ? s.respostas.map((r, i) => <Bloco key={i} resposta={r} />)
+                            : <p className="vazio">Seção não preenchida.</p>}
+                    </section>
+                ))}
+            </article>
+        </div>,
+        document.body
     );
 };
 
 export default PmoParaImpressao;
-

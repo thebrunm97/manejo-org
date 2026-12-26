@@ -177,7 +177,7 @@ const PmoFormPage: React.FC = () => {
     // RENDER: Print Mode
     // ─────────────────────────────────────────────────────────────────
     if (isPrintMode) {
-        return <PmoParaImpressao dadosPmo={formData as any} onClose={() => setIsPrintMode(false)} />;
+        return <PmoParaImpressao dadosPmo={formData as any} pmoId={editablePmoId} nomePlano={nomeIdentificador} onClose={() => setIsPrintMode(false)} />;
     }
 
     // ─────────────────────────────────────────────────────────────────

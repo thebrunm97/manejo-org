@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { supabase } from '../supabaseClient';
+import { insumosDoPlano } from '../utils/pmoParaPapel';
 
 /**
  * Exportação consolidada de uma organização (auditoria do piloto, B3).
@@ -58,6 +59,11 @@ const COLUNAS = {
 
 type Tabela = keyof typeof COLUNAS;
 
+const COLUNAS_INSUMOS_DO_PLANO = [
+    'propriedade_id', 'propriedade', 'produtor', 'pmo_id', 'produto_ou_manejo', 'onde', 'quando', 'dosagem',
+    'procedencia', 'composicao', 'marca',
+];
+
 function celula(valor: unknown): string {
     if (valor === null || valor === undefined) return '';
     const texto = typeof valor === 'object' ? JSON.stringify(valor) : String(valor);
@@ -86,6 +92,14 @@ function comNomes(dados: ExportacaoOrganizacao, tabela: Tabela): Linha[] {
     });
 }
 
+/** Seção 8 do plano: fica dentro do form_data, então vira linhas aqui. */
+function insumosDosPlanos(dados: ExportacaoOrganizacao): Linha[] {
+    const nomes = comNomes(dados, 'pmos');
+    return nomes.flatMap((pmo) => insumosDoPlano(pmo.form_data).map((insumo) => ({
+        ...insumo, pmo_id: pmo.id, propriedade_id: pmo.propriedade_id, propriedade: pmo.propriedade, produtor: pmo.produtor,
+    })));
+}
+
 function slug(texto: string): string {
     return texto
         .normalize('NFD')
@@ -102,8 +116,11 @@ Arquivos:
   e o desenho dos talhões (geometry).
 - caderno_campo.csv: todos os registros do caderno de campo das propriedades,
   inclusive os marcados como CANCELADO, que fazem parte do histórico.
-- propriedades.csv, pmos.csv, talhoes.csv, pmo_insumos.csv (insumos declarados
-  no PMO), pmo_manejo.csv (manejos declarados no PMO).
+- insumos_do_plano.csv: insumos e manejos da seção 8 de cada plano, como o
+  produtor preencheu no formulário.
+- propriedades.csv, pmos.csv, talhoes.csv.
+- pmo_insumos.csv e pmo_manejo.csv: insumos e manejos do plano registrados
+  pelo WhatsApp.
 
 Os CSVs usam ";" como separador e UTF-8, e abrem direto no Excel e no
 LibreOffice. A coluna propriedade_id liga os arquivos entre si.
@@ -121,6 +138,7 @@ export function montarZip(dados: ExportacaoOrganizacao): Uint8Array {
     for (const tabela of Object.keys(COLUNAS) as Tabela[]) {
         arquivos[`${tabela}.csv`] = strToU8(paraCsv(comNomes(dados, tabela), COLUNAS[tabela]));
     }
+    arquivos['insumos_do_plano.csv'] = strToU8(paraCsv(insumosDosPlanos(dados), COLUNAS_INSUMOS_DO_PLANO));
     return zipSync(arquivos, { level: 6 });
 }
 
