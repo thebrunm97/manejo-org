@@ -62,7 +62,11 @@ const PropagacaoCard: React.FC<PropagacaoCardProps> = ({ item, onEdit, onDelete 
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-blue-500 text-blue-500">
                         Origem: {item.origem || 'N/A'}
                     </span>
-                    {item.sistema_organico !== null && (
+                    {item.sistema_organico == null ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                            Orgânica? Não informado
+                        </span>
+                    ) : (
                         <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${isOrganic
                                 ? 'bg-green-100 text-green-800'

@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, test, expect, vi } from 'vitest';
 import Secao9 from './Secao9';
+import { supabase } from '../../supabaseClient';
 
 // Mock PropagacaoCard to simplify list view
 vi.mock('./cards/PropagacaoCard', () => ({
@@ -110,5 +111,35 @@ describe('Secao9', () => {
         const calledData = mockOnSectionChange.mock.calls[mockOnSectionChange.mock.calls.length - 1][0];
         // The logic in component replaces the item by ID
         expect(calledData.sementes_mudas_organicas[0].especies).toBe('Tomate Cereja');
+    });
+
+    test('item sem informação fica à parte e muda de lista quando a pessoa responde', async () => {
+        const linhas = { data: [
+            { id: 'a', especies: 'Couve', sistema_organico: true },
+            { id: 'b', especies: 'Milho', sistema_organico: false },
+            { id: 'c', especies: 'Tomate', sistema_organico: null },
+        ], error: null };
+        // O cabeçalho da seção também consulta o banco; só esta tabela tem linhas.
+        vi.mocked(supabase.from).mockImplementation(((tabela: string) => ({
+            select: () => ({ eq: tabela === 'pmo_propagacao' ? vi.fn().mockResolvedValue(linhas) : mockEq })
+        })) as any);
+        const mudou = vi.fn();
+        const { rerender } = render(<Secao9 data={{}} onSectionChange={mudou} />);
+        await waitFor(() => expect(mudou).toHaveBeenCalledTimes(1));
+        const nomes = (d: any) => ['organicas', 'nao_organicas', 'nao_informadas'].map(k => d[`sementes_mudas_${k}`].map((i: any) => i.especies));
+        const carregado = mudou.mock.calls[0][0];
+        expect(nomes(carregado)).toEqual([['Couve'], ['Milho'], ['Tomate']]);
+
+        rerender(<Secao9 data={carregado} onSectionChange={mudou} />);
+        await waitFor(() => expect(screen.queryByText(/Carregando dados/i)).not.toBeInTheDocument());
+        expect(screen.getByText('Falta informar se é orgânica')).toBeInTheDocument();
+        fireEvent.click(screen.getAllByText('Editar')[0]);
+        expect(screen.getByLabelText('Sim')).not.toBeChecked();
+        expect(screen.getByLabelText('Não')).not.toBeChecked();
+        fireEvent.click(screen.getByLabelText('Não'));
+        fireEvent.click(screen.getByText('Salvar'));
+        await waitFor(() => expect(mudou).toHaveBeenCalledTimes(2));
+        expect(nomes(mudou.mock.calls[1][0])).toEqual([['Couve'], ['Milho', 'Tomate'], []]);
+        expect(supabase.rpc).toHaveBeenLastCalledWith('update_propagacao_item', { p_id: 'c', p_payload: expect.objectContaining({ sistema_organico: false }) });
     });
 });
