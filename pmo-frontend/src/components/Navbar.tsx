@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Menu, LogOut, Home, ArrowRightLeft } from 'lucide-react';
+import { CircleHelp, Menu, LogOut, Home, ArrowRightLeft } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/cn';
 import PropertySelectorModal from './Common/PropertySelectorModal';
+import { abrirGuia, temGuia } from './Common/passosDoGuia';
 
 interface NavbarProps {
     onMenuClick: () => void;
@@ -11,6 +13,7 @@ interface NavbarProps {
 
 const Navbar: React.FC<NavbarProps> = ({ onMenuClick, className }) => {
     const { logout, currentPropriedade, allPropriedades } = useAuth();
+    const { pathname } = useLocation();
     const [modalOpen, setModalOpen] = useState(false);
 
     return (
@@ -54,6 +57,17 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick, className }) => {
                             <Home size={12} className="shrink-0" />
                             <span className="truncate">{currentPropriedade.nome}</span>
                             <ArrowRightLeft size={11} className="shrink-0 text-emerald-500" />
+                        </button>
+                    )}
+
+                    {temGuia(pathname) && (
+                        <button
+                            type="button"
+                            onClick={abrirGuia}
+                            aria-label="Como usar esta tela"
+                            className="flex h-11 w-11 items-center justify-center rounded-full text-green-700 hover:bg-green-50 transition-colors"
+                        >
+                            <CircleHelp size={22} />
                         </button>
                     )}
 

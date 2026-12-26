@@ -440,6 +440,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                         </button>
                         <button
                             type="button"
+                            data-guia="caderno-novo"
                             className="flex-1 sm:flex-none order-1 sm:order-2 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-sm font-bold text-white bg-green-700 rounded-lg hover:bg-green-800"
                             onClick={onNovoRegistro}
                         >
@@ -452,6 +453,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                     {telaPequena && (
                         <select
                             aria-label="Filtrar por atividade"
+                            data-guia="caderno-filtro"
                             className="flex-1 min-w-[150px] min-h-[44px] px-3 text-sm border border-gray-300 rounded-lg"
                             value={filtrosAtivos.tipo_atividade}
                             onChange={(e) => handleFilterChange('tipo_atividade', e.target.value)}
@@ -477,7 +479,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                     <div className="w-8 h-8 border-4 border-green-200 border-t-green-600 rounded-full animate-spin"></div>
                 </div>
             ) : registros.length === 0 ? (
-                <div className="p-4 text-center bg-white rounded-lg border border-gray-200 shadow-sm">
+                <div data-guia="caderno-vazio" className="p-4 text-center bg-white rounded-lg border border-gray-200 shadow-sm">
                     <p className="text-gray-500">Nenhum registro encontrado para os filtros selecionados.</p>
                 </div>
             ) : (
@@ -486,7 +488,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                     {!telaPequena && <div className="w-full max-w-full overflow-x-auto border border-gray-200 rounded-lg shadow-sm bg-white min-w-0">
                         <table className="min-w-[800px] w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
-                                <tr>
+                                <tr data-guia="caderno-colunas">
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">
                                         <button type="button" className="flex items-center gap-0.5 hover:text-primary-main transition-colors" onClick={(e) => handleOpenFilter(e, 'data')}>
                                             Data <Filter className={`w-3.5 h-3.5 ${(filtrosAtivos.dataInicio || filtrosAtivos.dataFim) ? 'text-primary-main opacity-100' : 'opacity-30'}`} />
@@ -540,7 +542,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                                 )}
                                             </td>
                                             <td className="px-4 py-3 text-center">
-                                                <div className="flex flex-row items-center justify-center gap-1">
+                                                <div data-guia={isCancelled ? undefined : 'caderno-acoes'} className="flex flex-row items-center justify-center gap-1">
                                                     <button
                                                         type="button"
                                                         title="Ver Detalhes"
@@ -571,6 +573,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                                                 <button
                                                                     type="button"
                                                                     title="Gerar Rastreabilidade"
+                                                                    data-guia="caderno-selo"
                                                                     className="inline-flex items-center justify-center p-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100 transition-colors"
                                                                     onClick={() => onGerarRastreabilidade(reg)}
                                                                 >
@@ -642,7 +645,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                         )}
                                     </div>
 
-                                    <div className="flex w-full border-t border-gray-200 divide-x divide-gray-200">
+                                    <div data-guia={isCancelled ? undefined : 'caderno-acoes'} className="flex w-full border-t border-gray-200 divide-x divide-gray-200">
                                         <button type="button" className={`${acaoDoCartao} text-gray-700 hover:bg-gray-50`} onClick={() => onVisualizar(reg)}>
                                             <Eye className="w-4 h-4" aria-hidden /> Ver
                                         </button>
@@ -652,7 +655,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                                     <Pencil className="w-4 h-4" aria-hidden /> Editar
                                                 </button>
                                                 {(reg.tipo_atividade === ActivityType.COLHEITA || reg.tipo_atividade === 'Colheita') && onGerarRastreabilidade && (
-                                                    <button type="button" className={`${acaoDoCartao} text-emerald-700 hover:bg-emerald-50`} onClick={() => onGerarRastreabilidade(reg)}>
+                                                    <button type="button" data-guia="caderno-selo" className={`${acaoDoCartao} text-emerald-700 hover:bg-emerald-50`} onClick={() => onGerarRastreabilidade(reg)}>
                                                         <QrCode className="w-4 h-4" aria-hidden /> Selo
                                                     </button>
                                                 )}

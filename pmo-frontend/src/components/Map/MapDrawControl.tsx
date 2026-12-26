@@ -3,6 +3,7 @@ import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import { useControl } from 'react-map-gl/maplibre';
 import type { ControlPosition } from 'react-map-gl/maplibre';
 import { mapLibreDrawStyle } from './mapLibreDrawStyle';
+import { modoDesenharArea } from './modoDesenharArea';
 
 type DrawControlProps = ConstructorParameters<typeof MapboxDraw>[0] & {
   position?: ControlPosition;
@@ -19,6 +20,7 @@ export default function MapDrawControl(props: DrawControlProps) {
     displayControlsDefault: props.displayControlsDefault !== undefined ? props.displayControlsDefault : false,
     controls: props.controls || { polygon: true, trash: true },
     defaultMode: props.defaultMode || 'simple_select',
+    modes: { ...MapboxDraw.modes, draw_polygon: modoDesenharArea as any },
     styles: mapLibreDrawStyle,
     touchBuffer: 25,
     clickBuffer: 12

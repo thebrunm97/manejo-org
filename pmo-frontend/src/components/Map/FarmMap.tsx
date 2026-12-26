@@ -35,6 +35,7 @@ import { Talhao, GeoJSONGeometry } from '../../domain/geo/geoTypes';
 import { useSatelliteMapStyle, maxZoomForProvider } from './useSatelliteMapStyle';
 import MapDrawControl from './MapDrawControl';
 import MapLayersPanel from './MapLayersPanel';
+import { MINIMO_DE_PONTOS, pontosMarcados } from './modoDesenharArea';
 import { cn } from '../../utils/cn';
 import { useMapDataUsageTracking } from '../../hooks/map/useMapDataUsageTracking';
 
@@ -770,14 +771,25 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
         }
     }, [isDrawingMode, isEditingMode, selectedTalhaoId, drawInstance, setCursorSafe, talhoes]);
 
+    // Os contadores guardam o valor do último toque: sem lembrar qual já foi
+    // atendido, o "Finalizar" de um desenho encerrava o desenho seguinte ao abrir.
+    const ultimoDesfazer = useRef(trashDrawingTrigger);
     useEffect(() => {
-        if (trashDrawingTrigger && drawInstance) drawInstance.trash();
+        if (trashDrawingTrigger === ultimoDesfazer.current) return;
+        ultimoDesfazer.current = trashDrawingTrigger;
+        drawInstance?.trash();
     }, [trashDrawingTrigger, drawInstance]);
 
+    const ultimoFinalizar = useRef(finishDrawingTrigger);
     useEffect(() => {
-        if (finishDrawingTrigger > 0 && drawInstance && (isDrawingMode || isEditingMode)) {
-            drawInstance.changeMode('simple_select');
+        if (finishDrawingTrigger === ultimoFinalizar.current) return;
+        ultimoFinalizar.current = finishDrawingTrigger;
+        if (!drawInstance || !(isDrawingMode || isEditingMode)) return;
+        if (isDrawingMode && pontosMarcados(drawInstance) < MINIMO_DE_PONTOS) {
+            toast.info('Marque pelo menos 3 cantos do talhão antes de finalizar.', { position: 'top-center' });
+            return;
         }
+        drawInstance.changeMode('simple_select');
     }, [finishDrawingTrigger, drawInstance, isDrawingMode, isEditingMode]);
 
     const centroids = useMemo(() => {

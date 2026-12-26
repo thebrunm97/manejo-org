@@ -2,9 +2,14 @@ import React, { useEffect } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import './ProductTour.css';
-import { ALVO_BOTAO_MENU, EVENTO_MENU_DO_GUIA, acharAlvo, paraDriver, passosDaTela } from './passosDoGuia';
+import {
+    ALVO_BOTAO_MENU, EVENTO_ABRIR_GUIA, EVENTO_MENU_DO_GUIA, GUIAS,
+    acharAlvo, estaCoberto, estaCortado, paraDriver, passosDaTela, type TelaComGuia,
+} from './passosDoGuia';
 
 interface ProductTourProps {
+    tela?: TelaComGuia;
+    /** A tela terminou de carregar e pode receber o guia. */
     ready?: boolean;
 }
 
@@ -14,30 +19,34 @@ const ESPERA_MENU_MS = 350;
 const pedirMenu = (aberto: boolean) =>
     window.dispatchEvent(new CustomEvent(EVENTO_MENU_DO_GUIA, { detail: aberto }));
 
-export const ProductTour: React.FC<ProductTourProps> = ({ ready = true }) => {
+export const ProductTour: React.FC<ProductTourProps> = ({ tela = 'painel', ready = true }) => {
     useEffect(() => {
-        const hasSeenTour = localStorage.getItem('hasSeenTour');
+        if (!ready) return;
 
-        // Só inicia se: não viu o tour E a página está pronta (ready=true)
-        if (hasSeenTour || !ready) return;
-
+        const { chave } = GUIAS[tela];
         let fecharGuia: (() => void) | undefined;
 
-        // Delay seguro para evitar layout shift
-        const timer = setTimeout(() => {
-            const passos = passosDaTela();
+        const iniciar = (pedidoPelaPessoa: boolean) => {
+            if (fecharGuia) return; // já está aberto
+            const passos = passosDaTela(tela);
             if (passos.length === 0) return;
+
+            // Ninguém pediu o guia: se já há uma janela aberta, fica para a próxima visita.
+            const primeiro = acharAlvo(passos[0].alvo);
+            if (!pedidoPelaPessoa && primeiro && !estaCortado(primeiro) && estaCoberto(primeiro)) return;
 
             const botaoMenu = acharAlvo(ALVO_BOTAO_MENU);
             let menuAberto = false;
             let espera: ReturnType<typeof setTimeout> | undefined;
 
-            // A biblioteca só confere se o alvo cabe na janela. Num menu com rolagem ele
+            // A biblioteca só confere se o alvo cabe na janela. Numa área com rolagem ele
             // pode "caber" e estar escondido atrás do rodapé: rolamos nós mesmos.
+            const trazerParaVista = (indice: number) => {
+                const el = acharAlvo(passos[indice].alvo);
+                if (el && estaCortado(el)) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+            };
             const mostrar = (indice: number) => {
-                if (passos[indice].noMenu) {
-                    acharAlvo(passos[indice].alvo)?.scrollIntoView({ block: 'center', behavior: 'instant' });
-                }
+                trazerParaVista(indice);
                 driverObj.moveTo(indice);
             };
 
@@ -73,7 +82,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ ready = true }) => {
                 fecharGuia = undefined;
             };
             const encerrar = () => {
-                localStorage.setItem('hasSeenTour', 'true');
+                localStorage.setItem(chave, 'true');
                 fecharGuia?.();
             };
 
@@ -99,15 +108,22 @@ export const ProductTour: React.FC<ProductTourProps> = ({ ready = true }) => {
                 onDestroyStarted: encerrar,
             });
 
+            trazerParaVista(0);
             driverObj.drive();
-        }, 1500);
+        };
+
+        const aoPedir = () => iniciar(true);
+        window.addEventListener(EVENTO_ABRIR_GUIA, aoPedir);
+        // Sozinho, só na primeira visita. A espera evita que a tela ainda esteja se mexendo.
+        const timer = localStorage.getItem(chave) ? undefined : setTimeout(() => iniciar(false), 1500);
 
         return () => {
             clearTimeout(timer);
-            // Ao sair do painel, o guia não pode continuar por cima da outra tela.
+            window.removeEventListener(EVENTO_ABRIR_GUIA, aoPedir);
+            // Ao sair da tela, o guia não pode continuar por cima da outra tela.
             fecharGuia?.();
         };
-    }, [ready]);
+    }, [tela, ready]);
 
     return null;
 };

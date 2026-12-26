@@ -18,6 +18,27 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.25.0",
+        date: "2026-12-26",
+        title: "O aplicativo mostra o caminho",
+        description: "Quem abre uma tela pela primeira vez agora vê, passo a passo, o que dá para fazer nela.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Tutoriais: o painel, o caderno e o mapa mostram o que fazer na primeira visita. Toque no \"?\" para rever."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Desenho do talhão: desfazer apaga só o último ponto, e não o desenho inteiro.",
+                    "Novo Talhão: o botão abre o mapa para desenhar, e no celular há como voltar para os cartões."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.24.1",
         date: "2026-12-26",
         title: "Sem barras de rolagem no celular",
