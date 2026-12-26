@@ -32,7 +32,7 @@ type RegistrarPropagacaoSchema struct {
 	Especies        string `json:"especies"`
 	Origem          string `json:"origem"`
 	Quantidade      string `json:"quantidade" validate:"required"`
-	SistemaOrganico bool   `json:"sistema_organico"`
+	SistemaOrganico *bool  `json:"sistema_organico"` // nil = não informado
 }
 
 type RegistrarLimpezaSchema struct {
