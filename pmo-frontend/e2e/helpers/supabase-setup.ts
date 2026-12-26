@@ -112,10 +112,10 @@ export async function loginViaBrowser(page: Page) {
     // Fazer login pelo formulário
     console.log('🔐 Logging in via browser...');
 
-    // Se estiver na Landing Page, clicar em Login
-    const loginLink = page.locator('button:has-text("Login")');
-    if (await loginLink.isVisible({ timeout: 2000 }).catch(() => false)) {
-        console.log('➡️ Clicking Login on Landing Page...');
+    // Se estiver na Landing Page, clicar em Entrar
+    const loginLink = page.locator('header a[href="/login"]');
+    if (await loginLink.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
+        console.log('➡️ Clicking Entrar on Landing Page...');
         await loginLink.click();
         await page.waitForURL('**/login', { timeout: 10000 });
     }
