@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.27.0] - 2026-12-26 - "Descubra o que dá lucro"
+
+O financeiro agora responde de onde vem o seu dinheiro: de qual área e de qual cultura.
+
+### ✨ Novidades
+* Filtros no financeiro: talhão, canteiro, cultura e tipo de produção, sozinhos ou combinados.
+* Lucro por: compare áreas, canteiros, culturas e tipos de produção. Toque em um para ver só ele.
+* Aviso de gastos que não dizem de qual cultura ou área são, para o lucro não parecer maior do que é.
+
+### 🐛 Correções
+* Gráfico do financeiro: talhão com prejuízo não aparecia, e as cores podiam sair trocadas.
+* Financeiro no celular: cartões e gráfico cabem melhor na tela.
+
 ## [0.26.0] - 2026-12-26 - "Vendas entram no financeiro"
 
 O que você vende e gasta no caderno agora aparece no financeiro, ligado ao talhão.

@@ -18,6 +18,29 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.27.0",
+        date: "2026-12-26",
+        title: "Descubra o que dá lucro",
+        description: "O financeiro agora responde de onde vem o seu dinheiro: de qual área e de qual cultura.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Filtros no financeiro: talhão, canteiro, cultura e tipo de produção, sozinhos ou combinados.",
+                    "Lucro por: compare áreas, canteiros, culturas e tipos de produção. Toque em um para ver só ele.",
+                    "Aviso de gastos que não dizem de qual cultura ou área são, para o lucro não parecer maior do que é."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Gráfico do financeiro: talhão com prejuízo não aparecia, e as cores podiam sair trocadas.",
+                    "Financeiro no celular: cartões e gráfico cabem melhor na tela."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.26.0",
         date: "2026-12-26",
         title: "Vendas entram no financeiro",
