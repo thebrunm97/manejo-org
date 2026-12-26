@@ -562,6 +562,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	var unifiedRes llm.UnifiedIntentResult
 	var routerModel string
 	var agentDomain string = "general"
+	respondeFoto := historyManager != nil && fotoRespondida(body, historyManager.GetHistory(phone)) != ""
 	var fastRouterRes RouterResult
 	var fastRouterErr error
 
@@ -579,6 +580,10 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	g.Go(func() error {
 		if temFoto {
 			unifiedRes = intencaoDaFoto(body)
+			return nil
+		}
+		if respondeFoto {
+			unifiedRes = llm.UnifiedIntentResult{Intents: []llm.Intent{llm.IntentDatabase}, Confidence: 1}
 			return nil
 		}
 		var routerErr error
@@ -679,7 +684,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	})
 
 	g.Go(func() error {
-		if temFoto {
+		if temFoto || respondeFoto {
 			agentDomain = "agronomy"
 			return nil
 		}

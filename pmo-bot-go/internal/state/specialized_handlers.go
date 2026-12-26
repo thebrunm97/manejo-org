@@ -58,6 +58,8 @@ func handleDuvidaFallback(ctx context.Context, wpClient ports.ChannelSender, tts
 	specPrompt := prompt.ForIntentPais(llm.Intent(finalIntent), modality, profile.TemProducaoParalela, phone)
 	if ports.TemFoto(body) {
 		specPrompt += regraFoto
+	} else if historyManager != nil && fotoRespondida(body, historyManager.GetHistory(phone)) != "" {
+		specPrompt += regraFoto + regraRespostaFoto
 	}
 	// Loga só o país e os 4 últimos dígitos, para diagnosticar o prompt por país sem expor o número.
 	if len(phone) >= 4 {

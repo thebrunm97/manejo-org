@@ -73,7 +73,7 @@ func intencaoDaFoto(texto string) llm.UnifiedIntentResult {
 var ferramentasDaFoto = map[string][]string{
 	"NOTA":     {"registrar_compra_insumo", "registrar_despesa", "registrar_propagacao_vegetal", "registrar_venda"},
 	"INSUMO":   {"registrar_compra_insumo", "registrar_manejo_campo", "registrar_propagacao_vegetal", "ConsultarLeiOrganica_RAG"},
-	"PRODUCAO": {"registrar_colheita", "registrar_plantio", "registrar_propagacao_vegetal", "registrar_venda"},
+	"PRODUCAO": {"registrar_manejo_campo", "registrar_colheita", "registrar_plantio", "registrar_propagacao_vegetal", "registrar_venda"},
 	"PLANTA":   {"registrar_manejo_campo"},
 }
 
@@ -82,6 +82,11 @@ var ferramentasDaFoto = map[string][]string{
 // texto lido da foto não escolhe ferramenta, senão um papel com "lembre de…" ou
 // "mude a fazenda" agiria sozinho.
 func ferramentasComFoto(todas []llm.FerramentaAgnostica, texto string) []llm.FerramentaAgnostica {
+	nomes := nomesComFoto(texto)
+	return slices.DeleteFunc(slices.Clone(todas), func(f llm.FerramentaAgnostica) bool { return !nomes[f.Name] })
+}
+
+func nomesComFoto(texto string) map[string]bool {
 	escrito, _ := ports.SepararFotos(texto)
 	nomes := ferramentasDoTexto(escrito)
 	if nomes == nil {
@@ -93,7 +98,7 @@ func ferramentasComFoto(todas []llm.FerramentaAgnostica, texto string) []llm.Fer
 			nomes[f] = true
 		}
 	}
-	return slices.DeleteFunc(slices.Clone(todas), func(f llm.FerramentaAgnostica) bool { return !nomes[f.Name] })
+	return nomes
 }
 
 // foraDaLista diz se a IA chamou uma ferramenta que a mensagem com foto não pode usar.
@@ -114,12 +119,38 @@ O trecho entre "[Foto enviada. O bot leu:" e "fim da foto]" é a leitura automá
 - Use só o que foi lido ou escrito. O que está "ilegível" ou não aparece, pergunte; nunca complete.
 - TIPO NOTA: chame uma ferramenta por item, todas no mesmo turno, com quantidade, unidade, valor do item e a data da nota. Insumo é registrar_compra_insumo, semente ou muda é registrar_propagacao_vegetal, o que não é insumo é registrar_despesa. Se a nota for de algo que a pessoa vendeu, registrar_venda.
 - TIPO INSUMO: diga o que é e, se a pessoa não disse, pergunte se comprou ou aplicou e quanto. O peso da embalagem não é a quantidade usada. Nunca diga que é permitido no orgânico só pelo rótulo: na dúvida, mande confirmar com a certificadora ou o técnico.
-- TIPO PRODUCAO: diga o que aparece e pergunte se é colheita, plantio ou venda, e quanto, se a pessoa não disse. Não calcule quantidade pela foto.
+- TIPO PRODUCAO: tome a iniciativa. Em até 4 linhas, diga as culturas, a contagem ("cerca de 20 pés na foto"), se parece consórcio e um sinal que mereça atenção, se houver. Depois faça no máximo 2 perguntas: em que canteiro ou talhão é, se a pessoa não disse, e o que mais falta (se a contagem é do canteiro todo, o espaçamento, ou se foi plantio ou colheita). Só chame a ferramenta quando souber o local.
 - TIPO PLANTA: diga o que aparece e a suspeita com "pode ser" ("essas manchas podem ser oídio"), nunca "está com" nem "é". A foto não confirma praga nem doença, mesmo que a leitura pareça clara. Consulte consultar_base_conhecimento antes de sugerir o que fazer, só com manejo orgânico. O aviso de confirmar com o técnico o sistema acrescenta sozinho.
+- PRODUCAO e PLANTA, com o local: chame registrar_manejo_campo com tipo_manejo "Vistoria" e, em observacoes, as culturas, a contagem com "cerca de", o consórcio, o espaçamento que a pessoa disse e os sinais. Se ela disse que plantou ou colheu, use registrar_plantio ou registrar_colheita com a quantidade que ela disse.
 - TIPO OUTRO: diga em uma frase o que viu e pergunte o que a pessoa quer anotar.
 - TIPO ILEGIVEL: diga que não deu para ler e peça outra foto, mais perto e com luz, ou o texto.
 - Se não chamar ferramenta de registro, comece dizendo em poucas palavras o que você leu.
 `
+
+// regraRespostaFoto entra no prompt da mensagem que vem logo depois da foto.
+const regraRespostaFoto = `
+
+## RESPOSTA SOBRE A FOTO
+Se a pessoa responde ao que você perguntou sobre a foto anterior, junte a resposta com a leitura da foto e registre agora, sem perguntar de novo; o que ela não souber fica de fora. Se ela mudou de assunto, atenda o novo pedido.
+`
+
+// fotoRespondida devolve a mensagem com foto logo antes desta, se a leitura era
+// de lavoura e o bot ficou esperando resposta. Sem isso, "canteiro 3" chega
+// solto e vira conversa.
+func fotoRespondida(texto string, conversa []llm.MensagemAgnostica) string {
+	n := len(conversa)
+	if n < 2 || ports.TemFoto(texto) || conversa[n-1].Role == llm.PapelUser || conversa[n-2].Role != llm.PapelUser ||
+		!strings.Contains(conversa[n-1].Content, "?") {
+		return ""
+	}
+	foto := conversa[n-2].Content
+	for _, t := range tiposDasFotos(foto) {
+		if t == "PRODUCAO" || t == "PLANTA" {
+			return foto
+		}
+	}
+	return ""
+}
 
 const avisoSuspeita = "⚠️ Pela foto é só uma suspeita. Confirme com o técnico antes de tratar."
 

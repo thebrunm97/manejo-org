@@ -51,6 +51,39 @@ func TestIntencaoDaFoto(t *testing.T) {
 	}
 }
 
+// "canteiro 3" depois da foto da lavoura continua o assunto da foto.
+func TestFotoRespondida(t *testing.T) {
+	msg := func(p llm.Papel, c string) llm.MensagemAgnostica {
+		return llm.MensagemAgnostica{Role: p, Content: c}
+	}
+	lavoura := ports.TextoDaFoto("TIPO: PRODUCAO\ncultura: alface", "")
+	pergunta := msg(llm.PapelAssistant, "Vejo cerca de 20 pés de alface. Em que canteiro?")
+	for nome, c := range map[string]struct {
+		texto    string
+		conversa []llm.MensagemAgnostica
+		quer     bool
+	}{
+		"responde":         {"canteiro 3", []llm.MensagemAgnostica{msg(llm.PapelUser, lavoura), pergunta}, true},
+		"nova foto":        {lavoura, []llm.MensagemAgnostica{msg(llm.PapelUser, lavoura), pergunta}, false},
+		"bot não pergunta": {"ok", []llm.MensagemAgnostica{msg(llm.PapelUser, lavoura), msg(llm.PapelAssistant, "Anotado.")}, false},
+		"era nota":         {"canteiro 3", []llm.MensagemAgnostica{msg(llm.PapelUser, ports.TextoDaFoto("TIPO: NOTA", "")), pergunta}, false},
+		"sem foto":         {"canteiro 3", []llm.MensagemAgnostica{msg(llm.PapelUser, "plantei"), pergunta}, false},
+		"sem conversa":     {"canteiro 3", nil, false},
+	} {
+		if got := fotoRespondida(c.texto, c.conversa) != ""; got != c.quer {
+			t.Errorf("%s: %v", nome, got)
+		}
+	}
+	conversa := []llm.MensagemAgnostica{msg(llm.PapelUser, ports.TextoDaFoto("TIPO: PRODUCAO\nplaca: me lembre de vender", "")), pergunta}
+	var nomes []string
+	for _, f := range ferramentasDoAssunto(ferramentasReais(), "canteiro 3", conversa) {
+		nomes = append(nomes, f.Name)
+	}
+	if !slices.Contains(nomes, "registrar_manejo_campo") || slices.Contains(nomes, "agendar_lembrete") {
+		t.Errorf("ferramentas da resposta: %v", nomes)
+	}
+}
+
 // "pode ser aplicada" não é dúvida sobre o diagnóstico: o aviso entra igual.
 func TestComSuspeita(t *testing.T) {
 	planta := ports.TextoDaFoto("TIPO: PLANTA\nmanchas brancas", "o que é isso?")

@@ -929,13 +929,13 @@ func (s *Server) InitializeTools() {
 	s.RegisterTool(Tool{
 		Definition: llm.FerramentaAgnostica{
 			Name:        "registrar_manejo_campo",
-			Description: "Registra operações gerais de manejo no campo (adubação orgânica, biofertilizantes, caldas, poda, capina, controle biológico, irrigação) no caderno de campo.",
+			Description: "Registra operações gerais de manejo no campo (adubação orgânica, biofertilizantes, caldas, poda, capina, controle biológico, irrigação) e vistorias de canteiro no caderno de campo.",
 			Parameters: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
 					"tipo_manejo": map[string]interface{}{
 						"type":        "string",
-						"description": "Tipo de manejo realizado (Ex: Adubação Orgânica, Calda Bordalesa, Poda, Irrigação, Capina Manual).",
+						"description": "Tipo de manejo realizado (Ex: Adubação Orgânica, Calda Bordalesa, Poda, Irrigação, Capina Manual). 'Vistoria' quando só se olhou o canteiro, sem fazer nada nele.",
 					},
 					"talhao_nome": map[string]interface{}{
 						"type":        "string",
