@@ -88,6 +88,26 @@ func separarFonte(texto string, resultados []string) (corpo, fonte string) {
 	return corpo, fonte
 }
 
+var (
+	reDataDiaMes       = regexp.MustCompile(`\b\d{1,2}/\d{1,2}\b`)
+	reDizQueReferencia = regexp.MustCompile(`\b(?:fao|referencias?|zonas? agroecologicas?)\b`)
+)
+
+// fonteDaJanelaMZ: Moçambique não tem zoneamento oficial, e o produtor precisa
+// saber que as datas de sementeira são uma referência. O prompt manda dizer, mas
+// a IA às vezes dá as datas e esquece; aí a fonte entra por aqui.
+func fonteDaJanelaMZ(corpo string, resultados []string) string {
+	if !reDataDiaMes.MatchString(corpo) || reDizQueReferencia.MatchString(utils.Normalize(corpo)) {
+		return ""
+	}
+	for _, r := range resultados {
+		if strings.HasPrefix(r, "consultar_janela_plantio:") && strings.Contains(r, `"janelas_referencia"`) && strings.Contains(r, `"pais":"Moçambique"`) {
+			return "calendário agrícola da FAO; é uma referência, não uma recomendação oficial"
+		}
+	}
+	return ""
+}
+
 func comFonte(corpo, fonte string) string {
 	if fonte == "" {
 		return corpo
