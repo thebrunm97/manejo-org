@@ -17,6 +17,11 @@ describe('Novidades', () => {
         expect(changelogData[0].version).toBe(pacote.version);
     });
 
+    it('tem no máximo uma versão por dia, da mais nova para a mais antiga', () => {
+        const datas = changelogData.map(v => v.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+        expect(datas).toEqual([...new Set(datas)].sort().reverse());
+    });
+
     it('abre com as versões recentes e mostra as antigas a pedido', () => {
         render(<MemoryRouter><ChangelogPage /></MemoryRouter>);
         const antiga = changelogData[changelogData.length - 1].title;
