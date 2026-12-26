@@ -67,29 +67,35 @@ CFG
 chmod 600 ~/.config/pmo-backup/backup.env
 ```
 
-### 4. Autorizar o Google Drive (rclone)
+### 4. Autorizar o Google Drive
 
-A VPS não tem navegador, então a autorização é feita em dois computadores:
+A credencial pública do rclone deixa de funcionar em 2026, então usamos uma
+própria. Não custa nada e não é preciso instalar programa no computador.
 
-1. **No seu computador** (com navegador), instale o rclone
-   (<https://rclone.org/downloads/>) e rode:
-   ```bash
-   rclone authorize "drive" --drive-scope drive.file
-   ```
-   Faça login com a conta Google que vai guardar os backups. O comando
-   imprime um token JSON: copie-o.
-2. **Na VPS:**
-   ```bash
-   mkdir -p ~/.config/rclone
-   docker run -it --rm -v ~/.config/rclone:/config/rclone rclone/rclone config
-   ```
-   `n` (novo remote) → nome `gdrive` → tipo `drive` → client_id e
-   client_secret em branco → scope `drive.file` → root_folder_id e
-   service_account_file em branco → advanced `n` → **auto config `n`** →
-   cole o token do passo 1 → shared drive `n` → `y` para salvar → `q`.
+**No navegador**, em <https://console.cloud.google.com>, num projeto da conta:
+
+1. **APIs e serviços → Biblioteca → Google Drive API → Ativar.**
+2. **Google Auth Platform → Começar:** nome do app, e-mail, público
+   **Externo**.
+3. **Público → Publicar app.** Em "Teste", a autorização vence em uma semana e
+   o backup para.
+4. **Clientes → Criar cliente → App para computador.** Deixe abertos o ID e a
+   chave secreta.
+
+**Na VPS:**
+
+```bash
+deploy/scripts/09-autorizar-drive-backup.sh
+```
+
+O script pede o ID e a chave secreta, mostra um link para autorizar no
+navegador e pede o endereço da página que "não abriu" no fim. Ele testa o
+acesso antes de gravar `~/.config/rclone/rclone.conf`.
 
 O escopo `drive.file` deixa o rclone ver só os arquivos que ele mesmo criou,
-não o resto do Drive da conta.
+não o resto do Drive da conta. Isso vale por credencial: se ela for trocada, os
+backups antigos continuam no Drive, mas o script não os enxerga mais (nem para
+apagar os vencidos).
 
 ### 5. Primeiro backup, agendamento e teste de restauração
 
