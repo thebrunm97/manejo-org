@@ -31,6 +31,7 @@ import {
   ShieldAlert,
   Settings,
 } from "lucide-react";
+import { ProductTour } from '../components/Common/ProductTour';
 
 // ==================================================================
 // ||                    COMPONENTS HELPERS                        ||
@@ -182,6 +183,7 @@ const PmoCard: React.FC<PmoCardProps> = ({
           </button>
 
           <button
+            data-guia="planos-ativar"
             onClick={() => onActivate(pmo.id)}
             className={`p-2 rounded-lg transition-colors ${isActive
                 ? "text-green-600 cursor-default"
@@ -197,6 +199,7 @@ const PmoCard: React.FC<PmoCardProps> = ({
 
           {/* Secondary Actions */}
           <button
+            data-guia="planos-editar"
             onClick={() => navigate(`/pmo/${pmo.id}/editar`)}
             className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
             title="Editar Plano"
@@ -271,6 +274,7 @@ const PlanosManejoList: React.FC = () => {
 
   return (
     <div className="p-4 md:p-8 min-h-full pb-20">
+      <ProductTour tela="planos" ready={!listLoading} />
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
@@ -283,6 +287,7 @@ const PlanosManejoList: React.FC = () => {
         </div>
         {!isConvencional && (
           <button
+            data-guia="planos-novo"
             onClick={() => navigate("/pmo/novo")}
             className="
                           inline-flex items-center justify-center gap-2 
@@ -314,6 +319,7 @@ const PlanosManejoList: React.FC = () => {
             Sua propriedade atual está configurada na modalidade <strong>Convencional</strong>.
           </p>
           <button
+            data-guia="planos-bloqueado"
             onClick={() => navigate("/propriedade")}
             className="inline-flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-semibold shadow-sm transition-all hover:shadow-md"
           >
@@ -364,7 +370,7 @@ const PlanosManejoList: React.FC = () => {
           <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-slate-100 mb-4">
             <FileQuestion className="h-8 w-8 text-slate-400" />
           </div>
-          <h3 className="text-lg font-medium text-slate-900">
+          <h3 data-guia="planos-vazio" className="text-lg font-medium text-slate-900">
             Nenhum plano encontrado
           </h3>
           <p className="mt-1 text-sm text-slate-500 max-w-sm mx-auto">

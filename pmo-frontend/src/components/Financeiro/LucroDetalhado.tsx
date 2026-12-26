@@ -29,7 +29,7 @@ export const FiltrosLucro: React.FC<Props> = ({ linhas, filtros, onFiltros }) =>
 
     return (
         <section aria-label="Filtros" className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div data-guia="financeiro-filtros" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {DIMENSOES.map(d => {
                     const { itens, temSem } = opcoesDe(linhas, filtros, d);
                     return (
@@ -71,7 +71,7 @@ export const ListaLucro: React.FC<Props> = ({ linhas, filtros, onFiltros }) => {
     return (
         <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
             <h3 className="font-bold text-slate-800 mb-3">Lucro por</h3>
-            <div className="grid grid-cols-2 gap-1 p-1 mb-4 bg-slate-100 rounded-xl" role="group" aria-label="Lucro por">
+            <div data-guia="financeiro-lucro" className="grid grid-cols-2 gap-1 p-1 mb-4 bg-slate-100 rounded-xl" role="group" aria-label="Lucro por">
                 {DIMENSOES.map(d => (
                     <button key={d} type="button" aria-pressed={dimensao === d} onClick={() => setDimensao(d)}
                         className={`min-h-11 px-2 rounded-lg text-sm font-semibold ${dimensao === d ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'}`}>

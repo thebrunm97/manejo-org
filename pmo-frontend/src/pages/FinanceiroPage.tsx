@@ -27,6 +27,7 @@ import { FiltrosLucro, ListaLucro } from '../components/Financeiro/LucroDetalhad
 import { useTransacoes } from '../hooks/financeiro/useTransacoes';
 import TransacoesTable from '../components/Financeiro/TransacoesTable';
 import TransacaoDialog from '../components/Financeiro/TransacaoDialog';
+import { ProductTour } from '../components/Common/ProductTour';
 import { CURRENCY_SYMBOL, dinheiro } from '../utils/currency';
 
 const FinanceiroPage: React.FC = () => {
@@ -57,6 +58,12 @@ const FinanceiroPage: React.FC = () => {
         refetchStats();
     }, [transacoes, refetchStats]);
 
+    // Os lançamentos se atualizam sozinhos; a recarga não pode fechar o tutorial no meio.
+    const [carregou, setCarregou] = useState(false);
+    React.useEffect(() => {
+        if (!loading && !loadingTransacoes) setCarregou(true);
+    }, [loading, loadingTransacoes]);
+
     // Com filtro, a lista de baixo mostra só o que entrou na conta.
     const transacoesVisiveis = useMemo(() => {
         if (!temFiltro) return transacoes;
@@ -79,6 +86,7 @@ const FinanceiroPage: React.FC = () => {
 
     return (
         <div className="p-4 md:p-8 space-y-8 bg-slate-50 min-h-screen pb-20">
+            <ProductTour tela="financeiro" ready={carregou} />
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -88,6 +96,7 @@ const FinanceiroPage: React.FC = () => {
 
                 <div className="flex flex-wrap items-center gap-3">
                     <button
+                        data-guia="financeiro-nova"
                         onClick={() => setIsTransacaoModalOpen(true)}
                         className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 hover:shadow-md transition-all flex-1 md:flex-none justify-center"
                     >
@@ -96,7 +105,7 @@ const FinanceiroPage: React.FC = () => {
                     </button>
 
                     <div className="relative inline-block">
-                        <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-sm">
+                        <div data-guia="financeiro-ano" className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-sm">
                             <Calendar size={18} className="text-slate-400" />
                             <select 
                                 value={selectedYear}
@@ -235,7 +244,7 @@ interface SummaryCardProps {
 
 const SummaryCard: React.FC<SummaryCardProps> = ({ title, value, icon, colorClass, trend, isPercent }) => {
     return (
-        <div className="min-w-0 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+        <div data-guia="financeiro-resumo" className="min-w-0 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-4">
                 <div className="p-2.5 bg-slate-50 rounded-xl">
                     {icon}

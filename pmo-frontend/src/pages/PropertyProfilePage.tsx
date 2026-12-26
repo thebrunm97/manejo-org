@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ProductTour } from '../components/Common/ProductTour';
 import { Home, MapPin, FileText, Calendar, Layers, Save, ArrowLeft, Info, Landmark, Shield, CheckCircle2, ChevronRight, Users, Building2, Trash2, CloudDownload, Bot, Loader2 as Spinner, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../supabaseClient';
@@ -286,6 +287,7 @@ const PropertyProfilePage: React.FC = () => {
 
     return (
         <div className="max-w-5xl mx-auto pb-24 md:pb-16 px-1 sm:px-4">
+            <ProductTour tela="propriedade" />
             {/* Header section */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6 mb-5 md:mb-8 mt-2">
                 <div className="flex items-center gap-4">
@@ -376,6 +378,7 @@ const PropertyProfilePage: React.FC = () => {
                                     key={id}
                                     type="button"
                                     role="tab"
+                                    data-guia={`propriedade-${id}`}
                                     aria-selected={ativa}
                                     onClick={() => setActiveTab(id)}
                                     className={cn(
@@ -852,6 +855,7 @@ const PropertyProfilePage: React.FC = () => {
                             </div>
                             <button
                                 type="submit"
+                                data-guia="propriedade-salvar"
                                 disabled={saving || (activeTab === 'seguranca' && !isAuthorized)}
                                 className={cn(
                                     "w-full md:w-auto flex items-center justify-center gap-3 px-12 py-3 md:py-5 min-h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl md:rounded-[1.5rem] font-bold tracking-tight transition-all hover:shadow-2xl hover:shadow-emerald-500/40 disabled:opacity-50 active:scale-[0.98] group",

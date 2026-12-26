@@ -18,6 +18,33 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.28.0",
+        date: "2026-12-26",
+        title: "Tutorial em todas as seções",
+        description: "O passo a passo que já existia no painel, no caderno e no mapa chegou às outras telas do menu.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Tutoriais: planos de manejo, financeiro, dados da propriedade, perfil, mural e cooperativa. Toque no \"?\" para rever."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Painel do talhão no celular: nome inteiro, botões com nome e menos espaço em branco."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Canteiros: largura e comprimento não ficam mais um por cima do outro, e dá para editar e excluir pelo celular.",
+                    "Talhão sem desenho: \"Demarcar área no mapa\" abre o mapa e guarda a área no próprio talhão, sem criar outro."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.27.0",
         date: "2026-12-26",
         title: "Descubra o que dá lucro",

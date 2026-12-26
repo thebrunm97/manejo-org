@@ -17,6 +17,7 @@ const MapaPropriedade: React.FC = () => {
     const [selectedTalhao, setSelectedTalhao] = useState<Talhao | null>(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isEditingPolygon, setIsEditingPolygon] = useState(false);
+    const [isDrawingMode, setIsDrawingMode] = useState(false);
     const [loading, setLoading] = useState(true);
     // O spinner de tela cheia é só da PRIMEIRA carga. Antes, toda recarga da
     // lista (depois de editar um talhão, criar um canteiro, excluir algo) ligava
@@ -76,8 +77,11 @@ const MapaPropriedade: React.FC = () => {
 
     const handleHideDrawer = () => {
         setIsDrawerOpen(false);
-        setIsEditingPolygon(true);
         setViewMode('mapa');
+        // Sem área ainda não há pontos para arrastar: é desenhar do zero, para este
+        // mesmo talhão (ele continua selecionado).
+        if (selectedTalhao?.geometry) setIsEditingPolygon(true);
+        else setIsDrawingMode(true);
     };
 
     const handleDeleteTalhao = async (id: number | string) => {
@@ -215,6 +219,8 @@ const MapaPropriedade: React.FC = () => {
                     isDrawerOpen={isDrawerOpen}
                     isEditingPolygon={isEditingPolygon}
                     setIsEditingPolygon={setIsEditingPolygon}
+                    isDrawingMode={isDrawingMode}
+                    setIsDrawingMode={setIsDrawingMode}
                     pmoId={profile?.pmo_ativo_id}
                     onZonalNDVI={setNdviPorTalhao}
                     centerCoords={currentPropriedade?.latitude && currentPropriedade?.longitude ? {
