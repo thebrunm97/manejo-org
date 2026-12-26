@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { User, Mail, Phone, Shield, Save, Camera, Lock, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchUserProfile, updateUserProfile, uploadAvatar, obterUrlAssinadaAvatar } from '../services/profileService';
-import { formatPhoneBR } from '../utils/masks';
+import { formatarTelefone } from '../utils/masks';
 import { useAppNavigation } from '../hooks/navigation/useAppNavigation';
 import { toast } from 'react-toastify';
 import { emailVisivel } from '../utils/emailTecnico';
@@ -23,6 +23,8 @@ const ProfilePage: React.FC = () => {
         email: emailVisivel(user?.email),
         avatar_url: ''
     });
+    /** Como veio do banco. Só um número que a pessoa mudou é regravado. */
+    const telefoneSalvo = useRef('');
     const [avatarSrc, setAvatarSrc] = useState<string | null>(null);
 
     useEffect(() => {
@@ -32,10 +34,11 @@ const ProfilePage: React.FC = () => {
             try {
                 const result = await fetchUserProfile(user.id);
                 if (result.success && result.data) {
+                    telefoneSalvo.current = result.data.telefone || '';
                     setFormData(prev => ({
                         ...prev,
                         nome: result.data?.nome || '',
-                        telefone: formatPhoneBR(result.data?.telefone || ''),
+                        telefone: formatarTelefone(result.data?.telefone || ''),
                         role: (result.data as any).role || 'user',
                         avatar_url: result.data?.avatar_url || ''
                     }));
@@ -66,7 +69,7 @@ const ProfilePage: React.FC = () => {
         const { name, value } = e.target;
 
         if (name === 'telefone') {
-            setFormData(prev => ({ ...prev, [name]: formatPhoneBR(value) }));
+            setFormData(prev => ({ ...prev, [name]: formatarTelefone(value) }));
         } else {
             setFormData(prev => ({ ...prev, [name]: value }));
         }
@@ -78,7 +81,8 @@ const ProfilePage: React.FC = () => {
 
         // Validação básica de telefone (mínimo 10 dígitos: (99) 9999-9999)
         const phoneDigits = formData.telefone.replace(/\D/g, '');
-        if (phoneDigits.length > 0 && phoneDigits.length < 10) {
+        const telefoneMudou = formData.telefone !== formatarTelefone(telefoneSalvo.current);
+        if (telefoneMudou && phoneDigits.length > 0 && phoneDigits.length < 10) {
             toast.warning('O WhatsApp deve ter pelo menos 10 dígitos');
             return;
         }
@@ -87,11 +91,12 @@ const ProfilePage: React.FC = () => {
         try {
             const result = await updateUserProfile(user.id, {
                 nome: formData.nome,
-                telefone: phoneDigits,
+                ...(telefoneMudou && { telefone: phoneDigits }),
                 avatar_url: formData.avatar_url
             });
 
             if (result.success) {
+                if (telefoneMudou) telefoneSalvo.current = phoneDigits;
                 toast.success('Perfil atualizado com sucesso!');
             } else {
                 toast.error(result.error || 'Erro ao atualizar perfil');
@@ -285,7 +290,8 @@ const ProfilePage: React.FC = () => {
                                     name="telefone"
                                     value={formData.telefone}
                                     onChange={handleChange}
-                                    placeholder="(00) 00000-0000"
+                                    inputMode="tel"
+                                    placeholder="(34) 99999-0000 ou +258 84 123 4567"
                                     className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all bg-slate-50/30"
                                 />
                                 <div className="bg-green-50 p-3 rounded-lg border border-green-100 mt-2">

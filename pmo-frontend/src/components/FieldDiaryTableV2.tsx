@@ -17,6 +17,7 @@ import {
 import { FieldDiaryFilters } from '../hooks/useFieldDiary';
 import { formatDateBR, formatComplianceMessage } from '../utils/formatters';
 import { AlertTriangle } from 'lucide-react'; // Already used
+import { useIsMobile } from '../hooks/useIsMobile';
 import { SignedAudioPlayer } from './shared/SignedAudioPlayer';
 
 interface FieldDiaryTableV2Props {
@@ -88,6 +89,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
     onGerarRastreabilidade
 }) => {
     // --- UI STATE ONLY (Filter Popover) ---
+    const telaPequena = useIsMobile(768); // `md` do Tailwind
     const [filterAnchorEl, setFilterAnchorEl] = React.useState<null | HTMLElement>(null);
     const [activeFilterColumn, setActiveFilterColumn] = React.useState<string | null>(null);
     // For positioning the popover
@@ -447,7 +449,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
             ) : (
                 <>
                     {/* --- DESKTOP TABLE --- */}
-                    <div className="hidden md:block w-full max-w-full overflow-x-auto border border-gray-200 rounded-lg shadow-sm bg-white min-w-0">
+                    {!telaPequena && <div className="w-full max-w-full overflow-x-auto border border-gray-200 rounded-lg shadow-sm bg-white min-w-0">
                         <table className="min-w-[800px] w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
                                 <tr>
@@ -550,10 +552,10 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                 })}
                             </tbody>
                         </table>
-                    </div>
+                    </div>}
 
                     {/* --- MOBILE CARDS --- */}
-                    <div className="flex md:hidden flex-col gap-2">
+                    {telaPequena && <div className="flex flex-col gap-2">
                         {registros.map((reg) => {
                             const isCancelled = reg.tipo_atividade === ActivityType.CANCELADO;
                             const borderColor = getMobileBorderColor(reg.tipo_atividade);
@@ -593,17 +595,13 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                             <>
                                                 <p className="text-[10px] uppercase font-bold text-gray-500 mt-2 mb-1">Observações</p>
                                                 {formatComplianceMessage(reg.observacao_original) ? (
-                                                    <div className="relative flex items-center group cursor-pointer mt-2 w-fit">
-                                                        <div className="flex items-center gap-2 p-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md">
+                                                    <details className="mt-2 rounded-md border border-amber-200 bg-amber-50 text-sm text-amber-800">
+                                                        <summary className="flex min-h-11 cursor-pointer items-center gap-2 p-3 font-bold">
                                                             <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
-                                                            <span className="font-bold">Ver Alerta de Compliance</span>
-                                                        </div>
-                                                        <div className="absolute bottom-full left-0 mb-2 hidden group-hover:block group-active:block w-72 p-4 text-sm text-amber-900 bg-white border border-amber-200 rounded-lg shadow-2xl z-50 pointer-events-none">
-                                                            <div className="absolute top-full left-4 -mt-[1px] border-4 border-transparent border-t-amber-200"></div>
-                                                            <p className="font-bold mb-1 uppercase tracking-widest text-[10px] text-amber-600">Alerta de Compliance</p>
-                                                            {formatComplianceMessage(reg.observacao_original)}
-                                                        </div>
-                                                    </div>
+                                                            Ver Alerta de Compliance
+                                                        </summary>
+                                                        <div className="px-3 pb-3">{formatComplianceMessage(reg.observacao_original)}</div>
+                                                    </details>
                                                 ) : hasAlert ? (
                                                     <div className="flex items-center gap-1 bg-orange-50 border border-orange-200 rounded-lg p-1.5">
                                                         {alertIcon} <span className="text-sm text-orange-800 font-medium">Registro Automático</span>
@@ -655,7 +653,7 @@ const FieldDiaryTableV2: React.FC<FieldDiaryTableV2Props> = ({
                                 </div>
                             );
                         })}
-                    </div>
+                    </div>}
 
                     {/* SHARED PAGINATION CONTROLS (native) */}
                     <div className="w-full max-w-full min-w-0 overflow-x-auto">

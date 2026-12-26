@@ -73,10 +73,9 @@ const App: React.FC = () => {
         <Suspense fallback={<LoadingFallback />}>
             <Routes>
 
-                {/* Rota de Debug (Visibilidade) - Acesso Livre (Híbrido) */}
-                <Route path="/lab" element={<DesignLab />} />
-                {/* Teste de layout do mapa (satelite real, talhoes ficticios) */}
-                <Route path="/teste-mapa" element={<TesteMapa />} />
+                {/* Telas de teste, com dados fictícios: só no ambiente de desenvolvimento */}
+                {import.meta.env.DEV && <Route path="/lab" element={<DesignLab />} />}
+                {import.meta.env.DEV && <Route path="/teste-mapa" element={<TesteMapa />} />}
                 {/* Redirect old mockup URLs to the synthesized home */}
                 <Route path="/mockup-landing" element={<Navigate to="/home" replace />} />
                 <Route path="/agronomy-mockup" element={<Navigate to="/home" replace />} />
@@ -240,15 +239,6 @@ const App: React.FC = () => {
                         element={
                             <DebugErrorBoundary name="MinhasCulturas">
                                 <MinhasCulturas />
-                            </DebugErrorBoundary>
-                        }
-                    />
-
-                    <Route
-                        path="/mural"
-                        element={
-                            <DebugErrorBoundary name="MuralDemandas">
-                                <MuralDemandas />
                             </DebugErrorBoundary>
                         }
                     />
