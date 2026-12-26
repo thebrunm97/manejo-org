@@ -22,6 +22,7 @@ Especializada para o Formulário 06 (Aquisição).
 Função polimórfica que lida com operações técnicas específicas.
 - **Tipos de Operação:** `Limpeza`, `Propagacao`, `Manejo`, `Compostagem`.
 - **Diferencial:** Aceita uma estrutura JSON flexível para `detalhes_arg`, permitindo campos específicos para cada tipo de tarefa (ex: temperatura da pilha de compostagem).
+- **Propagacao / Plantio:** `sistema_organico` no payload é `true`, `false` ou ausente. Ausente grava vazio ("não informado"); a modalidade do talhão não é usada (DT-175).
 - **Compostagem:** grava só no `caderno_campo`, com os mesmos campos do app em `detalhes_tecnicos` (`acao`, `n_pilha`, `ingredientes`, `temperatura`). `acao`: `Nova Pilha`, `Revirada`, `Temperatura`, `Agua` ou `Uso`. A pilha não precisa ter sido cadastrada antes.
 - **Hardening (Zero-Trust):** Inclui validação server-side via `is_chemical_input`. Esta função consulta a tabela `insumos_proibidos` dinamicamente. Se o talhão for `ORGANICO` ou `TRANSICAO`, a função bloqueia sumariamente qualquer insumo que conste na blacklist química, retornando um erro `P0001` (Raise Exception).
 
@@ -186,7 +187,7 @@ O produtor desiste da oferta que a cooperativa ainda não respondeu (`cancelada`
 ## 2.6. RPCs do Perfil, do Plano e do Monitor
 
 ### `update_profile(p_updates jsonb)`
-Grava só os campos enviados do próprio perfil: `nome`, `telefone`, `avatar_url`, `pmo_ativo_id`, `propriedade_ativa_id`, `consentimento_replay_sessao` e `preferencia_resposta` (`texto`, `audio` ou `automatico`; vazio = o padrão do bot). Um campo fora dessa lista é ignorado.
+Grava só os campos enviados do próprio perfil: `nome`, `telefone`, `avatar_url`, `pmo_ativo_id`, `propriedade_ativa_id`, `consentimento_replay_sessao` e `preferencia_resposta` (`texto`, `audio` ou `automatico`; vazio = o padrão do bot). Um campo fora dessa lista é ignorado. `telefone` só aceita vazio (desconectar); um número enviado é ignorado, porque ele entra pelo código `CONECTAR` ou pelo cadastro no WhatsApp.
 
 ### `create_propagacao_item(p_pmo_id bigint, p_payload jsonb)`
 Item de semente ou muda da seção 9 do plano. Com `id` (uuid) no payload, repetir o envio devolve a mesma linha; um `id` usado em outro plano é recusado.

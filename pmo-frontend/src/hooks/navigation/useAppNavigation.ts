@@ -9,7 +9,6 @@ const ROUTE_PATHS: Partial<Record<keyof RootStackParamList, string>> = {
     [SCREENS.PMO_LIST]: '/planos',
     [SCREENS.MAP]: '/mapa',
     [SCREENS.NOTEBOOK]: '/caderno',
-    [SCREENS.CROPS]: '/culturas',
     [SCREENS.ADMIN]: '/admin',
     [SCREENS.CHANGELOG]: '/changelog',
     [SCREENS.PROFILE]: '/perfil',

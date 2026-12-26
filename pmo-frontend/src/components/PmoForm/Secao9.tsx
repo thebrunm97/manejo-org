@@ -6,14 +6,18 @@ import SectionShell from '../Plan/SectionShell';
 import PropagacaoCard from './cards/PropagacaoCard';
 import { supabase } from '../../supabaseClient';
 
-interface PropagacaoItem { id?: string; _id: string; tipo?: string; especies?: string; origem?: string; quantidade?: string; sistema_organico?: boolean; data_compra?: string; }
-interface Secao9Data { sementes_mudas_organicas?: PropagacaoItem[]; sementes_mudas_nao_organicas?: PropagacaoItem[]; tratamento_sementes_mudas?: { tratamento_sementes_mudas?: string }; manejo_producao_propria?: { manejo_producao_propria?: string }; postura_uso_materiais_transgenicos_organica?: { postura_uso_materiais_transgenicos_organica?: string }; cuidados_uso_materiais_transgenicos_nao_organica?: { cuidados_uso_materiais_transgenicos_nao_organica?: string };[key: string]: any; }
+interface PropagacaoItem { id?: string; _id: string; tipo?: string; especies?: string; origem?: string; quantidade?: string; sistema_organico?: boolean | null; data_compra?: string; }
+interface Secao9Data { sementes_mudas_organicas?: PropagacaoItem[]; sementes_mudas_nao_organicas?: PropagacaoItem[]; sementes_mudas_nao_informadas?: PropagacaoItem[]; tratamento_sementes_mudas?: { tratamento_sementes_mudas?: string }; manejo_producao_propria?: { manejo_producao_propria?: string }; postura_uso_materiais_transgenicos_organica?: { postura_uso_materiais_transgenicos_organica?: string }; cuidados_uso_materiais_transgenicos_nao_organica?: { cuidados_uso_materiais_transgenicos_nao_organica?: string };[key: string]: any; }
 interface Secao9Props {
     data: Secao9Data | null | undefined;
     onSectionChange: (d: Secao9Data) => void;
     /** O plano aberto na tela, que pode não ser o plano ativo do perfil. */
     pmoId?: string | null;
 }
+
+// Vazio é "não informado": não conta como orgânica nem como convencional.
+const LISTAS = ['sementes_mudas_organicas', 'sementes_mudas_nao_organicas', 'sementes_mudas_nao_informadas'] as const;
+const listaDe = (organico?: boolean | null) => organico == null ? LISTAS[2] : organico ? LISTAS[0] : LISTAS[1];
 
 const genId = () => crypto.randomUUID();
 const ehUuid = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
@@ -57,8 +61,7 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
                 
             if (propErr) throw propErr;
 
-            const organicas: PropagacaoItem[] = [];
-            const naoOrganicas: PropagacaoItem[] = [];
+            const listas: Record<string, PropagacaoItem[]> = Object.fromEntries(LISTAS.map(k => [k, []]));
 
             if (propData) {
                 propData.forEach((row: any) => {
@@ -72,8 +75,7 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
                         sistema_organico: row.sistema_organico,
                         data_compra: row.data_compra
                     };
-                    if (row.sistema_organico) organicas.push(item);
-                    else naoOrganicas.push(item);
+                    listas[listaDe(row.sistema_organico)].push(item);
                 });
             }
 
@@ -83,15 +85,12 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
                 const doPlano = Array.isArray(sd[chave]) ? (sd[chave] as PropagacaoItem[]) : [];
                 return [...daTabela, ...doPlano.filter(item => !item.id)];
             };
-            const novos = {
-                sementes_mudas_organicas: comOsDoPlano('sementes_mudas_organicas', organicas),
-                sementes_mudas_nao_organicas: comOsDoPlano('sementes_mudas_nao_organicas', naoOrganicas)
-            };
+            const novos = Object.fromEntries(LISTAS.map(k => [k, comOsDoPlano(k, listas[k])]));
             // Abrir a seção não é editar: só avisa o plano se algo mudou.
             const resumo = (itens?: PropagacaoItem[]) => JSON.stringify((itens || []).map(i =>
                 [i.id, i.tipo, i.especies, i.origem, i.quantidade, i.sistema_organico, i.data_compra].map(v => v ?? null)));
-            const igual = (chave: keyof typeof novos) => resumo(sd[chave]) === resumo(novos[chave]);
-            if (!igual('sementes_mudas_organicas') || !igual('sementes_mudas_nao_organicas')) {
+            const igual = (chave: string) => resumo(sd[chave]) === resumo(novos[chave]);
+            if (!LISTAS.every(igual)) {
                 onSectionChange({ ...sd, ...novos });
             }
         } catch (err: any) {
@@ -120,7 +119,8 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
 
     const edit = (lk: string, it: PropagacaoItem) => { 
         setListKey(lk); 
-        setEi({ ...it }); 
+        // Item antigo pode não ter o campo: vale a lista em que ele já está.
+        setEi({ ...it, sistema_organico: it.sistema_organico ?? (lk === LISTAS[2] ? null : lk === LISTAS[0]) });
         setSugestaoAtual(null);
         setMOpen(true); 
     };
@@ -129,8 +129,8 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
         setSugestaoAtual(suggestion);
         setPendingSuggestionRemove(() => onRemove || null);
         
-        const isOrg = suggestion.sistema_organico !== false; // Padrão orgânico se não especificado
-        setListKey(isOrg ? 'sementes_mudas_organicas' : 'sementes_mudas_nao_organicas');
+        const organico = typeof suggestion.sistema_organico === 'boolean' ? suggestion.sistema_organico : null;
+        setListKey(listaDe(organico));
         
         let inferredType = suggestion.tipo || 'semente';
         if (suggestion.unidade === 'mudas' || suggestion.unidade === 'muda') inferredType = 'muda';
@@ -141,7 +141,7 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
             especies: suggestion.insumo_cultura || suggestion.especies || '',
             origem: suggestion.fornecedor || suggestion.origem || '',
             quantidade: suggestion.quantidade ? `${suggestion.quantidade} ${suggestion.unidade || ''}`.trim() : '',
-            sistema_organico: isOrg,
+            sistema_organico: organico,
             data_compra: suggestion.data_compra || diaLocal()
         });
         setMOpen(true);
@@ -212,11 +212,17 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
             }
 
             // Update local state
-            const l = Array.isArray(sd[listKey]) ? [...(sd[listKey] as PropagacaoItem[])] : [];
-            const idx = l.findIndex(i => i._id === ei._id);
+            // O item muda de lista quando a resposta sobre ser orgânico muda.
             const finalEi = { ...ei, id: insertedId };
-            if (idx >= 0) l[idx] = finalEi; else l.push(finalEi);
-            onSectionChange({ ...sd, [listKey]: l }); 
+            const destino = listaDe(ei.sistema_organico);
+            const novas: Record<string, PropagacaoItem[]> = {};
+            LISTAS.forEach(k => {
+                const l = Array.isArray(sd[k]) ? [...(sd[k] as PropagacaoItem[])] : [];
+                const idx = l.findIndex(i => i._id === ei._id);
+                if (k !== destino) novas[k] = l.filter(i => i._id !== ei._id);
+                else { if (idx >= 0) l[idx] = finalEi; else l.push(finalEi); novas[k] = l; }
+            });
+            onSectionChange({ ...sd, ...novas });
             
             setMOpen(false); 
             setEi(null);
@@ -259,6 +265,16 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
 
             {loading && <div className="text-sm text-green-700 font-medium mb-4 animate-pulse">Carregando dados e sincronizando com a base...</div>}
 
+            {!!sd.sementes_mudas_nao_informadas?.length && (
+                <div className="border border-amber-300 bg-amber-50 rounded-lg p-4 mb-3">
+                    <p className="flex items-center gap-2 font-bold text-sm text-amber-900"><AlertTriangle size={18} className="shrink-0" />Falta informar se é orgânica</p>
+                    <p className="text-sm text-amber-800 mt-1 mb-3">Toque em editar e diga se a semente ou muda é orgânica ou não.</p>
+                    <div className="flex flex-col gap-2">
+                        {sd.sementes_mudas_nao_informadas.map(it => <PropagacaoCard key={it._id} item={it} onEdit={() => edit(LISTAS[2], it)} onDelete={() => del(LISTAS[2], it._id)} />)}
+                    </div>
+                </div>
+            )}
+
             <div className="flex flex-col gap-3">
                 <AP title="9.1. Origem das sementes/mudas (Produção Orgânica)" defaultOpen>
                     <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg mb-3 text-sm text-amber-800"><AlertTriangle size={18} className="mt-0.5 shrink-0" /><span>Atenção: O uso de sementes não orgânicas requer justificativa e autorização prévia.</span></div>
@@ -288,7 +304,7 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
                     <div><label className={lCls}>Origem (Fornecedor)</label><input placeholder="Ex: Sementes Isla" value={ei?.origem || ''} onChange={e => setEi(p => p ? { ...p, origem: e.target.value } : null)} className={iCls} /></div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div><label className={lCls}>Quantidade</label><input placeholder="Ex: 50g" value={ei?.quantidade || ''} onChange={e => setEi(p => p ? { ...p, quantidade: e.target.value } : null)} className={iCls} /></div>
-                        {listKey === 'sementes_mudas_organicas' && <div><label className={lCls}>Certificação Orgânica?</label><div className="flex gap-4 mt-2"><label className="flex items-center gap-1.5 cursor-pointer text-sm"><input type="radio" checked={ei?.sistema_organico === true} onChange={() => setEi(p => p ? { ...p, sistema_organico: true } : null)} className="w-4 h-4 accent-green-600" />Sim</label><label className="flex items-center gap-1.5 cursor-pointer text-sm"><input type="radio" checked={ei?.sistema_organico === false} onChange={() => setEi(p => p ? { ...p, sistema_organico: false } : null)} className="w-4 h-4" />Não</label></div></div>}
+                        <div><label className={lCls}>Certificação Orgânica?</label><div className="flex gap-4 mt-2"><label className="flex items-center gap-1.5 cursor-pointer text-sm"><input type="radio" checked={ei?.sistema_organico === true} onChange={() => setEi(p => p ? { ...p, sistema_organico: true } : null)} className="w-4 h-4 accent-green-600" />Sim</label><label className="flex items-center gap-1.5 cursor-pointer text-sm"><input type="radio" checked={ei?.sistema_organico === false} onChange={() => setEi(p => p ? { ...p, sistema_organico: false } : null)} className="w-4 h-4" />Não</label></div></div>
                     </div>
                 </div>
                 <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-200"><button type="button" onClick={() => { setMOpen(false); setSugestaoAtual(null); }} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-md">Cancelar</button><button type="button" onClick={saveModal} disabled={loading} className="px-4 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 font-medium disabled:opacity-50">{loading ? 'Salvando...' : 'Salvar'}</button></div>

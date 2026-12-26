@@ -83,12 +83,12 @@ export async function fetchUserProperties(userId: string): Promise<FetchResult<a
  * Atualiza os dados do perfil do usuário.
  * 
  * @param userId - ID do usuário
- * @param data - Dados para atualizar (nome, telefone)
+ * @param data - Dados para atualizar (nome, foto, formato da resposta). O WhatsApp entra só pelo código CONECTAR.
  * @returns SaveResult indicando sucesso ou erro
  */
 export async function updateUserProfile(
     _userId: string,
-    data: { nome?: string; telefone?: string; avatar_url?: string; preferencia_resposta?: PreferenciaResposta }
+    data: { nome?: string; avatar_url?: string; preferencia_resposta?: PreferenciaResposta }
 ): Promise<SaveResult> {
     try {
         const { error } = await supabase.rpc('update_profile', {
