@@ -32,18 +32,27 @@ export const ProductTour: React.FC<ProductTourProps> = ({ ready = true }) => {
             let menuAberto = false;
             let espera: ReturnType<typeof setTimeout> | undefined;
 
+            // A biblioteca só confere se o alvo cabe na janela. Num menu com rolagem ele
+            // pode "caber" e estar escondido atrás do rodapé: rolamos nós mesmos.
+            const mostrar = (indice: number) => {
+                if (passos[indice].noMenu) {
+                    acharAlvo(passos[indice].alvo)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+                }
+                driverObj.moveTo(indice);
+            };
+
             const irPara = (indice: number) => {
                 if (espera) return; // menu ainda abrindo ou fechando
                 if (!passos[indice]) return encerrar();
 
                 const precisaMenu = !!botaoMenu && !!passos[indice].noMenu;
-                if (precisaMenu === menuAberto) return driverObj.moveTo(indice);
+                if (precisaMenu === menuAberto) return mostrar(indice);
 
                 menuAberto = precisaMenu;
                 pedirMenu(menuAberto);
                 espera = setTimeout(() => {
                     espera = undefined;
-                    driverObj.moveTo(indice);
+                    mostrar(indice);
                 }, ESPERA_MENU_MS);
             };
             const avancar = () => irPara((driverObj.getActiveIndex() ?? 0) + 1);
