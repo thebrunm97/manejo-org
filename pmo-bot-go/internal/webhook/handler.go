@@ -40,8 +40,8 @@ import (
 // ---------------------------------------------------------------------------
 
 type Config struct {
-	Token           string
-	MaxMessageAge   float64
+	Token         string
+	MaxMessageAge float64
 	// MaxDelayedAge (segundos) é o limite estendido para mensagens do mesmo dia
 	// que chegaram atrasadas — ver antigaDemais. Zero desliga a extensão.
 	MaxDelayedAge   float64
@@ -492,6 +492,9 @@ func (h *Handler) executarConfirmado(ctx context.Context, phone string, rec *gua
 	}
 
 	msg, ok := mensagemDoResultadoAprovado(result)
+	if utils.EhMocambique(phone) {
+		msg = resultadoMZ.Replace(msg)
+	}
 	if !ok {
 		log.Printf("❌ [HITL] Ferramenta %s não gravou após SIM: %v", toolName, result)
 	} else if p := state.IniciarComplementoCompra(h.cfg.HistoryManager, phone, result); p != "" {
@@ -526,6 +529,13 @@ func (h *Handler) responderConfirmacao(phone, texto, resposta string, textoNoPai
 		}
 	}
 }
+
+// resultadoMZ passa o texto fixo do resultado para o português de Moçambique,
+// como o pedido de confirmação já faz (ptMZ, em state).
+var resultadoMZ = strings.NewReplacer(
+	"registrad", "registad", "o registro", "o registo", "Registro confirmado", "Registo confirmado",
+	"salva com sucesso", "guardada com sucesso", "Gravei ", "Guardei ", "gravado", "guardado", "gravar", "guardar",
+)
 
 // mensagemDoResultadoAprovado traduz o retorno da ferramenta executada após o
 // SIM em texto para o produtor. ok=false quando não gravou: nesse caso nunca
@@ -912,8 +922,8 @@ func (h *Handler) verifyToken(received string) bool {
 	return hmac.Equal([]byte(received), []byte(h.cfg.Token))
 }
 
-// sendDebouncedWarning envia uma mensagem de erro proativa via WhatsApp quando o 
-// produtor sofre um rate limit ou a fila enche. O debounce usa o WarningLimiter 
+// sendDebouncedWarning envia uma mensagem de erro proativa via WhatsApp quando o
+// produtor sofre um rate limit ou a fila enche. O debounce usa o WarningLimiter
 // para garantir que o usuário receba no máximo 1 aviso a cada X minutos.
 func (h *Handler) sendDebouncedWarning(ctx context.Context, from string) {
 	if h.cfg.WhatsAppClient == nil {

@@ -34,3 +34,21 @@ func TestMensagemDoResultadoAprovado(t *testing.T) {
 		}
 	}
 }
+
+// Em Moçambique o pedido dizia "registo" e o resultado, depois do SIM,
+// "registrado": o mesmo atendimento em dois portugueses.
+func TestResultadoEmPortuguesDeMocambique(t *testing.T) {
+	for entrada, quer := range map[string]string{
+		"Plantio de couve registrado com sucesso.":               "✅ Plantio de couve registado com sucesso.",
+		"Venda de alface (10 pés) para 'Ana' salva com sucesso.": "✅ Venda de alface (10 pés) para 'Ana' guardada com sucesso.",
+		"Erro no banco de dados":                                 "❌ Não consegui fazer o registo. Por favor, envie de novo.",
+	} {
+		msg, _ := mensagemDoResultadoAprovado(entrada)
+		if got := resultadoMZ.Replace(msg); got != quer {
+			t.Errorf("%q: %q, queria %q", entrada, got, quer)
+		}
+	}
+	if msg, _ := mensagemDoResultadoAprovado(nil); resultadoMZ.Replace(msg) != "✅ *Registo confirmado e guardado.*" {
+		t.Errorf("sem mensagem: %q", resultadoMZ.Replace(msg))
+	}
+}
