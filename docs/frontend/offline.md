@@ -52,6 +52,13 @@ O botão **"Esperando envio: N"** só aparece quando há algo na fila (vermelho 
 algo foi recusado). Ele abre a lista, com o motivo da recusa e as opções de
 enviar agora, abrir o plano ou apagar.
 
+## Abrir o app sem internet
+
+`src/utils/semInternet.ts` guarda no aparelho quem entrou por último e uma cópia
+do perfil, sem telefone, CAR nem matrícula. Sem sinal, o app abre com essa cópia;
+se não houver cópia, mostra "tentar de novo" em vez de mandar para o cadastro.
+Sair da conta apaga tudo.
+
 ## Limites conhecidos
 
 - Dois aparelhos editando o mesmo registro: vale o último a chegar.

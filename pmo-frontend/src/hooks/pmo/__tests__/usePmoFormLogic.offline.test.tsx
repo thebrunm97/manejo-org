@@ -11,9 +11,7 @@ vi.mock('../../../services/cadernoService', () => ({ cadernoService: {} }));
 vi.mock('../../../services/pmoService', () => ({
     createPmo: vi.fn(),
     updatePmo: vi.fn(),
-    fetchPmoById: vi.fn(),
-    syncCulturasAnuais: vi.fn(),
-    syncManejoInsumos: vi.fn()
+    fetchPmoById: vi.fn()
 }));
 vi.mock('../../../context/AuthCoreContext', () => ({ useAuthCore: () => ({ user: { id: 'user-a' } }) }));
 

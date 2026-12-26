@@ -111,8 +111,7 @@ export function useTransacoes(propriedadeId: number | undefined) {
                     table: 'transacoes_financeiras',
                     filter: `propriedade_id=eq.${propriedadeId}`,
                 },
-                (payload) => {
-                    console.log('[useTransacoes] Mudança em tempo real detectada:', payload);
+                () => {
                     fetchTransacoes();
                 }
             )

@@ -18,6 +18,8 @@ export default defineConfig({
             injectRegister: 'auto',
             workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+                // Telas da administração e de desenvolvimento não vão para o celular do produtor.
+                globIgnores: ['**/{AdminDashboard,LiveChatMonitor,DesignLab,TesteMapa}-*'],
                 runtimeCaching: [
                     {
                         urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -49,7 +51,6 @@ export default defineConfig({
                     }
                 ]
             },
-            includeAssets: ['favicon.ico', 'robots.txt', 'apple-touch-icon.png'],
             manifest: {
                 name: 'ManejoOrg - Gestão Rural Sustentável',
                 short_name: 'ManejoOrg',

@@ -16,7 +16,7 @@ import { formatDateBR } from '../../utils/formatters';
 import { useIntersectionObserver } from '../../hooks/useIntersectionObserver';
 
 const RevealSection: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => {
-    const [ref, isVisible] = useIntersectionObserver({ threshold: 0.1 });
+    const [ref, isVisible] = useIntersectionObserver(0.1);
     return (
         <div 
             ref={ref as any} 

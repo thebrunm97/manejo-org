@@ -63,20 +63,17 @@ export async function goApiFetch(path: string, init: RequestInit = {}): Promise<
 // frontend não é o único cliente possível do endpoint. Esta lista aqui é só
 // para o TypeScript pegar erro de digitação em tempo de compilação, não uma
 // segunda camada de segurança.
-const RPCS_VIA_GATEWAY = [
-  'create_talhao',
-  'update_talhao',
-  'delete_talhao',
-  'create_caderno_registro',
-  'update_caderno_registro',
-  'delete_caderno_registro',
-  'rpc_update_propriedade',
-  'create_pmo',
-  'update_pmo',
-  'delete_pmo',
-] as const;
-
-export type RpcViaGateway = (typeof RPCS_VIA_GATEWAY)[number];
+export type RpcViaGateway =
+  | 'create_talhao'
+  | 'update_talhao'
+  | 'delete_talhao'
+  | 'create_caderno_registro'
+  | 'update_caderno_registro'
+  | 'delete_caderno_registro'
+  | 'rpc_update_propriedade'
+  | 'create_pmo'
+  | 'update_pmo'
+  | 'delete_pmo';
 
 /**
  * Erro de uma RPC. `status` só existe quando o servidor respondeu: sem ele, a

@@ -1,26 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 
-export const useIntersectionObserver = (options = {}) => {
+/** Fica `true` na primeira vez que o elemento aparece na tela. */
+export const useIntersectionObserver = (threshold = 0) => {
   const [isIntersecting, setIsIntersecting] = useState(false);
   const elementRef = useRef<any>(null);
 
   useEffect(() => {
+    const elemento = elementRef.current;
+    if (!elemento) return;
+
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setIsIntersecting(true);
-        // Once visible, we can stop observing if it's a "reveal" effect
-        if (elementRef.current) observer.unobserve(elementRef.current);
+        observer.disconnect();
       }
-    }, options);
+    }, { threshold });
+    observer.observe(elemento);
 
-    if (elementRef.current) {
-      observer.observe(elementRef.current);
-    }
-
-    return () => {
-      if (elementRef.current) observer.unobserve(elementRef.current);
-    };
-  }, [options]);
+    return () => observer.disconnect();
+  }, [threshold]);
 
   return [elementRef, isIntersecting];
 };

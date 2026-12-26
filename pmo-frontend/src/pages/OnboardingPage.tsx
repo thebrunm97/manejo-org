@@ -84,7 +84,7 @@ const OnboardingPage: React.FC = () => {
     }
 
     // 3. Coordenadas DMS (Google Maps: 19°01'29.5"S 48°32'43.8"W)
-    const dmsMatch = query.match(/(\d+)°(\d+)'([\d\.]+)"([NSns])[\s,]+(\d+)°(\d+)'([\d\.]+)"([EWew])/);
+    const dmsMatch = query.match(/(\d+)°(\d+)'([\d.]+)"([NSns])[\s,]+(\d+)°(\d+)'([\d.]+)"([EWew])/);
     if (dmsMatch) {
       const latD = parseInt(dmsMatch[1], 10);
       const latM = parseInt(dmsMatch[2], 10);

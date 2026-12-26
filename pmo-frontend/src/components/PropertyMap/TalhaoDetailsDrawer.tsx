@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
     X, Trash, Trash2, Sprout, Layers, FlaskConical, ChevronLeft, 
-    Save, CheckCircle2, AlertCircle, LayoutGrid, 
+    Save, AlertCircle, LayoutGrid, 
     Pencil, Droplets, TreePine, Loader2, Map, Plus
 } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { cn } from '../../utils/cn';
 
 interface Canteiro {
@@ -72,7 +73,6 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
         ph_solo: '', v_percent: '', materia_organica: '', fosforo: '', potassio: '', teor_argila: '', silte: '', areia: ''
     });
     const [unitMode] = useState<'percent' | 'g_kg'>('percent');
-    const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
     const [batchData, setBatchData] = useState({
         type: 'canteiro', baseName: '', width: '', length: '', quantity: 1, isBatch: false, startNumber: 1, depth: '', volume: '', isManualVolume: false
     });
@@ -163,9 +163,9 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
             };
             await onUpdateTalhao(talhao.id, d);
             setIsEditing(false);
-            setSnackbar({ open: true, message: 'Dados de solo atualizados!', severity: 'success' });
+            toast.success('Dados de solo atualizados!');
         } catch (error) {
-            setSnackbar({ open: true, message: 'Erro ao atualizar dados.', severity: 'error' });
+            toast.error('Erro ao atualizar dados.');
         } finally {
             setSaving(false);
         }
@@ -180,9 +180,9 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                 fill_color: talhaoEditData.fillColor, border_color: talhaoEditData.borderColor
             });
             setIsEditingTalhao(false);
-            setSnackbar({ open: true, message: 'Talhão atualizado!', severity: 'success' });
+            toast.success('Talhão atualizado!');
         } catch (error) {
-            setSnackbar({ open: true, message: 'Erro ao atualizar talhão.', severity: 'error' });
+            toast.error('Erro ao atualizar talhão.');
         } finally {
             setSaving(false);
         }
@@ -203,9 +203,9 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                 comprimento_metros: parseFloat(canteiroEditData.comprimento.replace(',', '.')) || null
             });
             setEditingCanteiroId(null);
-            setSnackbar({ open: true, message: 'Estrutura atualizada!', severity: 'success' });
+            toast.success('Estrutura atualizada!');
         } catch (error) {
-            setSnackbar({ open: true, message: 'Erro ao atualizar.', severity: 'error' });
+            toast.error('Erro ao atualizar.');
         } finally {
             setSaving(false);
         }
@@ -229,9 +229,9 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
             }
             await onCreateCanteiros(structs);
             setCreateModalOpen(false);
-            setSnackbar({ open: true, message: 'Estrutura criada!', severity: 'success' });
+            toast.success('Estrutura criada!');
         } catch (error) {
-            setSnackbar({ open: true, message: 'Erro ao criar.', severity: 'error' });
+            toast.error('Erro ao criar.');
         } finally {
             setSaving(false);
         }
@@ -684,14 +684,6 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                             <button onClick={()=>setShowDeleteTalhaoConfirm(false)} className="w-full py-4 text-slate-400 font-black uppercase tracking-widest text-[10px]">Manter Talhão</button>
                         </div>
                     </div>
-                </div>
-            )}
-
-            {snackbar.open && (
-                <div className={cn("fixed bottom-10 left-1/2 -translate-x-1/2 z-[4000] px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-300", snackbar.severity === 'success' ? "bg-emerald-600 text-white" : "bg-red-600 text-white")}>
-                    {snackbar.severity === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-                    <span className="text-xs font-black uppercase tracking-wider">{snackbar.message}</span>
-                    <button onClick={()=>setSnackbar({...snackbar, open: false})} className="ml-2 hover:opacity-70"><X size={14} /></button>
                 </div>
             )}
 
