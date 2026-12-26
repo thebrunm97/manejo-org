@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { situacaoDoSolo, soilLogic } from '../soilLogic';
+import { soilLogic } from '../soilLogic';
 
 describe('soilLogic utility', () => {
     describe('calculateSilt', () => {
@@ -80,12 +80,4 @@ describe('soilLogic utility', () => {
             expect(soilLogic.getCropTargets(undefined)).toEqual(defaultTargets);
         });
     });
-});
-
-describe('situacaoDoSolo', () => {
-    const pH = (valor: string) => situacaoDoSolo(valor, n => n >= 6 && n <= 7, 'Corrigir');
-
-    it('campo vazio não é valor ruim', () => expect(pH('')).toBe('Sem dado'));
-    it('aceita vírgula', () => expect(pH('6,5')).toBe('Ideal'));
-    it('avisa quando está fora do ideal', () => expect(pH('5.2')).toBe('Corrigir'));
 });

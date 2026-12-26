@@ -29,6 +29,7 @@ export interface Talhao {
     area_ha?: number;
     area_hectares?: number;
     cultura?: string;
+    ph_agua?: number;
     ph_solo?: number;
     v_percent?: number;
     teor_argila?: number;
