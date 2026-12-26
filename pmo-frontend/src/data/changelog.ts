@@ -18,6 +18,27 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.25.0",
+        date: "2026-12-26",
+        title: "O aplicativo mostra o caminho",
+        description: "Quem abre uma tela pela primeira vez agora vê, passo a passo, o que dá para fazer nela.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Tutoriais: o painel, o caderno e o mapa mostram o que fazer na primeira visita. Toque no \"?\" para rever."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Desenho do talhão: desfazer apaga só o último ponto, e não o desenho inteiro.",
+                    "Novo Talhão: o botão abre o mapa para desenhar, e no celular há como voltar para os cartões."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.24.1",
         date: "2026-12-26",
         title: "Sem barras de rolagem no celular",
@@ -44,8 +65,7 @@ export const changelogData: ChangelogEntry[] = [
                     "Sem internet: o aplicativo abre, você registra, e tudo vai para a nuvem quando o sinal voltar. Um botão mostra o que ainda falta enviar.",
                     "Texto ou áudio: escolha no seu perfil, ou na conversa, como o assistente responde.",
                     "Quem ajuda no sítio: veja no aplicativo quem são seus ajudantes, remova quem saiu e saiba quem fez cada registro.",
-                    "Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo.",
-                    "Tutoriais: o painel, o caderno e o mapa mostram o que fazer na primeira visita. Toque no \"?\" para rever."
+                    "Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo."
                 ]
             },
             {
@@ -61,7 +81,6 @@ export const changelogData: ChangelogEntry[] = [
                 items: [
                     "Plano de manejo: editar um plano que já existia não salvava. Agora salva.",
                     "Contorno dos talhões: voltou a aparecer no mapa.",
-                    "Desenho do talhão: desfazer apaga só o último ponto, e o botão Novo Talhão abre o mapa.",
                     "Letra branca: textos sumiam em celulares no modo escuro.",
                     "Duas compras na mesma mensagem: agora as duas são gravadas.",
                     "PDF do plano sai completo, e a etiqueta com QR code não sai mais em branco."
