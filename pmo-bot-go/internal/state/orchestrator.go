@@ -332,6 +332,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				if len(gravaram) == 0 {
 					corpo = o.encurtar(ctx, corpo, userMessage, usedTools, &usage)
 				}
+				if fonte == "" {
+					fonte = fonteDaJanelaMZ(corpo, resultados)
+				}
 				finalTexto = comFonte(corpo, fonte)
 				history[len(history)-1].Content = finalTexto
 			}
