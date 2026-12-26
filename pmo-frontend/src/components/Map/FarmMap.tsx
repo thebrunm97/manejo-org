@@ -1,3 +1,4 @@
+import { areaDoTalhao, formatArea } from '../../utils/areaDoTalhao';
 import React, {
     useMemo,
     useEffect,
@@ -945,7 +946,7 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
             {!isDrawingMode && !isEditingMode && centroids.map((c: any) => {
                 const selecionado = String(c.id) === String(selectedTalhaoId);
                 const cor = c.talhao.fillColor || c.talhao.cor || getCropColor(c.talhao.cultura);
-                const area = c.talhao.area_total_m2 || c.talhao.area_m2 || 0;
+                const area = areaDoTalhao(c.talhao);
 
                 // Impede que o toque no pino seja visto pelos handlers de
                 // gesto do próprio MapLibre (pan/zoom) antes do clique nativo
@@ -977,7 +978,7 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
                                 </span>
                                 <span className="flex flex-col leading-tight">
                                     <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                                        {area >= 10000 ? `${(area / 10000).toFixed(2)} ha` : `${Math.round(area)} m²`}
+                                        {formatArea(area)}
                                     </span>
                                     <span className="text-[13px] font-extrabold text-slate-900">
                                         {c.talhao.nome || 'Talhão'}

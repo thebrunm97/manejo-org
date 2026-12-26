@@ -9,6 +9,7 @@ import {
 import { toast } from 'react-toastify';
 import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, referenciaDaCultura, type MetodoPh } from '../../utils/referenciaSolo';
 import { cn } from '../../utils/cn';
+import { areaDoTalhao, formatArea } from '../../utils/areaDoTalhao';
 
 interface Canteiro {
     id: string | number;
@@ -248,7 +249,8 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
         }
     };
 
-    const areaFormatada = talhao?.area_ha?.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '--';
+    // Mesma conta do croqui e da etiqueta do mapa: as três telas mostram o mesmo número.
+    const [areaNumero, areaUnidade] = formatArea(talhao ? areaDoTalhao(talhao) : 0).split(' ');
     const argila = parseFloat(String(formData.teor_argila).replace(',', '.')) || 0;
     const silte = parseFloat(String(formData.silte).replace(',', '.')) || 0;
     const areia = parseFloat(String(formData.areia).replace(',', '.')) || 0;
@@ -386,7 +388,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                         <div className="grid grid-cols-3 gap-2">
                             <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
                                 <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
-                                    {areaFormatada}<span className="text-xs font-bold text-slate-400 ml-1">ha</span>
+                                    {areaNumero}<span className="text-xs font-bold text-slate-400 ml-1">{areaUnidade}</span>
                                 </span>
                                 <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">Área</span>
                             </div>

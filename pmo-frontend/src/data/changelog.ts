@@ -36,7 +36,9 @@ export const changelogData: ChangelogEntry[] = [
                 items: [
                     "Os dados da análise de solo e as cores do talhão agora ficam salvos. Antes, sumiam ao reabrir.",
                     "Fósforo: o ideal muda conforme a argila do solo. Sem a cultura ou a argila, o app pede a informação em vez de julgar.",
-                    "Mapa: ao tocar em um talhão, ele aparece inteiro acima do card, e o balão não cobre mais a etiqueta com o nome."
+                    "Mapa: ao tocar em um talhão, ele aparece inteiro acima do card, e o balão não cobre mais a etiqueta com o nome.",
+                    "Área do talhão: o croqui, o mapa e o card mostram o mesmo número. Antes, alguns apareciam com 0 m².",
+                    "Croqui e Satélite: o botão fica no alto da tela no celular, sem se esconder atrás da barra do aparelho."
                 ]
             }
         ]

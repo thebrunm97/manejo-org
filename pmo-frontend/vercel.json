@@ -1,6 +1,10 @@
 {
     "rewrites": [
         {
+            "source": "/api/v1/(.*)",
+            "destination": "https://bot.fyto.io/api/v1/$1"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }
