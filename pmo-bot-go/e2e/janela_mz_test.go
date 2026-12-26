@@ -25,14 +25,8 @@ func TestJanelaSementeiraMocambiqueE2E(t *testing.T) {
 	}
 	resposta := strings.ToLower(msgs[len(msgs)-1])
 
-	citaReferencia := false
-	for _, termo := range []string{"fao", "referência", "referencia", "zona agroecol"} {
-		if strings.Contains(resposta, termo) {
-			citaReferencia = true
-		}
-	}
-	if !citaReferencia {
-		t.Errorf("a resposta deveria dizer que é referência (FAO/zona agroecológica): %s", resposta)
+	if !strings.Contains(resposta, "fao") {
+		t.Errorf("a resposta deveria dizer que as datas são da FAO: %s", resposta)
 	}
 	if strings.Contains(resposta, "zarc") && !strings.Contains(resposta, "não") {
 		t.Errorf("não pode apresentar o dado de Moçambique como ZARC: %s", resposta)
