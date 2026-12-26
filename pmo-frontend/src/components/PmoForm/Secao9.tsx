@@ -1,4 +1,5 @@
 // src/components/PmoForm/Secao9.tsx — Zero MUI
+import { diaLocal } from '../../utils/datas';
 import React, { useState, ChangeEvent, useEffect } from 'react';
 import { ChevronDown, PlusCircle, Sprout, X, AlertTriangle, CheckCircle } from 'lucide-react';
 import SectionShell from '../Plan/SectionShell';
@@ -120,7 +121,7 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange }) => {
             origem: suggestion.fornecedor || suggestion.origem || '',
             quantidade: suggestion.quantidade ? `${suggestion.quantidade} ${suggestion.unidade || ''}`.trim() : '',
             sistema_organico: isOrg,
-            data_compra: suggestion.data_compra || new Date().toISOString().split('T')[0]
+            data_compra: suggestion.data_compra || diaLocal()
         });
         setMOpen(true);
     };

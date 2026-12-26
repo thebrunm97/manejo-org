@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '../supabaseClient';
+import { apagarDadosDeAbertura, usuarioDaUltimaSessao } from '../utils/semInternet';
 
 interface AuthCoreContextType {
     user: User | null;
@@ -21,18 +22,23 @@ export function AuthCoreProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        // Get initial session
-        supabase.auth.getSession().then(({ data: { session } }) => {
+        const receber = (session: Session | null, saiu = false) => {
             setSession(session);
-            setUser(session?.user ?? null);
+            // Sem sessão mas sem ter saído: o token venceu e não deu para
+            // renovar (sem internet). A pessoa continua sendo a mesma.
+            setUser(session?.user ?? (saiu ? null : usuarioDaUltimaSessao()));
             setIsLoading(false);
-        });
+        };
 
-        // Listen for auth changes
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-            setSession(session);
-            setUser(session?.user ?? null);
-            setIsLoading(false);
+        // Sem internet, getSession() insiste por até 30s antes de responder.
+        if (!navigator.onLine && usuarioDaUltimaSessao()) receber(null);
+
+        supabase.auth.getSession().then(({ data: { session } }) => receber(session));
+
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+            const saiu = event === 'SIGNED_OUT';
+            if (saiu) apagarDadosDeAbertura();
+            receber(session, saiu);
         });
 
         return () => subscription.unsubscribe();

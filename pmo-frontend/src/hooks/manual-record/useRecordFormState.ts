@@ -3,6 +3,7 @@
  * @description Custom hook for managing complex form state across multiple activity types.
  * Handles draft initialization, updates, and reset logic.
  */
+import { campoDaData } from '../../utils/datas';
 import { useState, useCallback, useEffect } from 'react';
 import {
     UnitType,
@@ -347,7 +348,7 @@ export const useRecordFormState = ({
             // Base fields
             const common: CommonDraft = {
                 dataHora: recordToEdit.data_registro
-                    ? new Date(recordToEdit.data_registro).toLocaleString('sv').slice(0, 16)
+                    ? campoDaData(recordToEdit.data_registro)
                     : now,
                 produto: recordToEdit.produto || '',
                 observacao: recordToEdit.observacao_original || '',
