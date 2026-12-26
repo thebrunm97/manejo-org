@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { TextoWhatsApp } from '../../components/Common/TextoWhatsApp';
+import { formatarTelefone } from '../../utils/masks';
 import { supabase } from '../../supabaseClient';
 import { 
     MessageSquare, 
@@ -52,18 +54,6 @@ export const LiveChatMonitor: React.FC = () => {
     const [sending, setSending] = useState(false);
     
     const messagesEndRef = useRef<HTMLDivElement>(null);
-
-    // Formatar número de telefone para exibição (ex: 553498256825 -> +55 (34) 98256-8255)
-    const formatPhone = (phoneStr: string): string => {
-        const clean = phoneStr.replace(/\D/g, '');
-        if (clean.startsWith('55') && clean.length >= 12) {
-            const ddd = clean.slice(2, 4);
-            const part1 = clean.slice(4, clean.length - 4);
-            const part2 = clean.slice(clean.length - 4);
-            return `+55 (${ddd}) ${part1}-${part2}`;
-        }
-        return `+${clean}`;
-    };
 
     // Buscar lista de conversas recentes da View view_conversas_recentes
     const fetchConversations = async () => {
@@ -378,7 +368,7 @@ export const LiveChatMonitor: React.FC = () => {
                                         <div className="flex-1 min-w-0">
                                             <div className="flex justify-between items-baseline mb-1">
                                                 <h3 className="text-xs font-black text-agro-floresta truncate uppercase tracking-wide">
-                                                    {c.profile_name || formatPhone(c.phone)}
+                                                    {c.profile_name || formatarTelefone(c.phone)}
                                                 </h3>
                                                 <span className="text-[9px] font-bold text-slate-400 whitespace-nowrap">
                                                     {formatarDataRelativa(c.last_message_timestamp)}
@@ -387,7 +377,7 @@ export const LiveChatMonitor: React.FC = () => {
                                             
                                             {c.profile_name && (
                                                 <p className="text-[9px] font-black text-slate-400 mb-1 leading-none">
-                                                    {formatPhone(c.phone)}
+                                                    {formatarTelefone(c.phone)}
                                                 </p>
                                             )}
 
@@ -436,7 +426,7 @@ export const LiveChatMonitor: React.FC = () => {
                                             {activeConversation?.profile_name || 'Produtor Sem Cadastro'}
                                         </h2>
                                         <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none mt-0.5">
-                                            {formatPhone(selectedPhone)}
+                                            {formatarTelefone(selectedPhone)}
                                         </p>
                                     </div>
                                 </div>
@@ -506,7 +496,7 @@ export const LiveChatMonitor: React.FC = () => {
                                                         ? "bg-agro-floresta text-white border-white/5 rounded-tl-none font-sans" 
                                                         : "bg-white text-slate-800 border-agro-ouro/10 rounded-tr-none font-sans"
                                                 )}>
-                                                    {(msg.content || msg.source || '').replace(/\\n/g, '\n')}
+                                                    <TextoWhatsApp texto={(msg.content || msg.source || '').replace(/\\n/g, '\n')} />
                                                 </div>
                                             </div>
                                         );
