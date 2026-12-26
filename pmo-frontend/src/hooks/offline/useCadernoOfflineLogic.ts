@@ -1,13 +1,24 @@
 /**
  * @file useCadernoOfflineLogic.ts
- * @description Hook that intercepts save operations for Caderno de Campo.
- * It tries to save to the cloud using cadernoService.
- * If efficient network fails or offline, it creates an offline record in IndexedDB via localDb.
+ * @description Salva um registro do caderno: direto no servidor quando há
+ * internet, na fila do aparelho quando não há (ou quando ela cai no meio).
  */
 
 import { useCallback } from 'react';
+import { useAuthCore } from '../../context/AuthCoreContext';
 import { cadernoService } from '../../services/cadernoService';
 import { CadernoEntry } from '../../types/CadernoTypes';
+import type { TipoItemFila } from '../../utils/db';
+import {
+    classificarErro,
+    comTrava,
+    criarRegistroUmaVez,
+    ehIdLocal,
+    enfileirar,
+    novoIdLocal,
+    tirarVersaoAntigaDaFila,
+    uuidDoIdLocal
+} from '../../utils/filaOffline';
 
 export interface SaveResult {
     success: boolean;
@@ -15,87 +26,59 @@ export interface SaveResult {
     isOffline?: boolean;
 }
 
+type RegistroParaSalvar = Omit<CadernoEntry, 'id' | 'created_at'> & {
+    id?: string;
+    is_pmo_limpeza?: boolean;
+    is_pmo_compostagem?: boolean;
+};
+
+const tipoNaFila = (payload: RegistroParaSalvar): TipoItemFila => {
+    if (payload.is_pmo_limpeza) return 'LIMPEZA_SAVE';
+    return payload.is_pmo_compostagem ? 'COMPOSTAGEM_SAVE' : 'CADERNO_SAVE';
+};
+
 export function useCadernoOfflineLogic() {
-    /**
-     * Tenta salvar o registro online.
-     * Se falhar por erro de rede ou se estiver offline, salva localmente.
-     */
-    const saveRecord = useCallback(async (payload: Omit<CadernoEntry, 'id' | 'created_at'> & { id?: string }): Promise<SaveResult> => {
-        // 1. Check Offline Status First
-        if (!navigator.onLine) {
-            console.log('[CadernoOffline] Detectado Offline. Salvando localmente...');
-            return await _saveLocal(payload);
-        }
+    const { user } = useAuthCore();
+    const userId = user?.id;
+
+    const saveRecord = useCallback(async (payload: RegistroParaSalvar): Promise<SaveResult> => {
+        // O id é escolhido UMA vez, antes da primeira tentativa. Se a internet
+        // cair depois de o servidor gravar e antes de ele responder, a fila
+        // manda o mesmo id e o servidor reconhece: não vira registro em dobro.
+        const idAntigo = !!payload.id && ehIdLocal(payload.id) && !uuidDoIdLocal(payload.id);
+        const id = payload.id && !idAntigo ? payload.id : novoIdLocal();
+
+        const guardarNoAparelho = async (): Promise<SaveResult> => {
+            try {
+                await enfileirar(tipoNaFila(payload), { ...payload, id }, userId);
+                return { success: true, isOffline: true };
+            } catch (err) {
+                console.error('[CadernoOffline] Falha ao guardar no aparelho:', err);
+                return { success: false, error: 'Não foi possível salvar nem online nem offline.' };
+            }
+        };
+
+        if (!navigator.onLine) return guardarNoAparelho();
 
         try {
-            // 2. Try Online Save
-            // If it's an edit (has ID), use update. If new, use add.
-            if (payload.id && !payload.id.startsWith('offline_')) {
-                await cadernoService.updateRegistro(payload.id, payload);
-            } else {
-                // Remove ID se for temp/undefined para o Supabase gerar
-                const { id, ...newPayload } = payload;
-                await cadernoService.addRegistro(newPayload);
-            }
-
+            await comTrava(id, async () => {
+                const uuid = uuidDoIdLocal(id);
+                if (uuid) {
+                    const { id: _id, ...novo } = payload;
+                    await criarRegistroUmaVez(uuid, novo);
+                } else {
+                    await cadernoService.updateRegistro(id, payload);
+                }
+                await tirarVersaoAntigaDaFila(id);
+            });
             return { success: true, isOffline: false };
+        } catch (error) {
+            if (classificarErro(error) === 'rede') return guardarNoAparelho();
 
-        } catch (error: any) {
-            console.error('[CadernoOffline] Falha ao salvar online:', error);
-
-            // Check if it's a network error (Supabase throws specific errors usually, but "Failed to fetch" is common)
-            const isNetworkError =
-                error.message?.includes('Failed to fetch') ||
-                error.message?.includes('NetworkError') ||
-                error.message?.includes('connection') ||
-                !navigator.onLine; // Re-check user status
-
-            if (isNetworkError) {
-                console.log('[CadernoOffline] Erro de rede confirmado. Fallback para local.');
-                return await _saveLocal(payload);
-            }
-
-            // If it's a validation error or server error (500), propagate failure
-            return { success: false, error: error.message || 'Erro ao salvar registro.' };
+            console.error('[CadernoOffline] O servidor recusou o registro:', error);
+            return { success: false, error: (error as Error)?.message || 'Erro ao salvar registro.' };
         }
-    }, []);
+    }, [userId]);
 
-    /**
-     * Helper Interno para salvar na Fila de Sincronização (IndexedDB)
-     */
-    const _saveLocal = async (payload: any): Promise<SaveResult> => {
-        try {
-            const offlineId = payload.id || `offline_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-            const isLimpeza = !!payload.is_pmo_limpeza;
-            const isCompostagem = !!payload.is_pmo_compostagem;
-
-            const syncItem = {
-                id: offlineId,
-                type: isLimpeza ? 'LIMPEZA_SAVE' : (isCompostagem ? 'COMPOSTAGEM_SAVE' : 'CADERNO_SAVE'),
-                payload: {
-                    ...payload,
-                    id: offlineId,
-                    updated_at: new Date().toISOString()
-                },
-                timestamp: new Date().toISOString(),
-                retries: 0,
-                status: 'pending' as const
-            };
-
-            // Salva na fila unificada
-            const { localDb, SYNC_QUEUE_STORE } = await import('../../utils/db');
-            await localDb.set(syncItem, SYNC_QUEUE_STORE);
-
-            console.log(`[CadernoOffline] Registro ${isLimpeza ? 'Limpeza' : 'Caderno'} enfileirado localmente:`, offlineId);
-
-            return { success: true, isOffline: true };
-        } catch (err: any) {
-            console.error('[CadernoOffline] Erro FATAL ao salvar local:', err);
-            return { success: false, error: 'Não foi possível salvar nem online nem offline.' };
-        }
-    };
-
-    return {
-        saveRecord
-    };
+    return { saveRecord };
 }

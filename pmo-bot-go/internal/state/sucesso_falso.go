@@ -96,7 +96,7 @@ var (
 	temaLembrete = novoTema("o lembrete", "lembrete", `lembrete`)
 	temasCaderno = []tema{
 		novoTema("a colheita", "colheita", `colheita`),
-		novoTema("o plantio", "plantio", `planti|sementeira`),
+		novoTema("o plantio", "plantio", `planti|sementeira|transplant`),
 		novoTema("a venda", "venda", `venda`),
 		novoTema("a compra", "compra", `compra`),
 		novoTema("a despesa", "despesa", `despesa`),

@@ -1,6 +1,7 @@
 // src/components/PmoForm/Secao8.tsx
 // Refatorado — Zero MUI. Usa Tailwind + lucide-react.
 
+import { diaLocal } from '../../utils/datas';
 import { ChangeEvent, useState, useMemo, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 import SectionShell from '../Plan/SectionShell';
@@ -149,7 +150,7 @@ const Secao8: React.FC<Secao8Props> = ({ data, formData, onSectionChange }) => {
             else if (contextText.includes("preparo") || contextText.includes("solo")) quandoTexto = "Preparo de Solo";
             else if (contextText.includes("pulveriza")) quandoTexto = "Pulverização";
             else if (contextText.includes("semeio") || contextText.includes("semeadura")) quandoTexto = "Semeadura";
-            else quandoTexto = suggestion.data_registro || new Date().toISOString().split('T')[0];
+            else quandoTexto = suggestion.data_registro || diaLocal();
         }
 
         const mappedData = {

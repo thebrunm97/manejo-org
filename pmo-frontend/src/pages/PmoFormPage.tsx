@@ -6,7 +6,7 @@
  * All logic extracted to usePmoFormLogic hook.
  */
 
-import React, { useState, useMemo, useEffect, ChangeEvent, FormEvent } from 'react';
+import React, { useState, useMemo, useEffect, useRef, ChangeEvent, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Printer, X, Loader2 } from 'lucide-react';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -145,15 +145,30 @@ const PmoFormPage: React.FC = () => {
 
     const handleCancelExit = () => setConfirmExitOpen(false);
 
+    // Os campos entregam o texto ao plano com um pequeno atraso, ou ao perder o
+    // foco. No iPhone, tocar num botão não tira o foco do campo: sem isto, o
+    // que foi digitado por último ficava fora do salvamento.
+    const confirmarCampo = () => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    };
+    const salvar = useRef({ saveDraft, submitFinal });
+    useEffect(() => { salvar.current = { saveDraft, submitFinal }; });
+    const depoisDeConfirmar = async (acao: keyof typeof salvar.current) => {
+        confirmarCampo();
+        await new Promise(resolve => setTimeout(resolve)); // o React aplica o texto novo
+        return salvar.current[acao]();
+    };
+    const irPara = (acao: () => void) => () => { confirmarCampo(); acao(); };
+
     const handleSaveDraft = async () => {
-        const result = await saveDraft();
+        const result = await depoisDeConfirmar('saveDraft');
         if (result.success && result.pmoId) { /* Navigation handled by hook */ }
     };
 
-    const handleSubmitFinal = async () => { await submitFinal(); };
+    const handleSubmitFinal = async () => { await depoisDeConfirmar('submitFinal'); };
 
     const handleSaveAndExit = async () => {
-        await saveDraft();
+        await depoisDeConfirmar('saveDraft');
         setConfirmExitOpen(false);
         navigate('/dashboard');
     };
@@ -232,7 +247,7 @@ const PmoFormPage: React.FC = () => {
                     <DesktopStepper
                         sections={formSections}
                         currentStep={currentStep}
-                        goToStep={goToStep}
+                        goToStep={(step: number) => { confirmarCampo(); goToStep(step); }}
                         sectionStatus={sectionStatus}
                     />
                 )}
@@ -265,9 +280,9 @@ const PmoFormPage: React.FC = () => {
                             totalSteps={totalSteps}
                             isLoading={isLoading || isSaving}
                             saveStatus={saveStatus}
-                            onPrev={prevStep}
+                            onPrev={irPara(prevStep)}
                             onSaveDraft={handleSaveDraft}
-                            onNext={nextStep}
+                            onNext={irPara(nextStep)}
                             onFinalSubmit={handleSubmitFinal}
                             onGoToStart={handleAttemptExit}
                         />
@@ -278,8 +293,8 @@ const PmoFormPage: React.FC = () => {
             {/* Mobile Bottom Nav */}
             {isMobile && (
                 <MobileBottomNav
-                    onNext={nextStep}
-                    onPrev={prevStep}
+                    onNext={irPara(nextStep)}
+                    onPrev={irPara(prevStep)}
                     onSaveDraft={handleSaveDraft}
                     onGoToSections={() => setSectionsModalOpen(true)}
                     isNextDisabled={isLoading || isSaving || currentStep === totalSteps}
@@ -293,7 +308,7 @@ const PmoFormPage: React.FC = () => {
                 onClose={() => setSectionsModalOpen(false)}
                 sections={formSections}
                 currentStep={currentStep}
-                onNavigate={(step: number) => { goToStep(step); setSectionsModalOpen(false); }}
+                onNavigate={(step: number) => { confirmarCampo(); goToStep(step); setSectionsModalOpen(false); }}
                 sectionStatus={sectionStatus}
             />
 

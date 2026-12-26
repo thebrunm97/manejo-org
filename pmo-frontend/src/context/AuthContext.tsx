@@ -23,6 +23,7 @@ export interface AuthContextType {
     allPropriedades: Propriedade[];
     isAdmin: boolean;
     isLoadingProfile: boolean;
+    profileError: boolean;
     propertyContextKey: string;
     refreshProfile: () => Promise<void>;
     switchPropriedade: (prop: Propriedade) => Promise<void>;

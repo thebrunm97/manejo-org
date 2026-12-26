@@ -183,6 +183,19 @@ O produtor desiste da oferta que a cooperativa ainda não respondeu (`cancelada`
 
 ---
 
+## 2.6. RPCs do Perfil, do Plano e do Monitor
+
+### `update_profile(p_updates jsonb)`
+Grava só os campos enviados do próprio perfil: `nome`, `telefone`, `avatar_url`, `pmo_ativo_id`, `propriedade_ativa_id`, `consentimento_replay_sessao` e `preferencia_resposta` (`texto`, `audio` ou `automatico`; vazio = o padrão do bot). Um campo fora dessa lista é ignorado.
+
+### `create_propagacao_item(p_pmo_id bigint, p_payload jsonb)`
+Item de semente ou muda da seção 9 do plano. Com `id` (uuid) no payload, repetir o envio devolve a mesma linha; um `id` usado em outro plano é recusado.
+
+### `toggle_bot_pause(p_phone text, p_paused boolean)` e `get_bot_pause_status(p_phone text)`
+Pausam o bot para um telefone (Monitor ao Vivo). Só a administração pausa e consulta; o bot consulta com a chave de serviço. Sem login, ninguém executa.
+
+---
+
 ## 3. RPCs de Inteligência (IA)
 
 ### `match_farm_documents`

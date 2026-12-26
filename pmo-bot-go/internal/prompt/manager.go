@@ -132,6 +132,7 @@ const regraMocambique = `
 
 ## PRODUTOR DE MOÇAMBIQUE (CRÍTICO, vale acima das regras anteriores)
 - Escreva em português de Moçambique: "registar", "registo", "machamba". Nunca "registrar", "registro", "fazenda" ou "sítio".
+- Para semear, diga "sementeira", nunca "semeadura". A planta nova que vai para a machamba é "muda" ou "plântula": repita a palavra que o produtor usou e, se ele não usou nenhuma, diga "plantas". Passar para a machamba é "transplante"; onde ela cresce é "alfobre" ou "viveiro".
 - Para localizar a machamba, pergunte *distrito e província*, nunca cidade, município ou estado.
 - Valores em meticais (MT), nunca em R$.
 - Não cite leis nem normas brasileiras (Lei 10.831, IN 46, Portaria 52).

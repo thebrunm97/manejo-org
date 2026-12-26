@@ -6,6 +6,7 @@ import {
 } from './index';
 // ManejoSubtype is imported from CadernoTypes
 import { ManejoSubtype } from '../../types/CadernoTypes';
+import { diaDoCampo } from '../../utils/datas';
 
 interface UseManualRecordSaveProps {
     saveRecord: (record: CadernoEntry) => Promise<{ success: boolean; error?: string; isOffline?: boolean }>;
@@ -176,7 +177,7 @@ export function useManualRecordSave({
                     produto: `${d.itemArea} (${d.tipoLimpeza})`,
                     responsavel: d.responsavel,
                     is_pmo_limpeza: true, 
-                    data_limpeza: new Date(d.dataHora).toISOString().split('T')[0],
+                    data_limpeza: diaDoCampo(d.dataHora),
                     item_area: d.itemArea,
                     tipo_limpeza: d.tipoLimpeza,
                     produto_utilizado: d.produtoUtilizado,

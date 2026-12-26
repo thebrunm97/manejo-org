@@ -34,3 +34,19 @@ export const formatPhoneBR = (value: string): string => {
     }
     return prefix + `(${limitedDigits.slice(0, 2)}) ${limitedDigits.slice(2, 7)}-${limitedDigits.slice(7)}`;
 };
+
+/**
+ * Telefone para exibir e editar, de qualquer país atendido. Nunca corta
+ * dígitos: é por este número que o bot reconhece a pessoa.
+ */
+export const formatarTelefone = (valor: string): string => {
+    const numeros = (valor || '').replace(/\D/g, '');
+    // Moçambique: 258 + 9 dígitos (celular começa com 8)
+    if (/^2588\d{0,8}$/.test(numeros)) {
+        const local = numeros.slice(3);
+        return ['+258', local.slice(0, 2), local.slice(2, 5), local.slice(5)].filter(Boolean).join(' ');
+    }
+    const comPais = numeros.startsWith('55') && numeros.length >= 12;
+    const cabeNaMascaraBR = numeros.length <= (comPais ? 13 : 11);
+    return cabeNaMascaraBR ? formatPhoneBR(numeros) : `+${numeros.slice(0, 15)}`;
+};
