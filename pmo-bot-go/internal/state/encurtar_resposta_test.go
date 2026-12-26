@@ -112,6 +112,8 @@ func TestFonteSoQuandoVeioDaBase(t *testing.T) {
 		{"Regue cedo. _Fonte: Manual de Hortaliças Orgânicas_", base, "Regue cedo.", "Manual de Hortaliças Orgânicas"},
 		{"Regue cedo.\n\nFonte: Manual de Produção Orgânica (base geral)", nil, "Regue cedo.", ""},
 		{"Plante em outubro. (Fonte: ZARC/MAPA)", clima, "Plante em outubro.", "ZARC/MAPA"},
+		{"Semeie em outubro. (Fonte: ZARC/MAPA (outubro)).\n\nEspere a chuva (Fonte: ZARC/MAPA).", clima, "Semeie em outubro.\n\nEspere a chuva.", "ZARC/MAPA (outubro)"},
+		{"Semeie em outubro. _Fonte: ZARC/MAPA (outubro)_.", clima, "Semeie em outubro.", "ZARC/MAPA (outubro)"},
 		{"A água é fonte de vida.", nil, "A água é fonte de vida.", ""},
 		{"_Fonte: Manual Inventado_", nil, semFonteParaCitar, ""},
 		{"Regue cedo. Fonte: Lei 10.831 e IN 46. Quer ajuda?", nil, "Regue cedo. Quer ajuda?", ""},

@@ -113,7 +113,7 @@ func TestSegundaIntencaoNaoRepeteOPedido(t *testing.T) {
 
 func TestPedidoEmMocambique(t *testing.T) {
 	txt, _, _ := rodarMensagem(t, context.Background(), "258841234567", []llm.ChamadaFerramentaAgnostica{compraAlta("1")})
-	if !strings.Contains(txt, "Confirma o registo de compra?") || !strings.Contains(txt, "800,00 MT") || !strings.HasSuffix(txt, "para guardar, ou me diga o que corrigir. Ainda não guardei nada.") {
+	if !strings.Contains(txt, "Confirma o registo de compra?") || !strings.Contains(txt, "800,00 MT") || !strings.HasSuffix(txt, "para guardar, ou diga-me o que corrigir. Ainda não guardei nada.") {
 		t.Errorf("veio:\n%s", txt)
 	}
 }

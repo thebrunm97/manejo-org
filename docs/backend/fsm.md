@@ -49,6 +49,8 @@ stateDiagram-v2
 
 Logo depois de criar o cadastro, o bot pergunta, por escrito e em áudio, como a pessoa prefere as respostas (`escolhendo_formato_resposta`, em `onboarding_formato.go`). A escolha fica em `profiles.preferencia_resposta`, e a conversa segue para o sítio ou a machamba. Resposta curta não entendida é perguntada mais uma vez; na segunda, segue por texto. DEPOIS também segue por texto. Outro assunto é respondido, e depois vem o lembrete. Sem TTS configurado, a pergunta não aparece.
 
+"Ajuda" (e "/ajuda", "menu", "o que você faz?") é respondida antes da IA com texto fixo e não muda a etapa em andamento (`ajuda.go`). Quem nunca escolheu o formato recebe, uma vez só, um aviso do *modo áudio* no fim de uma resposta.
+
 ### Cadastro guiado do sítio (Brasil)
 
 Começa logo depois da escolha entre texto e áudio ou quando o produtor manda "cadastrar meu sítio". Código em `onboarding_sitio_br.go` (etapas) e `onboarding_sitio_br_dados.go` (leitura das respostas e medidas). Moçambique tem o passo próprio, em `onboarding_machamba_mz.go`.

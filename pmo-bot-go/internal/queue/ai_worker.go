@@ -147,6 +147,7 @@ func (w *AIWorker) processAIJob(ctx context.Context, job *Job, start time.Time) 
 	// O BodyText substitui o Body original (que pode ser vazio para áudios)
 	msg := job.RawPayload
 	msg.Body = job.BodyText
+	msg.FalouPorAudio = msg.IsAudio
 	msg.IsAudio = false // Já foi processado — IA enxerga apenas texto
 	msg.IsImage = false // Já foi processado — IA enxerga apenas texto
 	// DT-29: a preferência declarada pelo produtor ganha do espelhamento da

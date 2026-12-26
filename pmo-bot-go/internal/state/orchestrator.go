@@ -49,6 +49,8 @@ type Orchestrator struct {
 	// History guarda o estado da conversa quando uma compra gravada pede
 	// complemento (StateAguardandoDetalheCompra). Nil desliga a pergunta.
 	History *history.Manager
+	// assunto da última resposta; ver assuntoDasFerramentas.
+	assunto string
 }
 
 // NewOrchestrator creates a new agentic orchestrator.
@@ -81,6 +83,8 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	pendentes := newPendentes()
 	// avisos: registro igual a outro recente, para o produtor decidir.
 	var avisos []string
+	// faltaQuantidade: registros que não entraram no pedido de confirmação.
+	var faltaQuantidade []string
 	var usedTools []string
 	// gravaram: as ferramentas que salvaram algo. rascunho: o pedido de aprovação
 	// de um lote ainda não salvo. corrigir: a resposta anterior afirmou que
@@ -293,7 +297,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 			if l := pendentes.lista(); len(l) > 0 {
 				log.Printf("🛡️ [Orchestrator] %s aguarda confirmação — resposta do LLM substituída pelo pedido de confirmação", l[len(l)-1].Nome)
-				finalTexto = textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), avisos, l...)
+				finalTexto = textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), avisos, l...) + comLembretes(faltaQuantidade)
 				textoDoBot = true
 				history[len(history)-1].Content = finalTexto
 				o.guardarConfirmacoes(ctx, profile, l)
@@ -332,6 +336,10 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				history[len(history)-1].Content = finalTexto
 			}
 
+			if !textoDoBot && rascunho == "" && len(gravaram) == 0 {
+				o.assunto = assuntoDasFerramentas(usedTools)
+			}
+
 			if finalTexto != "" && o.OutputJudge != nil && !textoDoBot {
 				// Mesma derivação usada pela telemetria (loopIntent): manter as
 				// duas cópias em sincronia era convite a divergência silenciosa.
@@ -357,6 +365,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					if !verdict.Approved {
 						log.Printf("🚨 [Judge] Resposta BLOQUEADA — violations=%v reason=%s", verdict.Violations, verdict.Reason)
 						finalTexto = buildJudgeBlockedMessage(verdict, gravaram, feitos)
+						o.assunto = ""
 						history[len(history)-1].Content = finalTexto
 					}
 				}
@@ -381,6 +390,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		for _, tc := range resp.ToolCalls {
 			usedTools = append(usedTools, tc.Nome)
 			removerLocalInventado(tc.Args, history)
+			removerCertificacaoInventada(tc, history)
 			// Só o SIM do produtor confirma, e quem lê o SIM é o webhook. A IA
 			// mandava confirmed=true ao ouvir "Foi na horta" e o registro ia para
 			// o caderno sem confirmação (DT-150).
@@ -437,15 +447,26 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			// 1. Contexto - não injetamos mais IDs em req.RawArgs
 			// (Eles agora vão tipados via Profile no momento da execução)
 
-			// 2. HITL
-			pede, aviso := hitlMw.Process(ctx, &req)
-			req.PedeSIM = pede
-			if aviso != "" && !slices.Contains(avisos, aviso) {
-				avisos = append(avisos, aviso)
-			}
+			var toolResp ToolResponse
+			var errChain error
+			if p := perguntaDaQuantidade(o.Phone, tc, userMessage); p != "" {
+				// Nada foi pedido nem gravado: falta o produtor dizer quanto foi.
+				if l := lembreteDaQuantidade(o.Phone, tc); !slices.Contains(faltaQuantidade, l) {
+					faltaQuantidade = append(faltaQuantidade, l)
+				}
+				toolResp.Result = map[string]interface{}{"status": "requires_user_input", "resposta_direta": p,
+					"message": "Ainda não registrado: falta a quantidade. Pergunte ao produtor: " + p}
+			} else {
+				// 2. HITL
+				pede, aviso := hitlMw.Process(ctx, &req)
+				req.PedeSIM = pede
+				if aviso != "" && !slices.Contains(avisos, aviso) {
+					avisos = append(avisos, aviso)
+				}
 
-			// 3. Executar Ferramenta
-			toolResp, errChain := mcpHandler.Execute(ctx, &req)
+				// 3. Executar Ferramenta
+				toolResp, errChain = mcpHandler.Execute(ctx, &req)
+			}
 
 			var resMap map[string]interface{}
 			if errChain != nil {
@@ -532,7 +553,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 	// Turno dispensado, ou a IA gastou todos repetindo a ferramenta.
 	if l := pendentes.lista(); len(l) > 0 {
-		pedido := textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), avisos, l...)
+		pedido := textoPedidoConfirmacao(o.Phone, linhasFeitas(gravaram, feitos, parteJaSalva), avisos, l...) + comLembretes(faltaQuantidade)
 		history = append(history, llm.MensagemAgnostica{Role: llm.PapelAssistant, Content: pedido})
 		o.guardarConfirmacoes(ctx, profile, l)
 		return pedido, history, trace, usage, effectiveModel, nil
@@ -744,5 +765,6 @@ func textoPedidoConfirmacao(phone string, feitas, avisos []string, tcs ...llm.Ch
 // ptMZ passa o texto fixo do pedido para o português de Moçambique.
 var ptMZ = strings.NewReplacer(
 	"o registro de ", "o registo de ", "este registro", "este registo", "estes registros", "estes registos",
-	"para salvar", "para guardar", "não salvei", "não guardei", "Já salvei", "Já guardei",
+	"para salvar", "para guardar", "não salvei", "não guardei", "Já salvei", "Já guardei", "ou me diga", "ou diga-me",
+	"*Tipo:* Semeadura", "*Tipo:* Sementeira",
 )
