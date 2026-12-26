@@ -18,6 +18,22 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.30.2",
+        date: "2026-12-26",
+        title: "Painel do talhão mais claro",
+        description: "O painel e os cartões dos talhões ficaram mais fáceis de ler.",
+        sections: [
+            {
+                type: "Improvements",
+                items: [
+                    "Talhões: no lugar do ícone aparece o desenho do próprio talhão, visível em qualquer cor.",
+                    "Painel do talhão: botões com nome, números juntos numa faixa e culturas consorciadas sem corte.",
+                    "Aba Solo: textura e análise em lista, com o ideal ao lado de cada valor."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.30.1",
         date: "2026-12-26",
         title: "O plano de manejo, do seu jeito",

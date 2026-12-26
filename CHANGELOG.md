@@ -2,6 +2,15 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.30.2] - 2026-12-26 - "Painel do talhão mais claro"
+
+O painel e os cartões dos talhões ficaram mais fáceis de ler.
+
+### 🚀 Melhorias
+* Talhões: no lugar do ícone aparece o desenho do próprio talhão, visível em qualquer cor.
+* Painel do talhão: botões com nome, números juntos numa faixa e culturas consorciadas sem corte.
+* Aba Solo: textura e análise em lista, com o ideal ao lado de cada valor.
+
 ## [0.30.1] - 2026-12-26 - "O plano de manejo, do seu jeito"
 
 Pedir ajuda com o plano no WhatsApp ficou mais fácil.

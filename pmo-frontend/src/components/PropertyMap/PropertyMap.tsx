@@ -6,11 +6,9 @@ import {
     Edit2,
     Navigation,
     Plus,
-    Sprout,
     X,
     AlertCircle,
     Loader2,
-    Droplets,
     Undo2,
     Check
 } from 'lucide-react';
@@ -25,6 +23,8 @@ import { podeCriarTalhao } from '../../utils/limitesCultivo';
 import { useAuth } from '../../context/AuthContext';
 import { areaDoTalhao, formatArea } from '../../utils/areaDoTalhao';
 import { cn } from '../../utils/cn';
+import { culturaDoTalhao } from '../../utils/desenhoDoTalhao';
+import { FormaDoTalhao } from './FormaDoTalhao';
 
 interface PropertyMapProps {
     propriedadeId?: number | null;
@@ -306,85 +306,55 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                 {/* MODO CROQUI (grid com scroll) */}
                 {viewMode === 'croqui' && (
                     <div className="h-full overflow-y-auto px-4 md:px-8 pt-20 md:pt-28 pb-8">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                             {/* Botão de Adicionar */}
                             <button
                                 data-guia="mapa-novo"
                                 onClick={handleStartDrawing}
-                                className="group relative min-h-32 py-5 md:min-h-[220px] rounded-3xl border-2 border-dashed border-slate-200 bg-white flex flex-col items-center justify-center gap-4 transition-all hover:border-emerald-500 hover:bg-emerald-50/30 overflow-hidden"
+                                className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-stone-300 bg-white py-5 text-stone-800 transition-colors hover:border-emerald-700 hover:text-emerald-800"
                             >
-                                <div className="absolute inset-0 bg-emerald-500/0 group-hover:bg-emerald-500/5 transition-colors opacity-0 group-hover:opacity-100" />
-                                <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-300 group-hover:text-emerald-500 group-hover:bg-emerald-100 transition-all">
-                                    <Plus size={32} />
-                                </div>
-                                <div className="text-center z-10">
-                                    <p className="text-sm font-black text-slate-800 uppercase tracking-tighter">Novo Talhão</p>
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Desenhar no Mapa</p>
-                                </div>
+                                <Plus size={24} />
+                                <span className="text-base font-semibold">Novo talhão</span>
+                                <span className="text-sm text-stone-600">Desenhar no mapa</span>
                             </button>
 
                             {/* Cards dos Talhões Existentes */}
                             {loading ? (
                                 Array.from({ length: 4 }).map((_, i) => (
-                                    <div key={i} className="min-h-[220px] rounded-3xl bg-slate-200/50 animate-pulse" />
+                                    <div key={i} className="min-h-44 rounded-2xl bg-stone-200/60 animate-pulse" />
                                 ))
                             ) : (
                                 talhoes.map((talhao) => (
                                     <div
                                         key={talhao.id}
-                                        className="group relative bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:border-slate-200 transition-all duration-300 flex flex-col overflow-hidden"
+                                        className="flex flex-col rounded-2xl border border-stone-200 bg-white p-4 transition-colors hover:border-stone-400"
                                     >
-                                        <div 
-                                            className="h-1.5 w-full"
-                                            style={{ backgroundColor: talhao.fill_color || talhao.fillColor || talhao.cor || (talhao.tipo === 'agua' ? '#3B82F6' : '#10B981') }}
-                                        />
-
-                                        <div className="p-6 flex-1">
-                                            <div className="flex justify-between items-start mb-4">
-                                                <div>
-                                                    <h3 className="text-lg font-black text-slate-900 tracking-tight leading-tight">{talhao.nome}</h3>
-                                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">{formatArea(areaDoTalhao(talhao))}</p>
-                                                </div>
-                                                <div className={cn(
-                                                    "px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider border",
-                                                    talhao.tipo === 'agua'
-                                                        ? "bg-blue-50 text-blue-600 border-blue-100"
-                                                        : "bg-emerald-50 text-emerald-600 border-emerald-100"
-                                                )}>
-                                                    {talhao.tipo === 'agua' ? 'Recurso Hídrico' : 'Produtivo'}
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center gap-3 bg-slate-50/80 p-3 rounded-2xl border border-slate-100 mb-4 group-hover:bg-white transition-colors">
-                                                <div 
-                                                    className="p-2 bg-white rounded-xl shadow-sm border border-slate-100"
-                                                    style={{ color: talhao.fill_color || talhao.fillColor || talhao.cor || (talhao.tipo === 'agua' ? '#3B82F6' : '#10B981') }}
-                                                >
-                                                    {talhao.tipo === 'agua' ? <Droplets size={16} /> : <Sprout size={16} />}
-                                                </div>
-                                                <span className="text-sm font-bold text-slate-600 truncate">{talhao.cultura || "Sem cultura definida"}</span>
-                                            </div>
-
-                                            <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                                <LayoutGrid size={12} />
-                                                {talhao.canteiros?.length || 0} Estruturas
+                                        <div className="flex items-start gap-3">
+                                            <FormaDoTalhao geometry={talhao.geometry} cor={talhao.fill_color || talhao.fillColor || talhao.cor || (talhao.tipo === 'agua' ? '#3B82F6' : '#10B981')} className="h-14 w-14" />
+                                            <div className="min-w-0 flex-1">
+                                                <h3 className="font-outfit text-lg font-bold leading-tight text-stone-900 break-words">{talhao.nome}</h3>
+                                                <p className="mt-0.5 text-sm leading-snug text-stone-600 line-clamp-2 break-words">{talhao.tipo === 'agua' ? 'Recurso hídrico' : culturaDoTalhao(talhao.cultura)}</p>
                                             </div>
                                         </div>
 
-                                        <div className="p-4 pt-0 mt-auto flex gap-2">
+                                        <p className="mt-3 mb-4 text-sm text-stone-700">
+                                            {areaDoTalhao(talhao) ? formatArea(areaDoTalhao(talhao)) : 'Área não demarcada'} · {talhao.canteiros?.length || 0} {talhao.canteiros?.length === 1 ? 'estrutura' : 'estruturas'}
+                                        </p>
+
+                                        <div className="mt-auto flex gap-2">
                                             <button
                                                 onClick={() => handleViewOnMap(talhao)}
-                                                className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all"
+                                                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-stone-300 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100"
                                             >
-                                                <Navigation size={14} />
-                                                No Mapa
+                                                <Navigation size={16} />
+                                                No mapa
                                             </button>
                                             <button
                                                 data-guia="mapa-gerenciar"
                                                 onClick={() => onOpenDrawer(talhao)}
-                                                className="flex-[1.5] flex items-center justify-center gap-2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-widest rounded-xl shadow-lg shadow-emerald-100 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                                                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-700 text-sm font-semibold text-white transition-colors hover:bg-emerald-800"
                                             >
-                                                <Edit2 size={14} />
+                                                <Edit2 size={16} />
                                                 Gerenciar
                                             </button>
                                         </div>
