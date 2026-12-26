@@ -1,6 +1,7 @@
 import { resumirColheitas } from '../utils/colheitas';
 import { supabase } from '../supabaseClient';
 import { goApiRpc } from './goApiClient';
+import { salvarSecoes } from './pmoService';
 export { supabase }; // Export standard instance for Realtime use
 
 // Types
@@ -286,7 +287,8 @@ export const dashboardService = {
         try {
             const { data, error } = await supabase.from('pmos').select('form_data').eq('id', pmoId).single();
             if (error) throw error;
-            const formData = { ...data.form_data };
+            const base = data.form_data ?? {};
+            const formData = structuredClone(base);
             const newId = `quick_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
             // Lógica simplificada de append (mantendo a original do JS)
@@ -305,8 +307,10 @@ export const dashboardService = {
                 });
             }
 
-            const { error: updateError } = await goApiRpc('update_pmo', { p_id: pmoId, p_payload: { form_data: formData } });
-            if (updateError) throw updateError;
+            // Só a seção do item: o resto do plano pode ter mudado em outro lugar.
+            const secao = tipo === 'semente' ? 'secao_9_propagacao_vegetal' : 'secao_10_fitossanidade';
+            const salvo = await salvarSecoes(String(pmoId), {}, { [secao]: formData[secao] }, base);
+            if (!salvo.success) throw new Error(salvo.conflito ? 'o plano acabou de mudar em outro lugar. Tente de novo.' : salvo.error);
             return nome;
         } catch (error: any) {
             throw new Error(`Falha ao criar ${tipo}: ${error.message}`);

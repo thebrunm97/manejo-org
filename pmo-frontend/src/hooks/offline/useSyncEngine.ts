@@ -18,6 +18,7 @@ import {
     EVENTO_FILA_ENVIADA,
     EVENTO_FILA_MUDOU
 } from '../../utils/filaOffline';
+import { CODIGO_CONFLITO } from '../../utils/planoPorSecao';
 
 /** Depois de tantas recusas do servidor, o item para e espera a pessoa decidir. */
 export const MAX_RECUSAS = 5;
@@ -65,7 +66,9 @@ async function processarItem(id: string): Promise<Resultado> {
 
             console.error('[SyncEngine] Item não enviado:', tipo, (erro as Error)?.message);
             const retries = (item.retries || 0) + 1;
-            const desistiu = tipo !== 'rede' && retries >= MAX_RECUSAS;
+            // Plano mudado dos dois lados: tentar de novo não resolve, a pessoa escolhe.
+            const precisaEscolher = (erro as { code?: string })?.code === CODIGO_CONFLITO;
+            const desistiu = precisaEscolher || (tipo !== 'rede' && retries >= MAX_RECUSAS);
             const atual: SyncQueueItem = (await localDb.get(id, SYNC_QUEUE_STORE)) ?? item;
             await localDb.trocarNaFila(id, item.revisao, {
                 ...atual,

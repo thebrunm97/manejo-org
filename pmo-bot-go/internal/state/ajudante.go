@@ -23,11 +23,11 @@ func respostaAoAjudante(profile *supabase.Profile, phone, body string, hist *his
 	}
 	// Cadastro começado antes de virar ajudante não continua.
 	if hist != nil {
-		if st, _, _ := hist.GetFSMState(phone); ehEstadoSitioBR(st) || st == StateEscolhendoFormato || st == StateAguardandoMachambaMZ || st == StateAguardandoFazenda {
+		if st, _, _ := hist.GetFSMState(phone); ehEstadoSitioBR(st) || ehEstadoPlano(st) || st == StateEscolhendoFormato || st == StateAguardandoMachambaMZ || st == StateAguardandoFazenda {
 			hist.ClearFSMState(phone)
 		}
 	}
-	if pedeCadastroBR(body) || slices.Contains([]string{"/trocar", "/fazenda"}, strings.ToLower(strings.TrimSpace(body))) {
+	if pedeCadastroBR(body) || pedePlano(body) || slices.Contains([]string{"/trocar", "/fazenda"}, strings.ToLower(strings.TrimSpace(body))) {
 		return mcp.TextoSoDono(phone), "ajudante_barrado"
 	}
 	return "", ""

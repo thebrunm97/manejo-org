@@ -31,6 +31,9 @@ Cada item da fila tem: `id`, `type` (`CADERNO_SAVE`, `LIMPEZA_SAVE`,
    fila se a revisão ainda for a que foi enviada.
 3. **O mais novo vence.** Salvar direto, com internet, tira da fila a versão
    antiga do mesmo registro.
+   No plano, só vão as seções que mudaram neste aparelho (`base`, no payload, é o
+   plano como veio do servidor). Se a mesma seção mudou nos dois lados, nada é
+   gravado, o item fica `failed` e a pessoa escolhe a versão ao salvar o plano.
 4. **Uma aba por vez.** Cada item é enviado dentro de uma trava
    (`navigator.locks`) que vale entre abas.
 5. **Cada um envia o seu.** Num aparelho dividido, os itens de outra pessoa
@@ -61,6 +64,6 @@ Sair da conta apaga tudo.
 
 ## Limites conhecidos
 
-- Dois aparelhos editando o mesmo registro: vale o último a chegar.
+- Dois aparelhos editando o mesmo registro do caderno: vale o último a chegar.
 - Navegador sem `navigator.locks` (Safari anterior ao 15.4) funciona sem a trava
   entre abas; a regra 1 continua evitando o registro em dobro.

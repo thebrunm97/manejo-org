@@ -73,6 +73,7 @@ export type RpcViaGateway =
   | 'rpc_update_propriedade'
   | 'create_pmo'
   | 'update_pmo'
+  | 'salvar_plano'
   | 'delete_pmo';
 
 /**

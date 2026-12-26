@@ -68,6 +68,9 @@ Pode escrever ou mandar áudio, do seu jeito.`, `*Posso ajudar a:*
 `+formato+`
 
 Pode escrever ou enviar áudio, à sua maneira.`)
+	if !ajudante && !ehTelefoneMZ(phone) {
+		texto += "\n\n📋 Para preencher o plano de manejo comigo, mande *plano de manejo*."
+	}
 	if ajudante {
 		texto += porPais(phone, "\n\nO que você anotar vai para o caderno do sítio em que você ajuda.",
 			"\n\nO que registar vai para o caderno da machamba onde ajuda.")

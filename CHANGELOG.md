@@ -2,6 +2,19 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.29.0] - 2026-12-26 - "Plano de manejo pelo WhatsApp"
+
+Agora o assistente preenche partes do plano com você, conversando.
+
+### ✨ Novidades
+* Mande "plano de manejo" no WhatsApp: o assistente faz uma pergunta por vez, por texto ou áudio.
+* Cinco partes: colheita, depois da colheita, venda, registros e reclamações de clientes.
+* O que já está no seu caderno vira sugestão de resposta.
+* Cada parte só é salva depois do seu SIM. Dá para parar e continuar outro dia.
+
+### 🐛 Correções
+* Salvar o plano no aplicativo não apaga mais o que mudou pelo WhatsApp ou em outro aparelho. Se a mesma parte mudou nos dois, você escolhe qual vale.
+
 ## [0.28.1] - 2026-12-26 - "Avisos que dizem o que falta"
 
 Quando falta uma informação, o aplicativo agora diz que falta, em vez de parecer um problema.

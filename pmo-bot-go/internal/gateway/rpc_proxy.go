@@ -59,6 +59,7 @@ var allowedRPCs = map[string]bool{
 	"rpc_update_propriedade":  true,
 	"create_pmo":              true,
 	"update_pmo":              true,
+	"salvar_plano":            true,
 	"delete_pmo":              true,
 }
 
