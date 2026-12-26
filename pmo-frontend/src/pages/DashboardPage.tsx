@@ -70,7 +70,7 @@ const WeatherWidget: React.FC<{
     const dateStr = diaLocal(d);
     const f = (forecast || []).find((item: any) => item.date === dateStr);
     
-    let dayStr = offset === 0 ? "Hoje" : offset === 1 ? "Amanhã" : diasSemana[d.getDay()];
+    const dayStr = offset === 0 ? "Hoje" : offset === 1 ? "Amanhã" : diasSemana[d.getDay()];
 
     if (!f) return { day: dayStr, min: null, max: null, rain: null, iconUrl: null };
 

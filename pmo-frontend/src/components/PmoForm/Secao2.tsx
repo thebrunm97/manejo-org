@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import TabelaDinamica, { TableColumn, TableRowBase } from './TabelaDinamica';
@@ -87,7 +87,7 @@ const AccordionPanel: React.FC<{ title: string; defaultOpen?: boolean; children:
 
 const Secao2: React.FC<Secao2Props> = ({ data, onSectionChange }) => {
     const { pmoId } = useParams<{ pmoId: string }>();
-    const safeData: Secao2Data = data || {};
+    const safeData: Secao2Data = useMemo(() => data || {}, [data]);
 
     // --- STATES PARA DIALOG DE DETALHES ---
     const [detailsOpen, setDetailsOpen] = useState(false);
@@ -161,7 +161,6 @@ const Secao2: React.FC<Secao2Props> = ({ data, onSectionChange }) => {
 
     // --- BOT SUGGESTION HANDLER (Section 2.1) ---
     const handleApplySuggestion = (botData: any, onRemove?: () => void) => {
-        console.log("Opening Refinement for:", botData);
         setRefinementData(botData);
         setRefinementCallback(() => onRemove);
         setRefinementOpen(true);

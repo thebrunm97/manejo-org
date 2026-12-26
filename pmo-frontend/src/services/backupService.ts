@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { diaLocal } from '../utils/datas';
 
 /**
  * Interface representing the structure of the exported backup.
@@ -18,8 +19,6 @@ export interface PropertyBackup {
  */
 export const exportarBackupPropriedade = async (propriedadeId: number, nomePropriedade: string): Promise<{ success: boolean; error?: string }> => {
   try {
-    console.log(`[BackupService] Iniciando exportação para propriedade ${propriedadeId} (${nomePropriedade})`);
-
     // 1. Fetch all data in parallel for efficiency
     const [talhoesRes, financeiroRes, cadernoRes] = await Promise.all([
       supabase
@@ -56,7 +55,7 @@ export const exportarBackupPropriedade = async (propriedadeId: number, nomePropr
     const url = URL.createObjectURL(blob);
     
     const link = document.createElement('a');
-    const timestamp = new Date().toISOString().split('T')[0];
+    const timestamp = diaLocal();
     const safeName = nomePropriedade.replace(/[^a-z0-9]/gi, '_').toLowerCase();
     
     link.href = url;

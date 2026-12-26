@@ -7,8 +7,12 @@
 
 ---
 
-> [!CAUTION]
-> Este relatório contém **problemas de severidade 🔴 ALTA** que implicam risco real de **perda de dados** e **vulnerabilidades de segurança**. Priorizar correção antes de novas features.
+> [!NOTE]
+> **Auditoria encerrada em 2026-12-26.** Os itens foram conferidos no código. Este texto fica como histórico; o que está em aberto mora em [docs/debitos_tecnicos.md](docs/debitos_tecnicos.md).
+>
+> - **Resolvidos:** SYNC-01 a SYNC-06, PERF-01 a PERF-06, SEC-01 a SEC-03, DEBT-01, DEBT-03, DEBT-05, DEBT-06.
+> - **SEC-02:** a proteção da área de administração é do banco. Tabelas e funções usadas por ela foram conferidas em produção; faltava só a de pausar o bot, corrigida na mesma data.
+> - **Seguem em aberto, sem risco para quem usa:** SEC-04 (`select('*')`) e DEBT-02 (arquivo grande). DEBT-04 perdeu a parte que dava defeito (salvar e fila) e não será dividido só pelo tamanho.
 
 ---
 

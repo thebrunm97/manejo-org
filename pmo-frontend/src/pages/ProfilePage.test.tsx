@@ -31,11 +31,19 @@ describe('ProfilePage: telefone', () => {
         const enviado = await salvar();
         expect(enviado.nome).toBe('Ana Maria');
         expect(enviado).not.toHaveProperty('telefone');
+        expect(enviado).not.toHaveProperty('preferencia_resposta');
     });
 
     it('número novo de Moçambique é gravado inteiro', async () => {
         await abrir('');
         fireEvent.change(screen.getByLabelText(/WhatsApp/), { target: { value: '+258 84 123 4567' } });
         expect((await salvar()).telefone).toBe('258841234567');
+    });
+
+    it('escolhe como o bot responde', async () => {
+        await abrir('258841234567');
+        expect(screen.getByLabelText(/Só texto/)).toBeChecked();
+        fireEvent.click(screen.getByLabelText(/Texto e áudio/));
+        expect((await salvar()).preferencia_resposta).toBe('audio');
     });
 });

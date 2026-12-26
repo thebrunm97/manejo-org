@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../supabaseClient';
 import { Trash2, Pencil, History, ListChecks } from 'lucide-react';
 
@@ -36,11 +36,7 @@ const GeneralLogTable: React.FC<GeneralLogTableProps> = ({ pmoId }) => {
     // Edit Dialog State
     const [isEditOpen, setIsEditOpen] = useState(false);
 
-    useEffect(() => {
-        if (pmoId) fetchRegistros();
-    }, [pmoId]);
-
-    const fetchRegistros = async () => {
+    const fetchRegistros = useCallback(async () => {
         setLoading(true);
         try {
             const { data, error } = await supabase
@@ -53,7 +49,6 @@ const GeneralLogTable: React.FC<GeneralLogTableProps> = ({ pmoId }) => {
                 console.error("Erro ao buscar registros:", error);
                 throw error;
             }
-            console.log('Registros com N:N:', data);
             // Cast to compatible type or let inference work if shape matches
             setRegistros((data as any[]) || []);
         } catch (error: any) {
@@ -63,7 +58,11 @@ const GeneralLogTable: React.FC<GeneralLogTableProps> = ({ pmoId }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [pmoId]);
+
+    useEffect(() => {
+        if (pmoId) fetchRegistros();
+    }, [pmoId, fetchRegistros]);
 
     const visibleRegistros = (showDeleted
         ? registros

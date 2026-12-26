@@ -1,9 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { PlusCircle, Trash2, ChevronDown } from 'lucide-react';
 
-// @ts-ignore
 import LocalizacaoSafInput from './LocalizacaoSafInput';
-// @ts-ignore
 import SeletorLocalizacaoSaf from './SeletorLocalizacaoSaf';
 
 // ==================================================================
@@ -52,7 +50,7 @@ export interface TabelaDinamicaProps<T extends TableRowBase> {
 
 const generateUniqueId = (): string => `row_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-function debounce(func: Function, wait: number) {
+function debounce(func: (...args: any[]) => void, wait: number) {
     let timeout: any;
     return (...args: any[]) => {
         clearTimeout(timeout);
@@ -146,7 +144,7 @@ export default function TabelaDinamica<T extends TableRowBase>({
         if (!isUserTyping.current) {
             const dataWithIds = (Array.isArray(data) ? data : []).map((item, index) => ({
                 ...item,
-                id: item.id || localData[index]?.id || generateUniqueId(),
+                id: item.id || latestLocalData.current[index]?.id || generateUniqueId(),
             })) as T[];
             setLocalData(dataWithIds);
         }

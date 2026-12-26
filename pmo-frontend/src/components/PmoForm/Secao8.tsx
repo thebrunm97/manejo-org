@@ -2,7 +2,7 @@
 // Refatorado — Zero MUI. Usa Tailwind + lucide-react.
 
 import { diaLocal } from '../../utils/datas';
-import { ChangeEvent, useState, useMemo, useEffect } from 'react';
+import { ChangeEvent, useState, useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import SectionShell from '../Plan/SectionShell';
 import { TableColumn } from './TabelaDinamica';
@@ -56,11 +56,6 @@ const Secao8: React.FC<Secao8Props> = ({ data, formData, onSectionChange }) => {
         return Array.from(new Set(nomes)) as string[];
     }, [formData]);
 
-    // Debug para verificar atualização
-    useEffect(() => {
-        console.log('🔄 Secao8 Update:', insumosFertilidade.length, 'items');
-    }, [insumosFertilidade]);
-
     // State for Suggestion Review
     const [reviewOpen, setReviewOpen] = useState(false);
     const [pendingSuggestion, setPendingSuggestion] = useState<any>(null);
@@ -94,8 +89,6 @@ const Secao8: React.FC<Secao8Props> = ({ data, formData, onSectionChange }) => {
     ];
 
     const handleApplySuggestion = (suggestion: any, onRemove?: () => void) => {
-        console.log('🤖 Reviewing suggestion for Section 8 with callback:', suggestion);
-
         const mainActivity = suggestion.atividades?.[0] || {};
         const detalhes = suggestion.detalhes_tecnicos || {};
 
@@ -173,7 +166,6 @@ const Secao8: React.FC<Secao8Props> = ({ data, formData, onSectionChange }) => {
 
 
     const handleConfirmReview = (finalData: any) => {
-        console.log('✅ Confirming review. Adding item:', finalData);
         const newItems = [...(insumosFertilidade || []), finalData];
         onSectionChange({ ...safeData, insumos_melhorar_fertilidade: newItems });
 
@@ -181,12 +173,10 @@ const Secao8: React.FC<Secao8Props> = ({ data, formData, onSectionChange }) => {
             const { _log_id, ...cleanFinal } = finalData;
             const { _log_id: lid, ...cleanInitial } = pendingSuggestion;
             const wasEdited = JSON.stringify(cleanFinal) !== JSON.stringify(cleanInitial);
-            console.log(`🧠 ML Feedback: Log ${_log_id}, Editado: ${wasEdited}`);
             logFeedback(_log_id, cleanFinal, wasEdited);
         }
 
         if (pendingSuggestionRemove) {
-            console.log('🗑️ Removing processed suggestion');
             pendingSuggestionRemove();
         }
 

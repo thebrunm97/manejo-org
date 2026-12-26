@@ -17,17 +17,13 @@ const BotSuggestionsPanel: React.FC<BotSuggestionsPanelProps> = ({ sectionId, on
 
     // Load suggestions on mount
     useEffect(() => {
-        console.log("[BOT-DEBUG] Buscando para o usuário:", user?.id, "| sectionId:", sectionId);
         if (user?.id) {
             fetchPlanningSuggestions(user.id).then(res => {
                 if (res.success && res.data) {
-                    console.log('BotSuggestions raw:', res.data);
-
                     const relevant = res.data.filter(s => {
                         try {
                             const json = s.json_extraido || s.dados_extraidos;
                             const data = typeof json === 'string' ? JSON.parse(json) : json;
-                            console.log('Checking suggestion:', data);
 
                             if (data?.secao_pmo) {
                                 return Number(data.secao_pmo) === Number(sectionId);
@@ -82,7 +78,6 @@ const BotSuggestionsPanel: React.FC<BotSuggestionsPanelProps> = ({ sectionId, on
                         }
                     });
 
-                    console.log('Relevant suggestions:', relevant);
                     setSuggestions(relevant);
                 } else {
                     console.error('Failed to fetch suggestions:', res.error);

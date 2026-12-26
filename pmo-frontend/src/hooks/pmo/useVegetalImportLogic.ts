@@ -11,20 +11,10 @@ export const useVegetalImportLogic = (pmoId: string | number | undefined, curren
         // Conversão segura de ID
         const numericPmoId = pmoId ? parseInt(pmoId.toString(), 10) : null;
 
-        console.log('🔵 [DEBUG] fetchSuggestions chamado. PMO ID:', numericPmoId, 'Propriedade ID:', propriedadeId);
-
-        if (propriedadeId) {
-            console.log('📡 [HOOK] Buscando por Propriedade:', propriedadeId);
-        } else if (numericPmoId) {
-            console.log('📡 [HOOK] Buscando por PMO:', numericPmoId);
-        }
-
         setLoading(true);
         try {
-            console.log('📡 [DEBUG] Chamando cadernoService...');
             // Passamos ambos. O Service decide a prioridade.
             const registros = await cadernoService.getRegistros(numericPmoId, propriedadeId);
-            console.log(`📦 [DEBUG] Recebidos ${registros.length} registros brutos.`);
 
             const keywords = ['plantio', 'semeadura', 'transplante', 'cultivo', 'início', 'mudas'];
             const suggestionsTemp: VegetalItem[] = [];
@@ -89,10 +79,9 @@ export const useVegetalImportLogic = (pmoId: string | number | undefined, curren
                 }
             });
 
-            console.log(`✅ [DEBUG] ${suggestionsTemp.length} sugestões filtradas.`);
             setSuggestions(suggestionsTemp);
         } catch (error) {
-            console.error('❌ [DEBUG] Erro na busca:', error);
+            console.error('Erro ao buscar plantios do caderno:', error);
         } finally {
             setLoading(false);
         }

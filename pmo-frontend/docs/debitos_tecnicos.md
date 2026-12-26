@@ -1,30 +1,25 @@
 # Débitos Técnicos - Frontend (ManejoOrg)
 
-Este documento centraliza ajustes finos, melhorias de UX/UI, refatorações e correções de vocabulário/regras agronômicas no frontend real da aplicação.
+Lista única do que está em aberto no `pmo-frontend`. A auditoria de 2026-03-20 ([FRONTEND_TECH_DEBT.md](../FRONTEND_TECH_DEBT.md)) foi conferida item a item contra o código em 2026-12-26 e está encerrada; o que sobrou dela está aqui. Débitos do bot ficam em [`pmo-bot-go/docs/debitos_tecnicos.md`](../../pmo-bot-go/docs/debitos_tecnicos.md).
 
-## 🗺️ Módulo de Mapa / Talhões
+## Em aberto
 
-- [ ] **Correção de Nomenclatura Agronômica (Saúde do Solo)**
-  - **Onde**: Painel lateral flutuante de detalhes do talhão (Widget de pH).
-  - **Problema**: O badge de alerta para pH ácido (ex: 5.2) exibe o termo "REFINAR", que não é utilizado na agronomia.
-  - **Solução**: Ajustar a lógica condicional do componente para exibir **"CORRIGIR"** (que remete à calagem) ou **"BAIXO / ATENÇÃO"** quando os níveis de pH e Saturação de Bases (V%) estiverem abaixo do ideal para a cultura.
+| Item | Por que importa | O que fazer |
+|---|---|---|
+| **Insumos do plano fora do pacote da cooperativa** | O ZIP da cooperativa lê a tabela `pmo_manejo`, que só recebe o que é registrado pelo bot. Os insumos da seção 8 do plano ficam só no `form_data`. O app tentava copiar para a tabela, mas a cópia sempre falhou (faltava o `pmo_id`) e, se funcionasse, apagaria os registros do bot. Foi retirada. | Fazer a exportação (`rpc_exportar_organizacao`) ler também a seção 8. |
+| **Funções do banco sem uso** | `upsert_pmo_relacoes` e `sync_culturas_anuais` não são mais chamadas pelo app. A primeira apaga a tabela do plano antes de gravar. | Apagar por migração quando nenhum aparelho estiver com a versão antiga. |
+| **Página "Minhas Culturas"** | Está no menu e só mostra "Em breve". | Decisão de produto: fazer ou tirar do menu. |
+| **Telas sem conferência visual** | Os testes rodam em `jsdom`; o que mudou em 2026-12-26 não foi visto num celular. | Roteiro em celular: sem internet, perfil, plano e Monitor ao Vivo. |
+| **`any` no código** | São cerca de 480 linhas. O lint tem a regra desligada. | Ligar `no-explicit-any` por pasta, começando por `services/`. |
+| **Arquivos grandes** | `FarmMap`, `PropertyProfilePage`, `LandingPage` e `TalhaoDetailsDrawer` passam de 700 linhas. Funcionam e não atrapalham quem usa. | Dividir quando for mexer neles, não antes. |
+| **`select('*')`** | Cerca de 30 consultas trazem colunas que a tela não usa. O RLS limita as linhas à própria pessoa, então é gasto de internet, não vazamento. | Listar as colunas nas telas mais abertas primeiro. |
+| **Tamanho do app** | A primeira visita baixa cerca de 1 MB comprimido; o mapa é 0,28 MB. | Medir em 3G antes de mexer. |
 
-- [ ] **Usabilidade de Seleção no Mapa (Polígonos Pequenos)**
-  - **Onde**: Interação de clique nos talhões no mapa (Google Maps / Leaflet / Mapbox).
-  - **Problema**: Com zoom distante (zoom out) ou rolagem descentralizada, polígonos menores (ex: área no centro da fazenda) ficam com a hitbox muito pequena, dificultando o clique/seleção pelo usuário, especialmente em telas touch.
-  - **Solução**: 
-    1. Aumentar a área de "hitbox" invisível ou a tolerância de clique no mapa.
-    2. Implementar um zoom inteligente (flyTo) ao clicar próximo, ou exibir tooltips agrupados.
-    3. Garantir que o centro visual (pan/zoom) seja calculado baseando-se no bounding box de todos os talhões no primeiro load.
+## Resolvido em 2026-12-26
 
-- [ ] **Navegação Quebrada (Botão Gerenciar no Croqui)**
-  - **Onde**: Aba/Visão "Croqui" (grid de cards dos talhões).
-  - **Problema**: O botão "GERENCIAR" presente nos cards de cada talhão não possui ação de navegação, falhando em redirecionar o usuário para a tela de edição ou detalhes do talhão específico.
-  - **Solução**: Implementar o roteamento (ex: `navigate('/talhoes/:id/editar')`) no `onClick` do botão, passando o ID do talhão correspondente ao card.
-
-## 🧭 Navegação e Menu Lateral
-
-- [ ] **Acessibilidade e Contraste (Seletor de Idioma)**
-  - **Onde**: Menu lateral / Header (Dropdown de seleção de idioma "Português").
-  - **Problema**: O texto do idioma selecionado e o ícone de globo estão com uma cor muito escura sobre o fundo verde escuro, resultando em baixo contraste e dificultando a leitura (falha de acessibilidade/WCAG).
-  - **Solução**: Alterar a cor da fonte e do ícone do seletor para um tom mais claro (ex: verde-claro pastel ou branco com opacidade de 70%-90%) para garantir um contraste adequado com o fundo escuro do menu.
+- **Sem internet:** fila que não perde nem duplica, com tela de pendências; o app abre sem sinal; a data do registro é a do dia em que foi feito.
+- **Formulário do plano:** o último texto digitado não se perde; a seção 9 usa o plano aberto na tela.
+- **Perfil:** telefone de Moçambique não é mais cortado; escolha entre resposta em texto ou em texto e áudio.
+- **Diário de campo:** o filtro por período usa o dia local; só a versão visível da lista é montada.
+- **Código:** ESLint com TypeScript e React Hooks, sem nenhum aviso, e obrigatório no CI; dados de produtor fora do console do navegador; ícones do app no formato e no tamanho certos; telas da administração fora do download do produtor.
+- **Já estavam prontos e seguiam na lista:** "CORRIGIR" no pH, toque em talhão pequeno, botão "Gerenciar" e contraste do seletor de idioma.

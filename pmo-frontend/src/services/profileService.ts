@@ -1,5 +1,5 @@
 import { supabase } from '../supabaseClient';
-import type { UserProfile, FetchResult, SaveResult } from '../domain/pmo/pmoTypes';
+import type { PreferenciaResposta, UserProfile, FetchResult, SaveResult } from '../domain/pmo/pmoTypes';
 
 /**
  * Busca o perfil do usuário (incluindo pmo_ativo_id).
@@ -13,7 +13,7 @@ export async function fetchUserProfile(
     try {
         const { data, error } = await supabase
             .from('profiles')
-            .select('id, nome, avatar_url, pmo_ativo_id, telefone, role, consentimento_replay_sessao')
+            .select('id, nome, avatar_url, pmo_ativo_id, telefone, role, preferencia_resposta, consentimento_replay_sessao')
             .eq('id', userId)
             .single();
 
@@ -88,7 +88,7 @@ export async function fetchUserProperties(userId: string): Promise<FetchResult<a
  */
 export async function updateUserProfile(
     _userId: string,
-    data: { nome?: string; telefone?: string; avatar_url?: string }
+    data: { nome?: string; telefone?: string; avatar_url?: string; preferencia_resposta?: PreferenciaResposta }
 ): Promise<SaveResult> {
     try {
         const { error } = await supabase.rpc('update_profile', {

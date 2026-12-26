@@ -23,17 +23,13 @@ import type {
     PmoStatus
 } from '../../domain/pmo/pmoTypes';
 import {
-    cleanFormDataForSubmission,
-    extractCulturasAnuais,
-    extractManejoInsumos
+    cleanFormDataForSubmission
 } from '../../domain/pmo/pmoTransformers';
 
 // Service Layer
 import {
     fetchPmoById,
-    updatePmo,
-    syncCulturasAnuais,
-    syncManejoInsumos
+    updatePmo
 } from '../../services/pmoService';
 
 // Utils
@@ -334,21 +330,6 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
                     await tirarVersaoAntigaDaFila(pmoIdToSave);
                     return id;
                 });
-
-                // Tabelas derivadas do plano: falhar aqui não desfaz o que já foi salvo.
-                setSaveStatus('Sincronizando tabelas...');
-                try {
-                    const culturas = extractCulturasAnuais(formData);
-                    if (culturas.length > 0) await syncCulturasAnuais(pmoIdSalvo, culturas);
-                } catch (e) {
-                    console.error('[usePmoFormLogic] culturas_anuais não sincronizadas:', e);
-                }
-                try {
-                    const insumos = extractManejoInsumos(formData);
-                    if (insumos.length > 0) await syncManejoInsumos(pmoIdSalvo, insumos);
-                } catch (e) {
-                    console.error('[usePmoFormLogic] insumos de manejo não sincronizados:', e);
-                }
 
                 if (ehNovo) {
                     navigate(`/pmo/${pmoIdSalvo}/editar`, { replace: true });

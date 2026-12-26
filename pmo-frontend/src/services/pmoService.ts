@@ -13,117 +13,8 @@ import type {
     PmoRecord,
     PmoListItem,
     SaveResult,
-    FetchResult,
-    CulturaAnual,
-    ManejoInsumo
+    FetchResult
 } from '../domain/pmo/pmoTypes';
-
-// ==================================================================
-// ||                    LEGACY FUNCTIONS                          ||
-// ==================================================================
-
-/**
- * Interface para mapeamento de colunas (legado).
- */
-interface ColumnMapping {
-    [frontKey: string]: string;
-}
-
-/**
- * Salva uma seção específica do PMO em uma tabela relacional do Supabase.
- * Realiza a limpeza de IDs temporários ('row_') para garantir INSERTs corretos,
- * e mantém IDs (UUIDs) para UPDATEs.
- * 
- * @param pmoId - O ID do Plano de Manejo (FK).
- * @param tableName - Nome da tabela no Supabase (ex: 'pmo_culturas').
- * @param data - Array de objetos (linhas da tabela).
- * @param columnMapping - Opcional: Objeto { frontKey: 'db_column' }.
- */
-export const savePmoSection = async (
-    pmoId: string | number,
-    tableName: string,
-    data: Record<string, unknown>[],
-    columnMapping: ColumnMapping | null = {}
-): Promise<Record<string, unknown>[] | undefined> => {
-    // Garantir que columnMapping seja um objeto, mesmo que passem null explicitamente
-    const safeMapping = columnMapping || {};
-
-    if (!data || !Array.isArray(data) || data.length === 0) {
-        console.log(`[pmoService] Sem dados para salvar em ${tableName}.`);
-        return;
-    }
-
-    console.group(`[pmoService] Salvando ${tableName} (PMO: ${pmoId})`);
-
-    // 1. Sanitize & Prepare Payload
-    const cleanedData = data.map(item => {
-        // Separa ID e _id do resto para não enviar 'undefined' ou colunas inexistentes
-        const { id, _id, ...rest } = item as { id?: string; _id?: string;[key: string]: unknown };
-
-        // Tenta encontrar o identificador real (seja 'id' ou '_id')
-        const rawId = id || _id;
-        const rawIdStr = String(rawId || '');
-
-        // Verifica se é ID temporário (gerado pelo front)
-        // Ex: 'row_123...', 'item_abc...', 'new_...' ou vazio
-        const isTemporaryId =
-            !rawId ||
-            rawIdStr.startsWith('row_') ||
-            rawIdStr.startsWith('item_') ||
-            rawIdStr.startsWith('temp_') ||
-            rawIdStr.startsWith('new_');
-
-        // Base payload (ID será removido se for temporário)
-        const payload: Record<string, unknown> = {};
-
-        if (!isTemporaryId && rawId) {
-            payload.id = rawId;
-        } else {
-            // BACKUP: Gerar UUID v4 puro JS para garantir compatibilidade total (mesmo sem HTTPS/crypto)
-            payload.id = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-                const r = Math.random() * 16 | 0;
-                const v = c === 'x' ? r : (r & 0x3 | 0x8);
-                return v.toString(16);
-            });
-        }
-
-        // Mapeia colunas (DE/PARA) e copia dados
-        Object.keys(rest).forEach(key => {
-            const dbKey = safeMapping[key] || key;
-
-            // Tratamento de valores vazios para null (postgres friendly)
-            let value = rest[key];
-            if (value === '' && key !== 'nome') value = null;
-
-            payload[dbKey] = value;
-        });
-
-        return payload;
-    });
-
-    console.log('Payload limpo:', cleanedData);
-
-    // 2. Upsert no Supabase
-    try {
-        const { data: result, error } = await supabase.rpc('upsert_pmo_relacoes', {
-            p_table: tableName,
-            p_payload: cleanedData
-        });
-
-        if (error) {
-            console.error(`Erro ao salvar ${tableName}:`, error);
-            throw error;
-        }
-
-        console.log(`Sucesso! ${result?.length} registros processados.`);
-        console.groupEnd();
-        return result;
-
-    } catch (err) {
-        console.groupEnd();
-        throw err;
-    }
-};
 
 // ==================================================================
 // ||                    NEW PMO OPERATIONS                        ||
@@ -284,63 +175,6 @@ export async function updatePmo(
 }
 
 // ==================================================================
-// ||                 RELATED TABLES SYNC                          ||
-// ==================================================================
-
-/**
- * Sincroniza culturas anuais: deleta existentes e insere nova lista.
- * 
- * @param pmoId - ID do PMO
- * @param culturas - Lista de culturas a inserir
- */
-export async function syncCulturasAnuais(
-    pmoId: string,
-    culturas: CulturaAnual[]
-): Promise<void> {
-    if (culturas.length === 0) {
-        console.log('[pmoService] Sem culturas anuais para sincronizar.');
-        return;
-    }
-
-    console.group(`[pmoService] Sincronizando culturas_anuais (PMO: ${pmoId})`);
-
-    try {
-        const { error } = await supabase.rpc('sync_culturas_anuais', {
-            p_pmo_id: pmoId,
-            p_culturas: culturas
-        });
-        
-        if (error) throw error;
-
-        console.log(`Sucesso! ${culturas.length} culturas sincronizadas.`);
-    } catch (err) {
-        console.error('Erro ao sincronizar culturas:', err);
-        throw err;
-    } finally {
-        console.groupEnd();
-    }
-}
-
-/**
- * Sincroniza insumos de manejo via upsert.
- * 
- * @param pmoId - ID do PMO
- * @param insumos - Lista de insumos a upsert
- */
-export async function syncManejoInsumos(
-    pmoId: string,
-    insumos: ManejoInsumo[]
-): Promise<void> {
-    if (insumos.length === 0) {
-        console.log('[pmoService] Sem insumos de manejo para sincronizar.');
-        return;
-    }
-
-    // Usa a função existente savePmoSection para manter consistência
-    await savePmoSection(pmoId, 'pmo_manejo', insumos as unknown as Record<string, unknown>[], null);
-}
-
-// ==================================================================
 // ||                   PMO LIST OPERATIONS                        ||
 // ==================================================================
 
@@ -403,13 +237,11 @@ export async function deletePmo(pmoId: string): Promise<SaveResult> {
 // ||           PROFILE OPERATIONS (Moved to profileService.ts)    ||
 // ==================================================================
 
-
 /**
  * Busca sugestões de planejamento pendentes do bot.
  */
 export async function fetchPlanningSuggestions(userId: string): Promise<FetchResult<Record<string, unknown>[]>> {
     try {
-        console.log('[pmoService] fetchPlanningSuggestions for user:', userId);
         const { data, error } = await supabase
             .from('logs_treinamento')
             .select('*')
@@ -452,8 +284,6 @@ export async function logFeedback(
     foiEditado: boolean = false
 ): Promise<SaveResult> {
     try {
-        console.log(`[ML-Loop] Registrando feedback para log ${logId}. Editado? ${foiEditado}`);
-
         const updatePayload = {
             json_corrigido: finalData,
             foi_editado: foiEditado,
@@ -488,8 +318,6 @@ export async function saveRefinedSuggestion(
     finalData: Record<string, unknown>
 ): Promise<SaveResult> {
     try {
-        console.log(`[PMO-Bot] Salvando refinamento para log ${logId}`);
-
         const updatePayload = {
             processado: true,
             json_corrigido: finalData,
@@ -512,6 +340,4 @@ export async function saveRefinedSuggestion(
         return { success: false, error: 'Erro ao salvar refinamento' };
     }
 }
-
-
 

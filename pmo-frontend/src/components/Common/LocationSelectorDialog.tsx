@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     X,
     ChevronDown,
@@ -40,16 +40,7 @@ const LocationSelectorDialog: React.FC<LocationSelectorProps> = ({
     const [selected, setSelected] = useState<string[]>([]);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-    // Efeito de hidratação: Carrega dados e seleção inicial
-    useEffect(() => {
-        if (open) {
-            if (pmoId) fetchLocais();
-            const validSelection = (initialSelected || []).filter(Boolean);
-            setSelected(validSelection);
-        }
-    }, [open, pmoId]);
-
-    const fetchLocais = async () => {
+    const fetchLocais = useCallback(async () => {
         setLoading(true);
         setErrorMsg(null);
         const agrupado: Record<string, string[]> = {};
@@ -131,7 +122,18 @@ const LocationSelectorDialog: React.FC<LocationSelectorProps> = ({
         } finally {
             setLoading(false);
         }
-    };
+    }, [pmoId, propriedadeId]);
+
+    useEffect(() => {
+        if (open && pmoId) fetchLocais();
+    }, [open, pmoId, fetchLocais]);
+
+    useEffect(() => {
+        if (open) setSelected((initialSelected || []).filter(Boolean));
+        // Só ao abrir: `initialSelected` é uma lista nova a cada render de quem
+        // chama, e acompanhá-la apagaria o que a pessoa acabou de marcar.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open]);
 
     const handleToggle = (fullPath: string, simpleName: string) => {
         const isSelected = selected.includes(fullPath) || selected.includes(simpleName);

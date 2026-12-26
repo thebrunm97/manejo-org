@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { CURRENCY_SYMBOL } from '../../utils/currency';
@@ -46,7 +46,7 @@ const CoopDemandasPage: React.FC = () => {
         modalidade_exigida: 'ORGANICO' as 'ORGANICO' | 'CONVENCIONAL' | 'TRANSICAO'
     });
 
-    const fetchOrgAndDemandas = async () => {
+    const fetchOrgAndDemandas = useCallback(async () => {
         if (!slug) return;
         setLoading(true);
         try {
@@ -68,11 +68,11 @@ const CoopDemandasPage: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [slug]);
 
     useEffect(() => {
         fetchOrgAndDemandas();
-    }, [slug]);
+    }, [fetchOrgAndDemandas]);
 
     const handleCreateDemanda = async (e: React.FormEvent) => {
         e.preventDefault();

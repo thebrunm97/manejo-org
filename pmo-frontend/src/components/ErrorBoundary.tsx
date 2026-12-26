@@ -24,14 +24,12 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     }
 
     componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-        console.group('🔥 ERROR BOUNDARY TRIGGERED');
         console.error('Boundary Name:', this.props.name || 'Root');
         console.error('Error Message:', error.message);
         console.error('Error Stack:', error.stack);
         console.error('Component Stack:', errorInfo.componentStack);
         console.error('Full Error Object:', error);
         console.error('Full ErrorInfo Object:', errorInfo);
-        console.groupEnd();
 
         this.setState({ error, errorInfo });
     }

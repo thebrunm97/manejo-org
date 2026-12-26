@@ -18,7 +18,7 @@ describe('soilLogic utility', () => {
         it('should handle missing or invalid values as 0', () => {
             expect(soilLogic.calculateSilt(0, 0)).toBe(100);
             expect(soilLogic.calculateSilt('', '')).toBe(100);
-            // @ts-ignore - testing runtime robustness
+            // @ts-expect-error - testing runtime robustness
             expect(soilLogic.calculateSilt(null, undefined)).toBe(100);
         });
 

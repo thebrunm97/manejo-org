@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit -p .",
     "test": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
@@ -71,6 +72,7 @@
     "supabase": "^2.71.0",
     "tailwindcss": "^4.2.0",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^1.2.0",
     "vitest": "^3.2.4"

@@ -1,6 +1,6 @@
 // src/components/Map/TalhaoDetails.tsx
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
     ArrowLeft,
     Plus,
@@ -106,20 +106,21 @@ const TalhaoDetails: React.FC<TalhaoDetailsProps> = ({ talhao, onBack }) => {
     const [openForm, setOpenForm] = useState(false);
     const [editingData, setEditingData] = useState<Analise | null>(null);
 
-    const fetchAnalise = async () => {
-        if (!talhao?.id) return;
+    const talhaoId = talhao?.id;
+    const fetchAnalise = useCallback(async () => {
+        if (!talhaoId) return;
         setLoading(true);
         try {
-            const data = await analiseService.getLatestAnalise(talhao.id as any);
+            const data = await analiseService.getLatestAnalise(talhaoId as any);
             setAnalise(data as any);
         } catch (error) {
             console.error("Erro ao carregar análise:", error);
         } finally {
             setLoading(false);
         }
-    };
+    }, [talhaoId]);
 
-    useEffect(() => { fetchAnalise(); }, [talhao?.id]);
+    useEffect(() => { fetchAnalise(); }, [fetchAnalise]);
 
     const handleOpenNew = () => { setEditingData(null); setOpenForm(true); };
     const handleOpenEdit = () => { setEditingData(analise); setOpenForm(true); };
