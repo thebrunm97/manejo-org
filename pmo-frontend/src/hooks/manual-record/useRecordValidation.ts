@@ -236,8 +236,8 @@ export const useRecordValidation = () => {
             if (!draft.cliente?.trim()) {
                 newErrors.cliente = 'Comprador/Cliente é obrigatório para vendas';
             }
-            if (!draft.valorUnitario || parseFloat(draft.valorUnitario) < 0) {
-                newErrors.valorUnitario = 'Valor unitário inválido';
+            if (!((draft.valor_total ?? 0) > 0)) {
+                newErrors.valorUnitario = 'Informe o preço por unidade ou o total da venda';
             }
         }
 

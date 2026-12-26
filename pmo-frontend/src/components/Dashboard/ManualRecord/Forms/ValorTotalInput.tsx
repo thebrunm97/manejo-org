@@ -54,7 +54,7 @@ const ValorTotalInput: React.FC<ValorTotalInputProps> = ({
                     value={value ?? ''}
                     onChange={handleChange}
                     disabled={disabled}
-                    className="block w-full h-12 rounded-xl shadow-sm sm:text-base pl-14 pr-4 py-2 border border-slate-300 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="block w-full h-12 rounded-xl shadow-sm sm:text-base pl-16 pr-4 py-2 border border-slate-300 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 />
             </div>
             {hint && (

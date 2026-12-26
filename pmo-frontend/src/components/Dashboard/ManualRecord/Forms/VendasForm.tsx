@@ -2,17 +2,20 @@ import React from 'react';
 import { DollarSign } from 'lucide-react';
 import { VendasDraft, ValidationErrors } from '../../../../hooks/manual-record';
 import VendasTab from '../Tabs/VendasTab';
+import CampoLocais from '../Common/CampoLocais';
 
 interface VendasFormProps {
     formData: VendasDraft;
     updateForm: (field: string, value: any) => void;
     errors: ValidationErrors;
+    onOpenLocation: () => void;
 }
 
 const VendasForm: React.FC<VendasFormProps> = ({
     formData,
     updateForm,
-    errors
+    errors,
+    onOpenLocation
 }) => {
     return (
         <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
@@ -55,11 +58,20 @@ const VendasForm: React.FC<VendasFormProps> = ({
                         {errors.produto && <p className="mt-1 text-xs text-red-600 font-medium">{errors.produto}</p>}
                     </div>
                 </div>
+
+                <CampoLocais
+                    locais={formData.locais}
+                    onChange={locais => updateForm('locais', locais)}
+                    onOpen={onOpenLocation}
+                    label="De onde saiu (opcional)"
+                    dica="Com o talhão, a venda entra no lucro daquela área."
+                />
             </div>
 
             <VendasTab
                 draft={formData}
                 updateDraft={updateForm}
+                errors={errors}
             />
 
             <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 sm:p-5">

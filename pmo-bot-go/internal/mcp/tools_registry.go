@@ -614,6 +614,7 @@ func (s *Server) InitializeTools() {
 						"description": "Tipo de saída/destinação.",
 						"default":     "venda",
 					},
+					"talhao":      map[string]interface{}{"type": "string", "description": "De onde saiu o que foi vendido (canteiro, talhão, estufa, horta), com o nome que o produtor usou. Só preencha se ele disse; se não disse, omita o campo."},
 					"nota_fiscal": map[string]interface{}{"type": "string", "description": "Número da NF ou recibo."},
 					"valor_total": map[string]interface{}{
 						"type":        "number",
