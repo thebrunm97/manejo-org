@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CloudSun, Map as MapIcon, Mic, NotebookPen, Printer, Tractor, Wallet } from 'lucide-react';
+import { ArrowRight, CloudSun, Map as MapIcon, NotebookPen, Printer, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import ConversaDeExemplo from '../components/Landing/ConversaDeExemplo';
+import Simbolo from '../components/Landing/Simbolo';
 
-// Tudo o que esta página promete precisa existir no app ou no bot. As falas do
-// celular seguem as do bot de verdade (pmo-bot-go/internal/state).
+// Tudo o que esta página promete precisa existir no app ou no bot.
 
 const PASSOS = [
     { titulo: 'Mande a mensagem', texto: 'Escreva ou fale, do seu jeito.' },
@@ -19,43 +20,6 @@ const RECURSOS = [
     { Icone: CloudSun, titulo: 'Dúvidas e tempo', texto: 'Pergunte sobre manejo orgânico ou se vai chover.' },
     { Icone: Wallet, titulo: 'Dinheiro', texto: 'Anote compras e vendas.' },
 ];
-
-const Produtor: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <p className="self-end max-w-[85%] bg-[#d9fdd3] rounded-xl rounded-tr-none px-3 py-2 shadow-sm">{children}</p>
-);
-
-const Bot: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="self-start max-w-[88%] bg-white rounded-xl rounded-tl-none px-3 py-2 shadow-sm">{children}</div>
-);
-
-const ExemploDeRegistro: React.FC = () => (
-    <figure className="w-full max-w-md mx-auto">
-        <div className="rounded-3xl border border-agro-floresta/15 bg-[#efeae2] overflow-hidden shadow-lg text-[15px] leading-snug text-slate-800">
-            <div className="bg-[#075e54] text-white px-5 py-3 font-semibold">ManejoORG</div>
-            <div className="p-4 pb-8 flex flex-col gap-3">
-                <Produtor><Mic size={16} className="inline mr-1.5 -mt-0.5 text-emerald-800" aria-label="Áudio:" />“Semeei tomate hoje”</Produtor>
-                <Bot>Quanto foi de tomate? Pode dizer em gramas, bandejas ou número de mudas.</Bot>
-                <Produtor>200 gramas</Produtor>
-                <Bot>
-                    <strong>Confirma o registro?</strong>
-                    <span className="block mt-1">Tomate · Semeadura · 200 g · hoje</span>
-                    <span className="block mt-1">Responda <strong>SIM</strong> para salvar.</span>
-                </Bot>
-                <Produtor>Sim</Produtor>
-                <Bot>✅ Anotado no seu caderno.</Bot>
-            </div>
-        </div>
-
-        <div className="relative -mt-3 mx-4 sm:mx-8 bg-white rounded-xl border border-agro-floresta/15 shadow-lg p-4">
-            <p className="text-sm font-semibold text-agro-floresta/70 mb-2">No caderno de campo</p>
-            <div className="flex items-baseline justify-between gap-4 text-agro-floresta">
-                <span className="font-bold">Tomate</span>
-                <span className="text-sm">Semeadura · 200 g · hoje</span>
-            </div>
-        </div>
-        <figcaption className="text-center text-sm text-agro-floresta/70 mt-3">Exemplo de registro</figcaption>
-    </figure>
-);
 
 const botao = 'inline-flex items-center justify-center gap-2 min-h-[48px] bg-emerald-700 text-white px-7 py-3 rounded-lg font-semibold text-lg hover:bg-emerald-800 transition-colors';
 const titulo = 'text-3xl lg:text-4xl font-serif font-bold tracking-tight';
@@ -73,7 +37,7 @@ const LandingPage: React.FC = () => {
             <header className="border-b border-agro-floresta/10">
                 <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
                     <Link to="/home" className="flex items-center gap-2 min-h-[44px] text-xl font-serif font-bold">
-                        <Tractor size={24} aria-hidden /> ManejoORG
+                        <Simbolo className="w-9 h-9" /> ManejoORG
                     </Link>
                     <Link to={user ? '/dashboard' : '/login'} className="inline-flex items-center min-h-[44px] px-3 font-semibold hover:underline">
                         {user ? 'Painel' : 'Entrar'}
@@ -93,7 +57,7 @@ const LandingPage: React.FC = () => {
                         </p>
                         {chamada}
                     </div>
-                    <ExemploDeRegistro />
+                    <ConversaDeExemplo />
                 </section>
 
                 <section className="bg-white border-y border-agro-floresta/10">
