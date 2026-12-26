@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatPhoneBR } from '../masks';
+import { formatPhoneBR, formatarTelefone } from '../masks';
 
 describe('formatPhoneBR utility', () => {
     it('should return empty string for empty input', () => {
@@ -42,5 +42,26 @@ describe('formatPhoneBR utility', () => {
 
     it('should limit input to 11 digits (excluding 55 prefix)', () => {
         expect(formatPhoneBR('119999988887777')).toBe('(11) 99999-8888');
+    });
+});
+
+describe('formatarTelefone', () => {
+    const digitos = (v: string) => v.replace(/\D/g, '');
+
+    it('formata Brasil e Moçambique', () => {
+        expect(formatarTelefone('5511999998888')).toBe('+55 (11) 99999-8888');
+        expect(formatarTelefone('258841234567')).toBe('+258 84 123 4567');
+    });
+
+    it('nunca perde dígito: é por ele que o bot reconhece a pessoa', () => {
+        for (const n of ['258841234567', '5511999998888', '551133334444', '11999998888', '351912345678', '27821234567890']) {
+            expect(digitos(formatarTelefone(n))).toBe(n);
+        }
+    });
+
+    it('funciona durante a digitação', () => {
+        let campo = '';
+        for (const tecla of '+258841234567') campo = formatarTelefone(campo + tecla);
+        expect(campo).toBe('+258 84 123 4567');
     });
 });
