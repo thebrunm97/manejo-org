@@ -2,6 +2,14 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.24.1] - 2026-12-26 - "Sem barras de rolagem no celular"
+
+Um ajuste pequeno para quem usa o ManejoOrg pelo celular.
+
+### 🐛 Correções
+* Barras de rolagem: não aparecem mais no celular. Para rolar, é só deslizar o dedo.
+* Detalhes de uma conversa no painel de administração: a tela não fica mais cortada à direita.
+
 ## [0.24.0] - 2026-12-26 - "Aplicativo melhor no celular e plano que salva de verdade"
 
 Muita gente usa o ManejoOrg só pelo celular, às vezes sem sinal. Esta versão cuida disso: telas que cabem e se leem, e registros que não se perdem sem internet.
@@ -36,12 +44,15 @@ O assistente passou a lembrar você das tarefas, a conversar com quem ajuda no s
 * Cadastro pela conversa: sítio, localização e áreas são cadastrados direto no WhatsApp.
 * Mude o nome e a localização da propriedade pela conversa.
 * Demandas da cooperativa: da publicação à oferta aceita, com aviso no WhatsApp.
+* Exportar dados da organização: a coordenação baixa, num arquivo só, o caderno de campo, os insumos e os planos de todos os produtores.
+* Termos de Uso e Política de Privacidade publicados no site, explicando o que é feito com os seus dados.
 
 ### 🚀 Melhorias
 * Você confirma antes de gravar: plantio, manejo e colheita só entram no caderno depois do seu "sim", com a data e o local à vista.
 * Respostas mais rápidas, e previsão do tempo sem espera.
 * Se o assistente estiver fora do ar, sua mensagem fica guardada e é respondida depois.
 * Privacidade: menos dados pessoais circulam entre os sistemas, e a página pública do QR code não mostra o que não deve.
+* Moçambique: datas de sementeira por região, fichas técnicas das variedades do IIAM, batata reno e o manual da doença de Newcastle nas aves.
 
 ### 🐛 Correções
 * O assistente não diz mais que salvou algo que não foi salvo.

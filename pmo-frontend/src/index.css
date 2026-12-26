@@ -642,3 +642,19 @@ body {
 
 
 
+
+/* Celular e tablet (toque): nenhuma barra de rolagem visível. A rolagem segue
+   com o dedo. As barras estilizadas (.scrollbar-premium, custom-scrollbar)
+   ficavam fixas e grossas no Android, por cima do conteúdo. No computador,
+   com mouse, nada muda. */
+@media (pointer: coarse) {
+  * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}

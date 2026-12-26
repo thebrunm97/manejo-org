@@ -153,7 +153,7 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
 
                 {/* Content */}
                 <div className="flex-1 overflow-y-auto p-4 md:p-8 scrollbar-premium">
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+                    <div className="grid grid-cols-12 gap-8">
 
                         {/* 1. SEÇÃO DE USUÁRIO */}
                         <div className="col-span-12 animate-in fade-in slide-in-from-left-4 duration-500">

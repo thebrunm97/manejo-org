@@ -1,0 +1,310 @@
+{
+  "plantio": {
+    "total": 855,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 134,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio/vo-0.mp3",
+            "tela": "Plantou hoje? Anote antes de lavar as mãos.",
+            "de": 8,
+            "dur": 114
+          }
+        ]
+      },
+      {
+        "de": 134,
+        "dur": 199,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio/vo-1.mp3",
+            "tela": "Abra a conversa e mande um áudio.",
+            "de": 148,
+            "dur": 89
+          },
+          {
+            "arquivo": "audio/tutorial-plantio/vo-2.mp3",
+            "tela": "Diga o que plantou, quanto e onde.",
+            "de": 247,
+            "dur": 60
+          }
+        ]
+      },
+      {
+        "de": 333,
+        "dur": 220,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio/vo-3.mp3",
+            "tela": "Ele mostra o que entendeu.",
+            "de": 367,
+            "dur": 50
+          },
+          {
+            "arquivo": "audio/tutorial-plantio/vo-4.mp3",
+            "tela": "Está certo? Responda sim.",
+            "de": 427,
+            "dur": 52
+          },
+          {
+            "arquivo": "audio/tutorial-plantio/vo-5.mp3",
+            "tela": "Se não, diga o que corrigir.",
+            "de": 489,
+            "dur": 50
+          }
+        ]
+      },
+      {
+        "de": 553,
+        "dur": 141,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio/vo-6.mp3",
+            "tela": "Seu plantio está no caderno de campo.",
+            "de": 587,
+            "dur": 77
+          }
+        ]
+      },
+      {
+        "de": 694,
+        "dur": 161,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio/vo-7.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 716,
+            "dur": 91
+          }
+        ]
+      }
+    ]
+  },
+  "colheita": {
+    "total": 726,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 127,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita/vo-0.mp3",
+            "tela": "De onde veio essa alface?",
+            "de": 8,
+            "dur": 107
+          }
+        ]
+      },
+      {
+        "de": 127,
+        "dur": 152,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita/vo-1.mp3",
+            "tela": "Colheu? Mande um áudio.",
+            "de": 141,
+            "dur": 43
+          },
+          {
+            "arquivo": "audio/tutorial-colheita/vo-2.mp3",
+            "tela": "Diga o que colheu, quanto e de onde.",
+            "de": 194,
+            "dur": 59
+          }
+        ]
+      },
+      {
+        "de": 279,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita/vo-3.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 313,
+            "dur": 47
+          }
+        ]
+      },
+      {
+        "de": 414,
+        "dur": 165,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita/vo-4.mp3",
+            "tela": "A colheita já ganha um número de lote.",
+            "de": 448,
+            "dur": 101
+          }
+        ]
+      },
+      {
+        "de": 579,
+        "dur": 147,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita/vo-5.mp3",
+            "tela": "Da horta à venda, tudo anotado.",
+            "de": 601,
+            "dur": 77
+          }
+        ]
+      }
+    ]
+  },
+  "plantio-mz": {
+    "total": 856,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 122,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio-mz/vo-0.mp3",
+            "tela": "Plantou hoje? Registe antes de lavar as mãos.",
+            "de": 8,
+            "dur": 102
+          }
+        ]
+      },
+      {
+        "de": 122,
+        "dur": 193,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio-mz/vo-1.mp3",
+            "tela": "Abra a conversa e mande um áudio.",
+            "de": 136,
+            "dur": 85
+          },
+          {
+            "arquivo": "audio/tutorial-plantio-mz/vo-2.mp3",
+            "tela": "Diga o que plantou, quanto e onde.",
+            "de": 231,
+            "dur": 58
+          }
+        ]
+      },
+      {
+        "de": 315,
+        "dur": 223,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio-mz/vo-3.mp3",
+            "tela": "Ele mostra o que entendeu.",
+            "de": 349,
+            "dur": 52
+          },
+          {
+            "arquivo": "audio/tutorial-plantio-mz/vo-4.mp3",
+            "tela": "Está certo? Responda sim.",
+            "de": 411,
+            "dur": 52
+          },
+          {
+            "arquivo": "audio/tutorial-plantio-mz/vo-5.mp3",
+            "tela": "Se não, diga o que corrigir.",
+            "de": 473,
+            "dur": 51
+          }
+        ]
+      },
+      {
+        "de": 538,
+        "dur": 143,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio-mz/vo-6.mp3",
+            "tela": "O plantio está no caderno de campo.",
+            "de": 572,
+            "dur": 79
+          }
+        ]
+      },
+      {
+        "de": 681,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-plantio-mz/vo-7.mp3",
+            "tela": "O caderno de campo da sua machamba, no WhatsApp.",
+            "de": 703,
+            "dur": 105
+          }
+        ]
+      }
+    ]
+  },
+  "colheita-mz": {
+    "total": 734,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 129,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita-mz/vo-0.mp3",
+            "tela": "De onde veio essa alface?",
+            "de": 8,
+            "dur": 109
+          }
+        ]
+      },
+      {
+        "de": 129,
+        "dur": 151,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita-mz/vo-1.mp3",
+            "tela": "Colheu? Mande um áudio.",
+            "de": 143,
+            "dur": 43
+          },
+          {
+            "arquivo": "audio/tutorial-colheita-mz/vo-2.mp3",
+            "tela": "Diga o que colheu, quanto e de onde.",
+            "de": 196,
+            "dur": 58
+          }
+        ]
+      },
+      {
+        "de": 280,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita-mz/vo-3.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 314,
+            "dur": 49
+          }
+        ]
+      },
+      {
+        "de": 415,
+        "dur": 166,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita-mz/vo-4.mp3",
+            "tela": "A colheita já ganha um número de lote.",
+            "de": 449,
+            "dur": 102
+          }
+        ]
+      },
+      {
+        "de": 581,
+        "dur": 153,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-colheita-mz/vo-5.mp3",
+            "tela": "Da machamba à venda, tudo registado.",
+            "de": 603,
+            "dur": 83
+          }
+        ]
+      }
+    ]
+  }
+}
