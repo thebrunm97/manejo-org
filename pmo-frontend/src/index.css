@@ -518,42 +518,16 @@ body {
   display: none;
 }
 
-/* Estilos para impressão */
+/* Impressão: o que tem a classe folha-de-impressao vai num portal, direto no
+   body, e é só isso que sai no papel. */
 @media print {
-
-  /* Esconde tudo que não deve ser impresso */
-  .no-print {
+  body:has(> .folha-de-impressao) > *:not(.folha-de-impressao) {
     display: none !important;
   }
 
-  /* Garante que apenas o conteúdo de impressão seja visível */
-  body * {
-    visibility: hidden;
-  }
-
-  .only-print,
-  .only-print * {
-    visibility: visible;
-  }
-
-  .only-print {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-  }
-
-  /* Configurações da página A4 */
   @page {
     size: A4;
-    margin: 20mm;
-  }
-}
-
-/* Na tela normal, esconde o conteúdo de impressão */
-@media screen {
-  .only-print {
-    display: none;
+    margin: 12mm;
   }
 }
 

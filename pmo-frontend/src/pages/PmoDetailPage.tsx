@@ -2,7 +2,7 @@
 import React, { useState, useEffect, ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
-import PmoParaImpressao from './PmoParaImpressao';
+import PmoParaImpressao from '../components/PmoForm/PmoParaImpressao';
 import { ArrowLeft, Pencil, Printer, ChevronDown, Loader2, ExternalLink } from 'lucide-react';
 
 interface Column { key: string; header: string; }
@@ -74,6 +74,7 @@ const PmoDetailPage: React.FC = () => {
     const [pmo, setPmo] = useState<Pmo | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
+    const [imprimindo, setImprimindo] = useState(false);
 
     useEffect(() => {
         const fetchPmo = async () => {
@@ -99,15 +100,17 @@ const PmoDetailPage: React.FC = () => {
 
     return (
         <div className="p-3 flex flex-col min-h-full pb-10">
-            <PmoParaImpressao pmoData={pmo} />
+            {imprimindo && (
+                <PmoParaImpressao dadosPmo={d} pmoId={pmo.id} nomePlano={pmo.nome_identificador} onClose={() => setImprimindo(false)} />
+            )}
 
-            <div className="no-print">
+            <div>
                 <div className="flex flex-wrap justify-between items-center mb-4 gap-2">
                     <h1 className="text-2xl font-bold text-gray-900">{pmo.nome_identificador}</h1>
                     <div className="flex gap-2">
                         <button type="button" onClick={() => navigate('/dashboard')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"><ArrowLeft size={16} />Voltar</button>
                         <button type="button" onClick={() => navigate(`/pmo/${pmoId}/editar`)} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"><Pencil size={16} />Editar</button>
-                        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 font-medium"><Printer size={16} />Exportar PDF</button>
+                        <button type="button" onClick={() => setImprimindo(true)} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 font-medium"><Printer size={16} />Exportar PDF</button>
                     </div>
                 </div>
 
