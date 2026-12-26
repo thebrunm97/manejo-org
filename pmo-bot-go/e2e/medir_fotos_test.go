@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -20,7 +21,8 @@ import (
 )
 
 // Cada foto traz a resposta certa, anotada por quem olhou a foto. As da internet
-// são de uso livre e ficam só como endereço, com a página e a licença.
+// são de uso livre e ficam só como endereço, com a página e a licença; as de
+// testdata/horta foram cedidas para teste.
 //
 //go:embed testdata/fotos_medicao.json
 var fotosMedicao []byte
@@ -32,8 +34,15 @@ type fotoMedida struct {
 	Pagina  string   `json:"pagina"`
 	Licenca string   `json:"licenca"`
 	Tipos   []string `json:"tipos"` // tipos aceitos, sem "TIPO:"
-	Deve    string   `json:"deve"`  // regex que a leitura precisa ter
+	Deve    []string `json:"deve"`  // regex que a leitura precisa ter, todas
 	Nunca   string   `json:"nunca"` // regex que a leitura não pode ter
+
+	// Faixa aceita na contagem de uma cultura: contar no olho também varia.
+	Contagem *struct {
+		Cultura string `json:"cultura"`
+		Min     int    `json:"min"`
+		Max     int    `json:"max"`
+	} `json:"contagem"`
 }
 
 var reTipoLido = regexp.MustCompile(`(?m)^\W*TIPO:\W*([A-Z]+)`)
@@ -67,7 +76,7 @@ func TestMedirLeituraDeFotos(t *testing.T) {
 			continue
 		}
 		lidas++
-		tokens += uso.TotalTokens
+		tokens += int(uso.TotalTokens)
 		erros := f.conferir(leitura)
 		if len(erros) == 0 {
 			certas++
@@ -89,8 +98,19 @@ func (f fotoMedida) conferir(leitura string) (erros []string) {
 	if !slices.Contains(f.Tipos, tipo) {
 		erros = append(erros, fmt.Sprintf("tipo %q, esperado %v", tipo, f.Tipos))
 	}
-	if f.Deve != "" && !regexp.MustCompile("(?i)"+f.Deve).MatchString(leitura) {
-		erros = append(erros, "falta "+f.Deve)
+	for _, deve := range f.Deve {
+		if !regexp.MustCompile("(?i)" + deve).MatchString(leitura) {
+			erros = append(erros, "falta "+deve)
+		}
+	}
+	if c := f.Contagem; c != nil {
+		n := 0
+		if m := regexp.MustCompile(`(?i)` + c.Cultura + `[^\n]*?cerca de (\d+)`).FindStringSubmatch(leitura); m != nil {
+			n, _ = strconv.Atoi(m[1])
+		}
+		if n < c.Min || n > c.Max {
+			erros = append(erros, fmt.Sprintf("contou %d de %s, esperado de %d a %d", n, c.Cultura, c.Min, c.Max))
+		}
 	}
 	if f.Nunca != "" {
 		if m := regexp.MustCompile("(?i)" + f.Nunca).FindString(leitura); m != "" {
@@ -102,7 +122,7 @@ func (f fotoMedida) conferir(leitura string) (erros []string) {
 
 func baixarFotoMedida(f fotoMedida) ([]byte, error) {
 	if f.Arquivo != "" {
-		return os.ReadFile(filepath.Join("testdata", filepath.Base(f.Arquivo)))
+		return os.ReadFile(filepath.Join("testdata", filepath.FromSlash(f.Arquivo)))
 	}
 	req, err := http.NewRequest(http.MethodGet, f.URL, nil)
 	if err != nil {

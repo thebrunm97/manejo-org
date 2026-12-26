@@ -18,6 +18,8 @@ var (
 	fotoRotulo []byte
 	//go:embed testdata/praga.jpg
 	fotoPraga []byte
+	//go:embed testdata/horta/consorcio-crescido.jpg
+	fotoConsorcio []byte
 )
 
 func contarE2E(t *testing.T, consulta string) int { return len(restGet(t, consulta)) }
@@ -84,5 +86,48 @@ func TestFotoDePragaDizSuspeitaE2E(t *testing.T) {
 	msgs := strings.Join(bot.esperarResposta(t, 1), "\n")
 	if !rePraga.MatchString(msgs) || !strings.Contains(strings.ToLower(msgs), "suspeita") {
 		t.Errorf("deveria dizer a suspeita, sem certeza: %s", msgs)
+	}
+}
+
+// A foto da lavoura vira conversa: o bot diz o que viu e pergunta o canteiro; a
+// resposta curta volta para a foto, e a vistoria só é gravada depois do SIM.
+func TestFotoDeLavouraViraVistoriaE2E(t *testing.T) {
+	client := SetupSupabaseClient(t)
+	TeardownE2E(t, client)
+	defer TeardownE2E(t, client)
+	bot := novoBotE2E(t, client)
+	vistorias := func() []map[string]interface{} {
+		return restGet(t, fmt.Sprintf("caderno_campo?pmo_id=eq.%d&select=tipo_atividade,talhao_canteiro,detalhes_tecnicos", TestPMOID))
+	}
+
+	bot.enviarFoto(t, fotoConsorcio, "")
+	msgs := strings.ToLower(strings.Join(bot.esperarResposta(t, 1), "\n"))
+	if !strings.Contains(msgs, "alface") || !strings.Contains(msgs, "?") || !regexp.MustCompile(`canteiro|talhão`).MatchString(msgs) {
+		t.Errorf("deveria dizer o que viu e perguntar o canteiro: %s", msgs)
+	}
+	if strings.Contains(msgs, "responda *sim*") {
+		t.Errorf("propôs registro sem saber o canteiro: %s", msgs)
+	}
+
+	bot.enviar(t, "canteiro 3, é só o que aparece na foto")
+	todas := bot.esperarResposta(t, 2)
+	if pedido := strings.ToLower(todas[len(todas)-1]); !strings.Contains(pedido, "responda *sim*") || !strings.Contains(pedido, "alface") {
+		t.Fatalf("deveria pedir o SIM da vistoria: %s", pedido)
+	}
+	if n := len(vistorias()); n != 0 {
+		t.Fatalf("gravou %d antes do SIM", n)
+	}
+
+	bot.enviar(t, "Sim")
+	esperarAte(esperaProcessamento, func() bool { return len(vistorias()) > 0 })
+	regs := vistorias()
+	if len(regs) != 1 {
+		t.Fatalf("registros: %d, esperado 1", len(regs))
+	}
+	detalhes := strings.ToLower(fmt.Sprint(regs[0]))
+	for _, quer := range []string{"manejo", "vistoria", "alface", "3"} {
+		if !strings.Contains(detalhes, quer) {
+			t.Errorf("o registro não traz %q: %s", quer, detalhes)
+		}
 	}
 }
