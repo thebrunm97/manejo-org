@@ -9,7 +9,6 @@ export const SCREENS = {
     PMO_EDITOR: 'PMO_EDITOR',
     PMO_DETAIL: 'PMO_DETAIL',
     NOTEBOOK: 'NOTEBOOK',
-    CROPS: 'CROPS',
     ADMIN: 'ADMIN',
     CHANGELOG: 'CHANGELOG',
     PROFILE: 'PROFILE',
@@ -41,7 +40,6 @@ export type RootStackParamList = {
     [SCREENS.PMO_EDITOR]: { pmoId?: string };
     [SCREENS.PMO_DETAIL]: { pmoId: string };
     [SCREENS.NOTEBOOK]: undefined;
-    [SCREENS.CROPS]: undefined;
     [SCREENS.ADMIN]: undefined;
     [SCREENS.CHANGELOG]: undefined;
     [SCREENS.PROFILE]: undefined;

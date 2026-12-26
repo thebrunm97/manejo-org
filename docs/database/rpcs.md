@@ -187,7 +187,7 @@ O produtor desiste da oferta que a cooperativa ainda não respondeu (`cancelada`
 ## 2.6. RPCs do Perfil, do Plano e do Monitor
 
 ### `update_profile(p_updates jsonb)`
-Grava só os campos enviados do próprio perfil: `nome`, `telefone`, `avatar_url`, `pmo_ativo_id`, `propriedade_ativa_id`, `consentimento_replay_sessao` e `preferencia_resposta` (`texto`, `audio` ou `automatico`; vazio = o padrão do bot). Um campo fora dessa lista é ignorado.
+Grava só os campos enviados do próprio perfil: `nome`, `telefone`, `avatar_url`, `pmo_ativo_id`, `propriedade_ativa_id`, `consentimento_replay_sessao` e `preferencia_resposta` (`texto`, `audio` ou `automatico`; vazio = o padrão do bot). Um campo fora dessa lista é ignorado. `telefone` só aceita vazio (desconectar); um número enviado é ignorado, porque ele entra pelo código `CONECTAR` ou pelo cadastro no WhatsApp.
 
 ### `create_propagacao_item(p_pmo_id bigint, p_payload jsonb)`
 Item de semente ou muda da seção 9 do plano. Com `id` (uuid) no payload, repetir o envio devolve a mesma linha; um `id` usado em outro plano é recusado.

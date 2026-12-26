@@ -642,9 +642,6 @@ func finalizarCadastro(
 	usuario, err := sbClient.CreateAuthUserByPhone(phone, map[string]interface{}{
 		"nome":   dados.Nome,
 		"origem": "whatsapp_onboarding",
-		// O trigger handle_new_user copia daqui para profiles.telefone, que é
-		// por onde o bot reconhece o produtor nas mensagens seguintes.
-		"telefone": phone,
 	})
 	if err != nil {
 		log.Printf("❌ [Onboarding] Falha ao criar usuário para %s: %v", phone, err)
@@ -655,6 +652,8 @@ func finalizarCadastro(
 		return ProcessResult{Success: false, Reason: "onboarding_auth_falhou"}
 	}
 
+	// É aqui que o número da conta entra em profiles.telefone, por onde o bot
+	// reconhece o produtor nas mensagens seguintes.
 	_, err = sbClient.CreateBasicProfile(usuario.ID, dados.Nome)
 	if err != nil {
 		// Compensação: sem isto, o usuário fica órfão em auth.users e a

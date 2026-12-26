@@ -3,6 +3,7 @@ import { User, Mail, Phone, Shield, MessageCircle, Save, Camera, Lock, ArrowLeft
 import { useAuth } from '../context/AuthContext';
 import { fetchUserProfile, updateUserProfile, uploadAvatar, obterUrlAssinadaAvatar } from '../services/profileService';
 import { formatarTelefone } from '../utils/masks';
+import WhatsappConnectDialog from '../components/Dashboard/WhatsappConnectDialog';
 import { useAppNavigation } from '../hooks/navigation/useAppNavigation';
 import { toast } from 'react-toastify';
 import type { PreferenciaResposta } from '../domain/pmo/pmoTypes';
@@ -30,9 +31,8 @@ const ProfilePage: React.FC = () => {
         avatar_url: '',
         preferencia_resposta: 'texto' as PreferenciaResposta
     });
-    /** Como veio do banco. Só um número que a pessoa mudou é regravado. */
-    const telefoneSalvo = useRef('');
     const formatoSalvo = useRef<PreferenciaResposta>('texto');
+    const [conectando, setConectando] = useState(false);
     const [avatarSrc, setAvatarSrc] = useState<string | null>(null);
 
     useEffect(() => {
@@ -42,13 +42,12 @@ const ProfilePage: React.FC = () => {
             try {
                 const result = await fetchUserProfile(user.id);
                 if (result.success && result.data) {
-                    telefoneSalvo.current = result.data.telefone || '';
                     // Quem nunca escolheu recebe só texto (o padrão do bot).
                     formatoSalvo.current = result.data.preferencia_resposta === 'audio' ? 'audio' : 'texto';
                     setFormData(prev => ({
                         ...prev,
                         nome: result.data?.nome || '',
-                        telefone: formatarTelefone(result.data?.telefone || ''),
+                        telefone: result.data?.telefone || '',
                         role: (result.data as any).role || 'user',
                         avatar_url: result.data?.avatar_url || '',
                         preferencia_resposta: formatoSalvo.current
@@ -78,11 +77,16 @@ const ProfilePage: React.FC = () => {
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
 
-        if (name === 'telefone') {
-            setFormData(prev => ({ ...prev, [name]: formatarTelefone(value) }));
-        } else {
-            setFormData(prev => ({ ...prev, [name]: value }));
+    // Só o número: o que a pessoa já digitou e não salvou fica como está.
+    const recarregarTelefone = async () => {
+        if (!user?.id) return;
+        const result = await fetchUserProfile(user.id);
+        if (result.success && result.data) {
+            const telefone = result.data.telefone || '';
+            setFormData(prev => ({ ...prev, telefone }));
         }
     };
 
@@ -90,27 +94,17 @@ const ProfilePage: React.FC = () => {
         e.preventDefault();
         if (!user?.id) return;
 
-        // Validação básica de telefone (mínimo 10 dígitos: (99) 9999-9999)
-        const phoneDigits = formData.telefone.replace(/\D/g, '');
-        const telefoneMudou = formData.telefone !== formatarTelefone(telefoneSalvo.current);
-        if (telefoneMudou && phoneDigits.length > 0 && phoneDigits.length < 10) {
-            toast.warning('O WhatsApp deve ter pelo menos 10 dígitos');
-            return;
-        }
-
         const formatoMudou = formData.preferencia_resposta !== formatoSalvo.current;
 
         setSaving(true);
         try {
             const result = await updateUserProfile(user.id, {
                 nome: formData.nome,
-                ...(telefoneMudou && { telefone: phoneDigits }),
                 avatar_url: formData.avatar_url,
                 ...(formatoMudou && { preferencia_resposta: formData.preferencia_resposta })
             });
 
             if (result.success) {
-                if (telefoneMudou) telefoneSalvo.current = phoneDigits;
                 formatoSalvo.current = formData.preferencia_resposta;
                 toast.success('Perfil atualizado com sucesso!');
             } else {
@@ -293,25 +287,32 @@ const ProfilePage: React.FC = () => {
                                 <p className="text-[10px] text-slate-400 italic">E-mail gerido pelo fornecedor de login profissional.</p>
                             </div>
 
-                            {/* WhatsApp Input */}
+                            {/* WhatsApp: muda só pelo código enviado do próprio número */}
                             <div className="space-y-2">
                                 <label htmlFor="telefone" className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                                     <Phone size={16} className="text-slate-400" />
                                     WhatsApp
                                 </label>
-                                <input
-                                    type="text"
-                                    id="telefone"
-                                    name="telefone"
-                                    value={formData.telefone}
-                                    onChange={handleChange}
-                                    inputMode="tel"
-                                    placeholder="(34) 99999-0000 ou +258 84 123 4567"
-                                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all bg-slate-50/30"
-                                />
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                        type="text"
+                                        id="telefone"
+                                        value={formatarTelefone(formData.telefone)}
+                                        placeholder="Nenhum número conectado"
+                                        readOnly
+                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setConectando(true)}
+                                        className="min-h-11 shrink-0 px-5 py-3 rounded-xl border border-green-600 text-green-700 font-bold hover:bg-green-50 transition-colors"
+                                    >
+                                        {formData.telefone ? 'Trocar número' : 'Conectar'}
+                                    </button>
+                                </div>
                                 <div className="bg-green-50 p-3 rounded-lg border border-green-100 mt-2">
                                     <p className="text-xs text-green-700 leading-tight">
-                                        <strong>Dica:</strong> Este é o número que a Inteligência Artificial reconhecerá quando você enviar mensagens de voz ou texto.
+                                        <strong>Dica:</strong> É por este número que o bot reconhece você. Para trocar, gere um código aqui e envie pelo WhatsApp do número novo.
                                     </p>
                                 </div>
                             </div>
@@ -379,6 +380,13 @@ const ProfilePage: React.FC = () => {
                     </form>
                 </div>
             </div>
+
+            <WhatsappConnectDialog
+                open={conectando}
+                onClose={() => setConectando(false)}
+                userId={user?.id || ''}
+                onSuccess={recarregarTelefone}
+            />
         </div>
     );
 };

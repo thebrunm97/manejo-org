@@ -24,7 +24,6 @@ const SignUpPage = lazy(() => import('./pages/SignUpPage'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const PlanosManejoList = lazy(() => import('./pages/PlanosManejoList'));
 const MapaPropriedade = lazy(() => import('./pages/MapaPropriedade'));
-const MinhasCulturas = lazy(() => import('./pages/MinhasCulturas'));
 const DesignLab = lazy(() => import('./pages/DesignLab'));
 const TesteMapa = lazy(() => import('./pages/TesteMapa'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
@@ -233,15 +232,8 @@ const App: React.FC = () => {
                         }
                     />
 
-                    {/* MINHAS CULTURAS (CROPS) */}
-                    <Route
-                        path="/culturas"
-                        element={
-                            <DebugErrorBoundary name="MinhasCulturas">
-                                <MinhasCulturas />
-                            </DebugErrorBoundary>
-                        }
-                    />
+                    {/* Página retirada: quem salvou o endereço cai no início */}
+                    <Route path="/culturas" element={<Navigate to="/dashboard" replace />} />
 
                 </Route>
 

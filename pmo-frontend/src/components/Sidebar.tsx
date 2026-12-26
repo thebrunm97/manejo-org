@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
-  Sprout,
   Map as MapIcon,
   ClipboardList,
   LogOut,
@@ -90,7 +89,6 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
     { name: t('nav.notebook'), icon: <MenuIcon size={22} />, path: SCREENS.NOTEBOOK },
     { name: t('nav.finance'), icon: <CircleDollarSign size={22} />, path: SCREENS.FINANCEIRO },
     { name: t('nav.map'), icon: <MapIcon size={22} />, path: SCREENS.MAP, mapOnly: true },
-    { name: t('nav.crops'), icon: <Sprout size={22} />, path: SCREENS.CROPS },
     { name: t('nav.changelog'), icon: <Sparkles size={22} />, path: SCREENS.CHANGELOG },
     { name: t('nav.propertyData'), icon: <Home size={22} />, path: SCREENS.PROPERTY_PROFILE },
     { name: t('nav.profile'), icon: <UserIcon size={22} />, path: SCREENS.PROFILE },
@@ -125,7 +123,6 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
       case SCREENS.PMO_LIST: return '/planos';
       case SCREENS.NOTEBOOK: return '/caderno';
       case SCREENS.MAP: return '/mapa';
-      case SCREENS.CROPS: return '/culturas';
       case SCREENS.CHANGELOG: return '/changelog';
       case SCREENS.ADMIN: return '/admin';
       case SCREENS.LIVE_CHAT_MONITOR: return '/admin/chat';

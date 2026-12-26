@@ -123,7 +123,7 @@ const WhatsappConnectDialog: React.FC<WhatsappConnectDialogProps> = ({
                             <p className="text-slate-500 mb-8 leading-relaxed">
                                 Gere um código de conexão para vincular seu WhatsApp ao sistema.
                                 <br />
-                                <span className="font-bold text-slate-700">O código expira após o uso.</span>
+                                <span className="font-bold text-slate-700">O código vale por 10 minutos e só uma vez.</span>
                             </p>
 
                             <button
