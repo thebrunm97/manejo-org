@@ -1,7 +1,6 @@
 // src/components/Common/DebouncedTextField.tsx
 
-import React, { useState, useEffect, ChangeEvent } from 'react';
-import useDebounce from '../../hooks/useDebounce';
+import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
 
 interface DebouncedTextFieldProps {
     value: string;
@@ -55,25 +54,34 @@ const DebouncedTextField: React.FC<DebouncedTextFieldProps> = ({
     // Estado local para feedback instantâneo enquanto digita
     const [localValue, setLocalValue] = useState(value || '');
 
-    // Valor "atrasado" que sincroniza com o hook
-    const debouncedValue = useDebounce(localValue, delay);
+    // O que foi digitado e o pai ainda não recebeu
+    const pendente = useRef<string | null>(null);
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const ultimoOnChange = useRef(onChange);
+    useEffect(() => { ultimoOnChange.current = onChange; }, [onChange]);
 
-    // 1. Sincroniza estado local quando o pai muda (reset externo ou carregamento inicial)
+    const enviar = useRef(() => {
+        clearTimeout(timer.current);
+        if (pendente.current === null) return;
+        const valor = pendente.current;
+        pendente.current = null;
+        ultimoOnChange.current(valor);
+    }).current;
+
+    // Sincroniza quando o pai muda (reset externo ou carregamento inicial), sem
+    // apagar o que está sendo digitado.
     useEffect(() => {
-        setLocalValue(value || '');
+        if (pendente.current === null) setLocalValue(value || '');
     }, [value]);
 
-    // 2. Dispara o onChange do pai apenas quando o valor debounced muda
-    useEffect(() => {
-        // Evita disparar se o valor debounced ainda for igual ao value original
-        if (debouncedValue !== value) {
-            onChange(debouncedValue);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [debouncedValue]);
+    // Ao sair da tela, entrega o que faltava: esperar o tempo perderia o texto.
+    useEffect(() => enviar, [enviar]);
 
     const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setLocalValue(e.target.value);
+        pendente.current = e.target.value;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(enviar, delay);
     };
 
     const baseClasses = `w-full px-3 py-2 rounded-md border bg-white text-sm text-gray-900 
@@ -98,6 +106,7 @@ const DebouncedTextField: React.FC<DebouncedTextFieldProps> = ({
                     name={name}
                     value={localValue}
                     onChange={handleChange}
+                    onBlur={enviar}
                     placeholder={placeholder}
                     rows={rows || 3}
                     disabled={disabled}
@@ -112,6 +121,7 @@ const DebouncedTextField: React.FC<DebouncedTextFieldProps> = ({
                     type={type}
                     value={localValue}
                     onChange={handleChange}
+                    onBlur={enviar}
                     placeholder={placeholder}
                     disabled={disabled}
                     required={required}
