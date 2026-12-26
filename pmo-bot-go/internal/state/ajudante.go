@@ -27,7 +27,7 @@ func respostaAoAjudante(profile *supabase.Profile, phone, body string, hist *his
 			hist.ClearFSMState(phone)
 		}
 	}
-	if pedeCadastroBR(body) || pedePlano(body) || slices.Contains([]string{"/trocar", "/fazenda"}, strings.ToLower(strings.TrimSpace(body))) {
+	if pedeCadastroBR(body) || querPreencherPlano(body) || slices.Contains([]string{"/trocar", "/fazenda"}, strings.ToLower(strings.TrimSpace(body))) {
 		return mcp.TextoSoDono(phone), "ajudante_barrado"
 	}
 	return "", ""

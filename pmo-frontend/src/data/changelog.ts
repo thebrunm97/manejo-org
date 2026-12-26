@@ -18,6 +18,20 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.30.1",
+        date: "2026-12-26",
+        title: "O plano de manejo, do seu jeito",
+        description: "Pedir ajuda com o plano no WhatsApp ficou mais fácil.",
+        sections: [
+            {
+                type: "Improvements",
+                items: [
+                    "Plano de manejo no WhatsApp: não precisa saber o comando nem as partes. Peça ajuda do seu jeito, e o assistente mostra a lista."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.30.0",
         date: "2026-12-26",
         title: "Solo ideal para cada cultura",

@@ -498,7 +498,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	// auto-seleção, porque precisa do plano ativo. Ver plano_conversa.go.
 	if historyManager != nil && !ehTelefoneMZ(phone) && !profile.Ajudante {
 		st, ctxSt, _ := historyManager.GetFSMState(phone)
-		if ehEstadoPlano(st) || (st == StateInitial && profile.PmoAtivoID != 0 && pedePlano(body)) {
+		if ehEstadoPlano(st) || (st == StateInitial && profile.PmoAtivoID != 0 && querPreencherPlano(body)) {
 			fluxo := &fluxoPlano{phone: phone, profile: profile, sb: sbClient, llm: llmClient, hist: historyManager,
 				enviar: func(texto string) {
 					sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
@@ -513,6 +513,14 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 			defer func() {
 				if res.Success {
 					fluxo.enviar(msgRetomarPlano)
+				}
+			}()
+		} else if st == StateInitial && profile.PmoAtivoID != 0 && falaDoPlano(body) {
+			// Falou do plano sem pedir para preencher: a IA responde e a oferta
+			// vem depois, para ninguém precisar saber o comando ou as partes.
+			defer func() {
+				if res.Success {
+					sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, msgOfertaPlano, respondWithAudio)
 				}
 			}()
 		}

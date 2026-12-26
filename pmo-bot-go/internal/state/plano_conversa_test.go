@@ -284,6 +284,38 @@ func TestPedePlano(t *testing.T) {
 	}
 }
 
+// Quem não sabe o comando nem as partes recebe a lista do mesmo jeito.
+func TestQuerPreencherPlano(t *testing.T) {
+	for _, s := range []string{"preciso de ajuda com os papéis do plano", "como eu preencho o plano de manejo?", "não sei fazer o plano de manejo", "o que falta no meu plano de manejo?",
+		"Oi, eu queria atualizar o meu plano de manejo que tá atrasado", "me ajuda com a papelada do orgânico", "plano de manejo"} {
+		if !querPreencherPlano(s) {
+			t.Errorf("não reconheceu %q", s)
+		}
+	}
+	for _, s := range []string{"o que é plano de manejo?", "o plano de manejo é obrigatório?"} {
+		if querPreencherPlano(s) || !falaDoPlano(s) {
+			t.Errorf("%q devia ir para a IA, com a oferta depois", s)
+		}
+	}
+	for _, s := range []string{"inclui tomate no plano de manejo", "me manda o plano de manejo em pdf", "me lembra de fazer o plano de manejo amanhã", "quero mudar de plano", "qual o plano para hoje?",
+		"faço o manejo da alface", "plantei 20 alfaces conforme o plano de manejo", "me ajuda com a lagarta"} {
+		if querPreencherPlano(s) || falaDoPlano(s) {
+			t.Errorf("reconheceu %q", s)
+		}
+	}
+}
+
+func TestPlanoOfertaDepoisDaIA(t *testing.T) {
+	c, _ := novaConversaPlano(t)
+	c.espera("como preencho o plano de manejo?", "plano_menu", "⬜ *1.* Colheita")
+
+	c, _ = novaConversaPlano(t)
+	res, ultima := c.dizer("o que é plano de manejo?")
+	if !res.Success || ultima != msgOfertaPlano || c.ia.chamadas == 0 || len(c.zap.textos) < 2 {
+		t.Errorf("%+v, %d envios, última: %s", res, len(c.zap.textos), ultima)
+	}
+}
+
 func TestLerOpcoesDoPlano(t *testing.T) {
 	canais, frequencia := secoesPlano[2].pergunta("canais"), secoesPlano[3].pergunta("frequencia")
 	for _, k := range []struct {

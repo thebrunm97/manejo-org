@@ -2,6 +2,13 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.30.1] - 2026-12-26 - "O plano de manejo, do seu jeito"
+
+Pedir ajuda com o plano no WhatsApp ficou mais fácil.
+
+### 🚀 Melhorias
+* Plano de manejo no WhatsApp: não precisa saber o comando nem as partes. Peça ajuda do seu jeito, e o assistente mostra a lista.
+
 ## [0.30.0] - 2026-12-26 - "Solo ideal para cada cultura"
 
 A saúde do solo agora compara o laudo com o que a cultura do talhão precisa.
