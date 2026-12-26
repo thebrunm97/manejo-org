@@ -9,6 +9,8 @@ O assistente do WhatsApp agora entende o laudo de solo.
 ### ✨ Novidades
 * Pergunte ao assistente no WhatsApp se o seu solo está bom para uma cultura: ele responde com a mesma faixa e a mesma fonte do aplicativo.
 * Conversão de pH entre água e CaCl₂, no aplicativo e no WhatsApp. É uma estimativa: vale o número do laudo.
+* Fósforo por Mehlich ou por resina: cada método é comparado com a sua própria tabela.
+* Plano Pro: o aplicativo lê o laudo de solo em PDF e preenche a análise. Você confere antes de salvar. Por enquanto, só laudos da Ubersolo.
 
 ### 🐛 Correções
 * Assistente: a consulta aos talhões do plano falhava. Agora ele vê a cultura, a área e a análise de solo.

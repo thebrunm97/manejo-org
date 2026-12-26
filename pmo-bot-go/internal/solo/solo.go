@@ -32,8 +32,12 @@ type Referencia struct {
 }
 
 var tabela = func() (t struct {
-	DiferencaCaCl2 float64      `json:"diferencaCacl2"`
-	Culturas       []Referencia `json:"culturas"`
+	DiferencaCaCl2 float64 `json:"diferencaCacl2"`
+	FosforoResina  struct {
+		Hortalica float64 `json:"hortalica"`
+		Lavoura   float64 `json:"lavoura"`
+	} `json:"fosforoResina"`
+	Culturas []Referencia `json:"culturas"`
 }) {
 	if err := json.Unmarshal(tabelaJSON, &t); err != nil {
 		panic(fmt.Sprintf("solo: referencia_solo.json inválido: %v", err))
@@ -99,6 +103,15 @@ func (r *Referencia) FosforoCritico(argila float64) float64 {
 		return geral * 4
 	}
 	return geral
+}
+
+// FosforoResina é o teto da classe "médio" pelo método resina (Boletim 100, IAC).
+// Não depende da argila.
+func (r *Referencia) FosforoResina() float64 {
+	if r.Hortalica {
+		return tabela.FosforoResina.Hortalica
+	}
+	return tabela.FosforoResina.Lavoura
 }
 
 // Comparar diz se o valor está baixo, ideal ou alto; max 0 = sem teto.

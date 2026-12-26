@@ -1,5 +1,6 @@
 {
   "diferencaCacl2": 0.6,
+  "fosforoResina": {"hortalica": 60, "lavoura": 40},
   "culturas": [
     {"nome": "Tomate", "termo": "\\btomate", "v": 70, "ph": [6, 6.5], "fontePh": "manual de Minas Gerais", "hortalica": true},
     {"nome": "Alface", "termo": "\\balface", "v": 70, "ph": [6, 6.5], "fontePh": "Embrapa Hortaliças, faixa geral de hortaliças", "hortalica": true},

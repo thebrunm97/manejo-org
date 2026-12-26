@@ -8,9 +8,11 @@ import { lerNumero } from './lerNumero';
  *
  * MG       = Recomendações para o uso de corretivos e fertilizantes em Minas Gerais, 5ª Aproximação (CFSEMG, 1999)
  * pH       = sempre em ÁGUA. Laudo em CaCl2 é comparado descontando DIFERENCA_CACL2.
- * Fósforo  = extrator Mehlich-1, o usado em Minas.
+ * Fósforo  = Mehlich-1 pela tabela de MG, conforme a argila; resina pelo Boletim 100
+ *            (IAC), que não depende da argila. Um método não se converte no outro.
  */
 export type MetodoPh = 'agua' | 'cacl2';
+export type MetodoFosforo = 'mehlich' | 'resina';
 
 interface Referencia {
     nome: string;
@@ -103,13 +105,16 @@ const fosforoCritico = (argila: number, daHortalica: boolean): number => {
     return daHortalica ? geral * 4 : geral;
 };
 
-export const avaliarFosforo = (valor: string, argila: string, cultura?: string | null): Situacao => {
+export const avaliarFosforo = (valor: string, metodo: MetodoFosforo | null, argila: string, cultura?: string | null): Situacao => {
     const n = lerNumero(valor);
     const ref = referenciaDaCultura(cultura);
     if (!ref) return n ? semReferencia(cultura) : semDado;
+    if (!metodo) return n ? { texto: 'Falta o método', tom: 'neutro' } : semDado;
     const teor = lerNumero(argila);
-    if (teor === 0) return n ? { texto: 'Falta argila', tom: 'neutro' } : semDado;
-    const critico = fosforoCritico(teor, ref.hortalica);
+    if (metodo === 'mehlich' && teor === 0) return n ? { texto: 'Falta argila', tom: 'neutro' } : semDado;
+    const critico = metodo === 'resina'
+        ? tabela.fosforoResina[ref.hortalica ? 'hortalica' : 'lavoura']
+        : fosforoCritico(teor, ref.hortalica);
     const ideal = `acima de ${br(critico)}`;
     if (n === 0) return { ...semDado, ideal };
     return n > critico ? { texto: 'Ideal', tom: 'bom', ideal } : { texto: 'Baixo', tom: 'alerta', ideal };

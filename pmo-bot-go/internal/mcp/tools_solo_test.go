@@ -22,9 +22,10 @@ func TestRespostaSolo(t *testing.T) {
 			[]string{"em água ou em CaCl2?"}, []string{"IDEAL.", "BAIXO", "Conversão"}},
 		{"só converter", dadosSolo{ph: 5.8, metodoPH: solo.Agua}, []string{"cerca de 5,2 em CaCl2"}, []string{"FALTA"}},
 		{"só as faixas", dadosSolo{cultura: "alface"}, []string{"6,0 a 6,5 em água", "5,4 a 5,9 em CaCl2", "70% ou mais"}, []string{"FALTA"}},
-		{"fósforo sem argila", dadosSolo{cultura: "tomate", fosforo: 50}, []string{"FALTA SABER a argila"}, []string{"Ideal: acima"}},
-		{"fósforo de hortaliça", dadosSolo{cultura: "tomate", fosforo: 48, argila: 40}, []string{": BAIXO. Ideal: acima de 48"}, nil},
-		{"resina não se compara", dadosSolo{cultura: "tomate", fosforo: 50, argila: 40, resina: true}, []string{"não há conversão confiável"}, []string{"Ideal: acima"}},
+		{"fósforo sem método", dadosSolo{cultura: "tomate", fosforo: 50, argila: 40}, []string{"por Mehlich ou por resina?"}, []string{"Ideal: acima"}},
+		{"mehlich sem argila", dadosSolo{cultura: "tomate", fosforo: 50, metodoP: "mehlich"}, []string{"FALTA SABER a argila"}, []string{"Ideal: acima"}},
+		{"mehlich de hortaliça", dadosSolo{cultura: "tomate", fosforo: 48, argila: 40, metodoP: "mehlich"}, []string{"BAIXO. Ideal: acima de 48"}, nil},
+		{"resina dispensa a argila", dadosSolo{cultura: "milho", fosforo: 50.9, metodoP: "resina"}, []string{"IDEAL. Ideal: acima de 40", "IAC"}, []string{"FALTA"}},
 		{"cultura sem referência", dadosSolo{cultura: "pupunha", v: 60}, []string{"não invente"}, []string{"IDEAL"}},
 		{"número que não é pH", dadosSolo{cultura: "alface", ph: 52, metodoPH: solo.Agua}, []string{"não é um pH"}, []string{"Conversão"}},
 	}

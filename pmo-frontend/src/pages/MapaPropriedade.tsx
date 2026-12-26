@@ -7,6 +7,7 @@ import PropertyMap from '../components/PropertyMap/PropertyMap';
 import TalhaoDetailsDrawer from '../components/PropertyMap/TalhaoDetailsDrawer';
 import { locationService } from '../services/locationService';
 import { Talhao } from '../domain/geo/geoTypes';
+import { isPlanoSemente } from '../utils/limitesCultivo';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { cn } from '../utils/cn';
 
@@ -236,6 +237,7 @@ const MapaPropriedade: React.FC = () => {
                     open={isDrawerOpen}
                     onClose={handleCloseDrawer}
                     onEditMap={handleHideDrawer}
+                    podeLerLaudo={!isPlanoSemente(profile)}
                     talhao={selectedTalhao}
                     onDeleteCanteiro={handleDeleteCanteiro}
                     onUpdateCanteiro={handleUpdateCanteiro}

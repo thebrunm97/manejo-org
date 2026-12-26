@@ -26,7 +26,7 @@ func (s *Server) registrarFerramentaSolo() {
 					"metodo_ph":        map[string]interface{}{"type": "string", "enum": []string{"agua", "cacl2"}, "description": "Como o pH foi medido. Só preencha se o produtor disse; se não disse, omita: a ferramenta pede para perguntar."},
 					"v_percent":        numero("Saturação por bases (V%)."),
 					"fosforo":          numero("Fósforo em mg/dm³."),
-					"metodo_fosforo":   map[string]interface{}{"type": "string", "enum": []string{"mehlich", "resina"}, "description": "Método do fósforo, se o produtor disse."},
+					"metodo_fosforo":   map[string]interface{}{"type": "string", "enum": []string{"mehlich", "resina"}, "description": "Método do fósforo: mehlich = P(melh), resina = P(res). Só se o produtor disse; se não disse, omita: a ferramenta pede para perguntar."},
 					"argila":           numero("Teor de argila em %. Se o laudo traz g/kg, divida por 10."),
 					"materia_organica": numero("Matéria orgânica em %. Se o laudo traz g/kg ou g/dm³, divida por 10."),
 				},
@@ -49,7 +49,7 @@ func (s *Server) handleConsultarSoloIdeal(_ context.Context, args map[string]int
 	}
 	return respostaSolo(dadosSolo{
 		cultura: texto("cultura"), ph: numero("ph"), metodoPH: metodoDe(texto("metodo_ph")), v: numero("v_percent"),
-		fosforo: numero("fosforo"), resina: strings.Contains(utils.Normalize(texto("metodo_fosforo")), "resina"),
+		fosforo: numero("fosforo"), metodoP: metodoFosforoDe(texto("metodo_fosforo")),
 		argila: numero("argila"), mo: numero("materia_organica"),
 	}), nil
 }
@@ -58,7 +58,18 @@ type dadosSolo struct {
 	cultura                    string
 	ph, v, fosforo, argila, mo float64
 	metodoPH                   solo.Metodo
-	resina                     bool
+	metodoP                    string
+}
+
+func metodoFosforoDe(t string) string {
+	t = utils.Normalize(t)
+	switch {
+	case strings.Contains(t, "res"):
+		return "resina"
+	case strings.Contains(t, "mel"), strings.Contains(t, "meh"):
+		return "mehlich"
+	}
+	return ""
 }
 
 func metodoDe(t string) solo.Metodo {
@@ -121,22 +132,26 @@ func respostaSolo(d dadosSolo) string {
 		ad("V%% ideal: %s (fonte: manual de Minas Gerais, 5ª Aproximação).", faixaV)
 	}
 
-	switch {
-	case d.fosforo > 0 && d.resina:
-		ad("Fósforo por RESINA não pode ser comparado: a referência é Mehlich-1 e não há conversão confiável entre os dois. Diga isso.")
-	case d.argila > 0:
-		critico := ref.FosforoCritico(d.argila)
-		if d.fosforo > 0 {
-			situacao := "BAIXO"
-			if d.fosforo > critico {
-				situacao = "IDEAL"
-			}
-			ad("Fósforo %s mg/dm³ com %s%% de argila: %s. Ideal: acima de %s. Vale só para o método Mehlich-1.", solo.Num(d.fosforo), solo.Num(d.argila), situacao, solo.Num(critico))
-		} else {
-			ad("Fósforo ideal com %s%% de argila: acima de %s mg/dm³ (Mehlich-1).", solo.Num(d.argila), solo.Num(critico))
+	fosforo := func(critico float64, base string) {
+		if d.fosforo == 0 {
+			ad("Fósforo ideal %s: acima de %s mg/dm³.", base, solo.Num(critico))
+			return
 		}
-	case d.fosforo > 0:
+		situacao := "BAIXO"
+		if d.fosforo > critico {
+			situacao = "IDEAL"
+		}
+		ad("Fósforo %s mg/dm³ %s: %s. Ideal: acima de %s.", solo.Num(d.fosforo), base, situacao, solo.Num(critico))
+	}
+	switch {
+	case d.metodoP == "resina":
+		fosforo(ref.FosforoResina(), "por resina (fonte: Boletim 100, IAC)")
+	case d.metodoP == "mehlich" && d.argila > 0:
+		fosforo(ref.FosforoCritico(d.argila), fmt.Sprintf("por Mehlich com %s%% de argila (fonte: manual de Minas Gerais)", solo.Num(d.argila)))
+	case d.metodoP == "mehlich" && d.fosforo > 0:
 		ad("Fósforo: FALTA SABER a argila. PERGUNTE o teor de argila do laudo; sem ele não diga se está bom.")
+	case d.fosforo > 0:
+		ad("Fósforo: FALTA SABER o método. PERGUNTE: \"O fósforo foi medido por Mehlich ou por resina? No laudo aparece como P(melh) ou P(res).\" Não diga se está bom antes da resposta.")
 	}
 	if d.mo > 0 {
 		ad("Matéria orgânica %s%%: %s. Ideal: acima de 4%% (classe geral de Minas, igual para todas as culturas).", solo.Num(d.mo), solo.ClasseMateriaOrganica(d.mo))

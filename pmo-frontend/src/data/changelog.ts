@@ -27,7 +27,9 @@ export const changelogData: ChangelogEntry[] = [
                 type: "New",
                 items: [
                     "Pergunte ao assistente no WhatsApp se o seu solo está bom para uma cultura: ele responde com a mesma faixa e a mesma fonte do aplicativo.",
-                    "Conversão de pH entre água e CaCl₂, no aplicativo e no WhatsApp. É uma estimativa: vale o número do laudo."
+                    "Conversão de pH entre água e CaCl₂, no aplicativo e no WhatsApp. É uma estimativa: vale o número do laudo.",
+                    "Fósforo por Mehlich ou por resina: cada método é comparado com a sua própria tabela.",
+                    "Plano Pro: o aplicativo lê o laudo de solo em PDF e preenche a análise. Você confere antes de salvar. Por enquanto, só laudos da Ubersolo."
                 ]
             },
             {

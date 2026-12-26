@@ -43,11 +43,16 @@ describe('avaliarV', () => {
 
 describe('avaliarFosforo', () => {
     it.each([['65', 32], ['60', 48], ['35', 48], ['34,9', 80], ['15', 80], ['14', 120]])('argila %s: hortaliça acima de %i', (argila, critico) => {
-        expect(avaliarFosforo(String(critico), argila, 'Tomate').texto).toBe('Baixo');
-        expect(avaliarFosforo(String(critico + 1), argila, 'Tomate').texto).toBe('Ideal');
+        expect(avaliarFosforo(String(critico), 'mehlich', argila, 'Tomate').texto).toBe('Baixo');
+        expect(avaliarFosforo(String(critico + 1), 'mehlich', argila, 'Tomate').texto).toBe('Ideal');
     });
-    it('lavoura exige um quarto', () => expect(avaliarFosforo('13', '40', 'Milho')).toMatchObject({ texto: 'Ideal', ideal: 'acima de 12' }));
-    it('sem argila, pede a argila', () => expect(avaliarFosforo('50', '', 'Alface').texto).toBe('Falta argila'));
+    it('lavoura exige um quarto', () => expect(avaliarFosforo('13', 'mehlich', '40', 'Milho')).toMatchObject({ texto: 'Ideal', ideal: 'acima de 12' }));
+    it('resina usa a régua do IAC e não precisa da argila', () => {
+        expect(avaliarFosforo('60', 'resina', '', 'Tomate')).toMatchObject({ texto: 'Baixo', ideal: 'acima de 60' });
+        expect(avaliarFosforo('50,9', 'resina', '', 'Milho')).toMatchObject({ texto: 'Ideal', ideal: 'acima de 40' });
+    });
+    it('sem método, não julga', () => expect(avaliarFosforo('50', null, '40', 'Tomate').texto).toBe('Falta o método'));
+    it('sem argila, pede a argila', () => expect(avaliarFosforo('50', 'mehlich', '', 'Alface').texto).toBe('Falta argila'));
 });
 
 it('matéria orgânica segue as classes gerais de Minas', () =>
