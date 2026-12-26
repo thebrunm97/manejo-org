@@ -245,6 +245,30 @@ func TestTelegram_ErroNaoVazaOToken(t *testing.T) {
 	}
 }
 
+// Queda de rede: o erro do Go traz a URL inteira, com o token dentro. Foi assim
+// que ele apareceu no log de produção.
+func TestTelegram_FalhaDeRedeNaoVazaOToken(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	fora := srv.URL
+	srv.Close()
+
+	for _, base := range []string{fora, "http://endereço inválido\x7f"} {
+		tg := NewTelegram("token-secreto-nao-vaze", "123")
+		tg.baseURL = base
+		for nome, err := range map[string]error{
+			"Notify":      tg.Notify(context.Background(), alertaCritico()),
+			"EnviarTexto": tg.EnviarTexto(context.Background(), "oi"),
+		} {
+			if err == nil {
+				t.Fatalf("%s: endereço fora do ar deveria virar erro", nome)
+			}
+			if strings.Contains(err.Error(), "token-secreto-nao-vaze") {
+				t.Errorf("%s: o token vazou na mensagem de erro: %v", nome, err)
+			}
+		}
+	}
+}
+
 // ── E-mail ─────────────────────────────────────────────────────────────────
 
 func TestEmail_MontaCabecalhosEAssuntoPorSeveridade(t *testing.T) {

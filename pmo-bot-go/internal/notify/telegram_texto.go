@@ -31,13 +31,13 @@ func (t *Telegram) EnviarTexto(ctx context.Context, texto string) error {
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
 	if err != nil {
-		return fmt.Errorf("telegram: falha ao criar requisição: %w", err)
+		return fmt.Errorf("telegram: falha ao criar requisição: %w", semURL(err))
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := t.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("telegram: requisição falhou: %w", err)
+		return fmt.Errorf("telegram: requisição falhou: %w", semURL(err))
 	}
 	defer resp.Body.Close()
 
