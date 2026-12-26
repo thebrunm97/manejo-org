@@ -66,6 +66,13 @@ export function classificarErro(erro: unknown): TipoErro {
     return navigator.onLine ? 'recusado' : 'rede';
 }
 
+// Mensagem crua do banco ou do código, em inglês: só serve para o suporte.
+const TEXTO_TECNICO = /\b(record|column|relation|violates|syntax|null value|function|constraint|undefined|unexpected|invalid input|permission denied|HTTP \d)/i;
+
+/** O motivo da recusa, se foi escrito para a pessoa ler; senão, null. */
+export const motivoLegivel = (mensagem?: string | null): string | null =>
+    mensagem && !TEXTO_TECNICO.test(mensagem) ? mensagem : null;
+
 /** Guarda (ou substitui) um registro na fila. */
 export async function enfileirar(
     type: TipoItemFila,

@@ -36,8 +36,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
 
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0 w-full overflow-hidden relative bg-slate-100">
-                {/* Navbar with Z-Index Shield */}
-                <Navbar onMenuClick={handleDrawerToggle} className="z-[100]" />
+                {/* Abaixo das janelas (z-50 em diante): acima delas, cortava o topo de cada uma. */}
+                <Navbar onMenuClick={handleDrawerToggle} className="relative z-40" />
 
                 {/*
                  * FENCE KEY: propertyContextKey changes whenever the user switches farms.

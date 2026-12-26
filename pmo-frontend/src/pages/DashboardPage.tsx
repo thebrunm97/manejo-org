@@ -170,11 +170,11 @@ const DashboardPage: React.FC = () => {
           </h2>
           <p className="text-sm text-slate-600 font-bold">{hoje}</p>
         </div>
-        <div className="flex gap-3">
-          <button onClick={() => navigate("/planos")} className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition-colors">
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          <button type="button" onClick={() => navigate("/planos")} className="flex min-h-12 items-center gap-2 px-3 py-2 text-left leading-tight sm:px-4 rounded-lg border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition-colors">
             <Settings size={18} /> Gerenciar Planos
           </button>
-          <button onClick={() => { setRecordToEdit(null); setOpenRecordDialog(true); }} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-green-600 text-white font-bold hover:bg-green-700 transition-all shadow-sm active:scale-95">
+          <button onClick={() => { setRecordToEdit(null); setOpenRecordDialog(true); }} type="button" className="flex min-h-12 items-center gap-2 px-3 py-2 text-left leading-tight sm:px-5 rounded-lg bg-green-600 text-white font-bold hover:bg-green-700 transition-all shadow-sm active:scale-95">
             <Plus size={20} /> Novo Registro
           </button>
         </div>

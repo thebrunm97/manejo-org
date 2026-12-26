@@ -269,7 +269,7 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
       >
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
         <div className={cn(
-          "absolute inset-y-0 left-0 w-[280px] bg-agro-floresta shadow-soft transition-transform duration-300 ease-in-out border-r border-white/5",
+          "absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-agro-floresta shadow-soft transition-transform duration-300 ease-in-out border-r border-white/5",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}>
           <SidebarContent />

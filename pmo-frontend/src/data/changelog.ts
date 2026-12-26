@@ -9,7 +9,137 @@ export interface ChangelogEntry {
     }[];
 }
 
+// "2026-09-08" sozinho é lido como meia-noite de Londres: no Brasil virava o dia 7.
+// As versões antigas já têm a data escrita por extenso.
+export const formatDate = (data: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(data)
+        ? new Date(`${data}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+        : data;
+
 export const changelogData: ChangelogEntry[] = [
+    {
+        version: "0.24.0",
+        date: "2026-12-26",
+        title: "Aplicativo melhor no celular e plano que salva de verdade",
+        description: "Muita gente usa o ManejoOrg só pelo celular, às vezes sem sinal. Esta versão cuida disso: telas que cabem e se leem, e registros que não se perdem sem internet.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Sem internet: o aplicativo abre, você registra, e tudo vai para a nuvem quando o sinal voltar. Um botão mostra o que ainda falta enviar.",
+                    "Texto ou áudio: escolha no seu perfil, ou na conversa, como o assistente responde.",
+                    "Quem ajuda no sítio: veja no aplicativo quem são seus ajudantes, remova quem saiu e saiba quem fez cada registro.",
+                    "Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Telas do celular: diário de campo, plano de manejo, cooperativa e troca de propriedade refeitos para telas pequenas.",
+                    "Colheita no painel: caixas e quilos não se misturam mais na soma.",
+                    "Respostas mais curtas e diretas no WhatsApp."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Plano de manejo: editar um plano que já existia não salvava. Agora salva.",
+                    "Contorno dos talhões: voltou a aparecer no mapa.",
+                    "Letra branca: textos sumiam em celulares no modo escuro.",
+                    "Duas compras na mesma mensagem: agora as duas são gravadas.",
+                    "PDF do plano sai completo, e a etiqueta com QR code não sai mais em branco."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.23.0",
+        date: "2026-12-20",
+        title: "Lembretes, ajudantes e a cooperativa de ponta a ponta",
+        description: "O assistente passou a lembrar você das tarefas, a conversar com quem ajuda no sítio e a avisar sobre as ofertas da cooperativa.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Lembretes: peça na conversa (\"me lembra de irrigar amanhã às 7\") e receba o aviso na hora. Responda \"já fiz\" quando terminar.",
+                    "Ajudantes: convide pelo WhatsApp quem trabalha com você. A pessoa registra do próprio número, na sua propriedade.",
+                    "Cadastro pela conversa: sítio, localização e áreas são cadastrados direto no WhatsApp.",
+                    "Mude o nome e a localização da propriedade pela conversa.",
+                    "Demandas da cooperativa: da publicação à oferta aceita, com aviso no WhatsApp."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Você confirma antes de gravar: plantio, manejo e colheita só entram no caderno depois do seu \"sim\", com a data e o local à vista.",
+                    "Respostas mais rápidas, e previsão do tempo sem espera.",
+                    "Se o assistente estiver fora do ar, sua mensagem fica guardada e é respondida depois.",
+                    "Privacidade: menos dados pessoais circulam entre os sistemas, e a página pública do QR code não mostra o que não deve."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "O assistente não diz mais que salvou algo que não foi salvo.",
+                    "Plantio era gravado com quantidade zero.",
+                    "Compra de máquina entra como despesa, não como insumo."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.22.0",
+        date: "2026-10-29",
+        title: "Seu caderno na conversa: consulta, PDF e criação de aves",
+        description: "Além de registrar, agora dá para perguntar. O assistente mostra o que está no caderno, soma e envia em PDF.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Consulte o caderno pelo WhatsApp: \"o que colhi este mês?\", com a soma por produto.",
+                    "Caderno de campo em PDF, enviado na própria conversa.",
+                    "Criação de aves: registre e acompanhe lotes pelo WhatsApp.",
+                    "Cultura nova no caderno vira sugestão para a Seção 2 do plano."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Aviso de registro repetido: o assistente pergunta antes de gravar a mesma coisa duas vezes.",
+                    "Compras: o assistente pergunta o tipo do insumo e o peso da embalagem quando faltam."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.21.0",
+        date: "2026-10-10",
+        title: "ManejoOrg em Moçambique",
+        description: "O assistente passou a atender também produtores de Moçambique, com o vocabulário, a moeda e o calendário de lá.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Janela de sementeira por zona agroecológica de Moçambique, com a fonte da informação.",
+                    "Cadastro da machamba com distrito e província, em português de Moçambique.",
+                    "Valores em metical e base técnica própria do país."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Menos consumo de internet: respostas em texto por padrão e áudios menores.",
+                    "Mapa: tocar no talhão com o dedo ficou mais fácil."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Datas e horários seguem o fuso de cada produtor."
+                ]
+            }
+        ]
+    },
     {
         version: "0.20.0",
         date: "2026-09-08",

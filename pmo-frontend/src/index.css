@@ -462,6 +462,18 @@ body {
     font-size: 0.875rem;
     color: #475569;
   }
+
+  /* Com campo de digitar dentro, o nome vai em cima e o campo usa a largura toda. */
+  .tabela-de-campos td[data-rotulo] {
+    display: block;
+    text-align: left;
+  }
+
+  .tabela-de-campos td[data-rotulo]::before {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+  }
 }
 
 /* ============================================= */
