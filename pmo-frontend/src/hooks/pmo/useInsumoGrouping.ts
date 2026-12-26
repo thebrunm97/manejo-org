@@ -1,3 +1,4 @@
+import { diaLocal } from '../../utils/datas';
 import { useState, useMemo } from 'react';
 // import { PmoInsumoItem } from '../../domain/pmo/pmoTypes';
 
@@ -55,7 +56,7 @@ export const useInsumoGrouping = (
             id: `new_${Date.now()}`,
             produto_ou_manejo: groupName,
             onde: '',
-            quando: new Date().toISOString().split('T')[0],
+            quando: diaLocal(),
             procedencia: 'Externa',
             composicao: 'Não informada',
             marca: 'Própria',

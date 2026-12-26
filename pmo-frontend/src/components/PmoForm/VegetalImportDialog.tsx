@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { Download, Sprout, Loader2, CheckCircle, X } from 'lucide-react';
 import { useVegetalImportLogic } from '../../hooks/pmo/useVegetalImportLogic';
 import { VegetalItem } from '../../domain/pmo/pmoTypes';
+import { formatDateBR } from '../../utils/formatters';
 
 interface VegetalImportDialogProps {
     open: boolean;
@@ -83,11 +84,7 @@ const VegetalImportDialog: React.FC<VegetalImportDialogProps> = ({
         onClose();
     };
 
-    const formatDate = (dateStr?: string) => {
-        if (!dateStr) return '-';
-        try { return new Date(dateStr).toLocaleDateString('pt-BR'); }
-        catch { return dateStr; }
-    };
+    const formatDate = (dateStr?: string) => formatDateBR(dateStr, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
     if (!open) return null;
 

@@ -35,6 +35,8 @@ import {
 import {
     TipoRegistro,
 } from '../../hooks/manual-record';
+import { diaDoCampo } from '../../utils/datas';
+import { guardarPmoDaPropriedade, pmoGuardadoDaPropriedade } from '../../utils/semInternet';
 import { useCadernoOfflineLogic } from '../../hooks/offline/useCadernoOfflineLogic';
 import { fetchAllPmos } from '../../services/pmoService';
 
@@ -70,10 +72,16 @@ const ManualRecordDialog: React.FC<ManualRecordDialogProps> = ({
     const [localActivePmoId, setLocalActivePmoId] = useState<number | undefined>();
     useEffect(() => {
         if (currentPropriedade?.id) {
+           setLocalActivePmoId(pmoGuardadoDaPropriedade(currentPropriedade.id));
            fetchAllPmos(currentPropriedade.id).then(res => {
                if (res.success && res.data && res.data.length > 0) {
                    const emAnd = res.data.find(p => (p as any).status === 'Em andamento' || (p as any).status === 'em_andamento') || res.data[0];
                    setLocalActivePmoId(Number(emAnd.id));
+                   guardarPmoDaPropriedade(currentPropriedade.id, Number(emAnd.id));
+               } else if (!res.success) {
+                   // Sem internet: sem o plano, o registro subiria solto e não
+                   // apareceria no caderno da propriedade.
+                   setLocalActivePmoId(pmoGuardadoDaPropriedade(currentPropriedade.id));
                } else {
                    setLocalActivePmoId(undefined);
                }
@@ -157,7 +165,7 @@ const ManualRecordDialog: React.FC<ManualRecordDialogProps> = ({
     const executeSave = useCallback(() => {
         const draft = getCurrentDraft();
         const payloadBase: Partial<CadernoEntry> = {
-            data_registro: new Date(draft.dataHora).toISOString(),
+            data_registro: diaDoCampo(draft.dataHora),
             observacao_original: draft.observacao,
             propriedade_id: currentPropriedade?.id,
             pmo_id: localActivePmoId,

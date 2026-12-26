@@ -1,3 +1,4 @@
+import { diaLocal } from '../../utils/datas';
 import React, { useState, useEffect } from 'react';
 import { X, DollarSign, Calendar, Tag, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -25,7 +26,7 @@ const TransacaoDialog: React.FC<TransacaoDialogProps> = ({ open, onClose, onSucc
     const [valorTotal, setValorTotal] = useState<string>('');
     const [categoriaId, setCategoriaId] = useState<string>('');
     const [fornecedor, setFornecedor] = useState<string>('');
-    const [dataTransacao, setDataTransacao] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [dataTransacao, setDataTransacao] = useState<string>(diaLocal());
     const [loading, setLoading] = useState(false);
 
     const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -122,7 +123,7 @@ const TransacaoDialog: React.FC<TransacaoDialogProps> = ({ open, onClose, onSucc
         setValorTotal('');
         setCategoriaId('');
         setFornecedor('');
-        setDataTransacao(new Date().toISOString().split('T')[0]);
+        setDataTransacao(diaLocal());
         onClose();
     };
 

@@ -3,6 +3,7 @@
 
 import React from 'react';
 import { Edit, Trash2, Sprout, Calendar } from 'lucide-react';
+import { formatDateBR } from '../../../utils/formatters';
 
 interface PropagacaoItem {
     tipo?: string;
@@ -84,7 +85,7 @@ const PropagacaoCard: React.FC<PropagacaoCardProps> = ({ item, onEdit, onDelete 
                     {item.data_compra && (
                         <p className="text-sm text-gray-500 flex items-center gap-1">
                             <Calendar size={14} />
-                            <strong>Compra:</strong> {new Date(item.data_compra).toLocaleDateString('pt-BR')}
+                            <strong>Compra:</strong> {formatDateBR(item.data_compra, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                         </p>
                     )}
                 </div>
