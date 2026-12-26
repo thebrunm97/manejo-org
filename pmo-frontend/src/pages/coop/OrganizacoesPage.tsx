@@ -4,6 +4,7 @@ import { getOrganizacoes, createOrganizacao } from '../../services/organizacaoSe
 import { Organizacao, OrganizacaoTipo } from '../../domain/organizacao/orgTypes';
 import { useAppNavigation } from '../../hooks/navigation/useAppNavigation';
 import { toast } from 'react-toastify';
+import { ProductTour } from '../../components/Common/ProductTour';
 
 const OrganizacoesPage: React.FC = () => {
     const [organizacoes, setOrganizacoes] = useState<Organizacao[]>([]);
@@ -80,6 +81,7 @@ const OrganizacoesPage: React.FC = () => {
 
     return (
         <div className="py-2 md:p-8 max-w-7xl mx-auto animate-in fade-in duration-500">
+            <ProductTour tela="cooperativa" />
             {/* Header Area */}
             <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
                 <div>
@@ -90,6 +92,7 @@ const OrganizacoesPage: React.FC = () => {
                     <p className="text-slate-500">Gestão de Cooperativas, Associações e Grupos SPG</p>
                 </div>
                 <button
+                    data-guia="cooperativa-nova"
                     onClick={() => setIsModalOpen(true)}
                     className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-semibold transition-all shadow-sm hover:shadow-md"
                 >
@@ -99,7 +102,7 @@ const OrganizacoesPage: React.FC = () => {
             </div>
 
             {/* Search Bar */}
-            <div className="relative mb-6">
+            <div data-guia="cooperativa-busca" className="relative mb-6">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
                     type="text"
@@ -116,6 +119,7 @@ const OrganizacoesPage: React.FC = () => {
                     {filteredOrgs.map((org) => (
                         <div
                             key={org.id}
+                            data-guia="cooperativa-cartao"
                             onClick={() => goToCoopOrganizacaoDetails(org.slug || org.id.toString())}
                             className="bg-white border border-slate-100 p-6 rounded-3xl shadow-sm hover:shadow-xl hover:border-emerald-100 transition-all cursor-pointer group relative overflow-hidden"
                         >
@@ -147,7 +151,7 @@ const OrganizacoesPage: React.FC = () => {
                     <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
                         <Search className="w-8 h-8 text-slate-300" />
                     </div>
-                    <h3 className="text-lg font-semibold text-slate-600 mb-1">Nenhuma organização encontrada</h3>
+                    <h3 data-guia="cooperativa-vazio" className="text-lg font-semibold text-slate-600 mb-1">Nenhuma organização encontrada</h3>
                     <p className="text-slate-400">Tente buscar por outro termo ou crie uma nova organização.</p>
                 </div>
             )}

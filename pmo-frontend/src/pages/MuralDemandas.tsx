@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-toastify';
 import { CotaStatus, DemandaColetiva } from '../domain/coletivo/coletivoTypes';
 import { buscarMinhasOfertas, formatarPrazo, ofertarDemanda, retirarOferta, rotuloOferta } from '../services/demandasService';
+import { ProductTour } from '../components/Common/ProductTour';
 
 const AlertCircle = ({ className }: { className?: string }) => (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -138,6 +139,7 @@ const MuralDemandas: React.FC = () => {
 
     return (
         <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+            <ProductTour tela="mural" ready={!loading} />
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
@@ -150,15 +152,15 @@ const MuralDemandas: React.FC = () => {
                     <p className="text-slate-500 text-sm mt-1">Oferte sua produção para atender aos contratos das suas organizações.</p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <div className="relative">
+                <div className="flex w-full items-center gap-3 md:w-auto">
+                    <div data-guia="mural-busca" className="relative min-w-0 flex-1">
                         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
                             type="text"
                             placeholder="O que você quer produzir?"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-9 pr-4 py-3 w-64 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all shadow-sm"
+                            className="pl-9 pr-4 py-3 w-full md:w-64 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all shadow-sm"
                         />
                     </div>
                     <button
@@ -180,7 +182,7 @@ const MuralDemandas: React.FC = () => {
                     <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
                         <Sprout className="w-8 h-8 text-slate-200" />
                     </div>
-                    <h3 className="text-lg font-bold text-slate-900">Nenhuma demanda aberta</h3>
+                    <h3 data-guia="mural-vazio" className="text-lg font-bold text-slate-900">Nenhuma demanda aberta</h3>
                     <p className="text-sm text-slate-500 mt-2 max-w-xs mx-auto">
                         Parece que suas organizações não possuem demandas ativas no momento.
                     </p>
@@ -226,7 +228,8 @@ const MuralDemandas: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <button 
+                                <button
+                                    data-guia="mural-detalhes"
                                     onClick={() => {
                                         setSelectedDemanda(demanda);
                                         setIsDetailModalOpen(true);

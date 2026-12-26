@@ -38,6 +38,8 @@ interface PropertyMapProps {
     talhoes: Talhao[];
     viewMode: 'croqui' | 'mapa';
     setViewMode: (mode: 'croqui' | 'mapa') => void;
+    isDrawingMode: boolean;
+    setIsDrawingMode: (desenhando: boolean) => void;
     selectedTalhao: Talhao | null;
     setSelectedTalhao: (talhao: Talhao | null) => void;
     onOpenDrawer: (talhao: Talhao) => void;
@@ -57,6 +59,8 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
     talhoes,
     viewMode,
     setViewMode,
+    isDrawingMode,
+    setIsDrawingMode,
     selectedTalhao,
     setSelectedTalhao,
     onOpenDrawer,
@@ -74,7 +78,6 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
 
     // Estado para Novo Talhão
     const [createModalOpen, setCreateModalOpen] = useState(false);
-    const [isDrawingMode, setIsDrawingMode] = useState(false);
     const [finishDrawingTrigger, setFinishDrawingTrigger] = useState(0);
     const [trashDrawingTrigger, setTrashDrawingTrigger] = useState(0);
     const [pendingTalhao, setPendingTalhao] = useState<{ layer: any, geometry: string, areaM2: number } | null>(null);
@@ -118,7 +121,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
         setViewMode('mapa');
         onOpenDrawer(talhao);
         if (!talhao.geometry) {
-            toast.info(`O talhão "${talhao.nome}" ainda não possui área demarcada no mapa. Toque no botão "+" para desenhá-lo.`);
+            toast.info(`O talhão "${talhao.nome}" ainda não foi desenhado no mapa. Toque em "Demarcar área no mapa".`, { position: 'top-center' });
         }
     };
 
@@ -160,7 +163,8 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                     area_ha: parseFloat(areaHa.toFixed(2))
                 });
                 
-                setSelectedTalhao({
+                // Mostra o talhão já com a área, para seguir com as estruturas.
+                onOpenDrawer({
                     ...selectedTalhao,
                     geometry: newGeometry,
                     area_total_m2: parseFloat(areaM2.toFixed(2)),
@@ -197,6 +201,8 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
         setCreateModalOpen(false);
         setPendingTalhao(null);
         setIsDrawingMode(false);
+        // Desistiu de demarcar: se ficasse selecionado, o próximo "+" desenharia nele.
+        if (selectedTalhao && !selectedTalhao.geometry) setSelectedTalhao(null);
         if (setIsEditingPolygon) setIsEditingPolygon(false);
     };
 

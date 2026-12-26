@@ -8,6 +8,7 @@ import { useAppNavigation } from '../hooks/navigation/useAppNavigation';
 import { toast } from 'react-toastify';
 import type { PreferenciaResposta } from '../domain/pmo/pmoTypes';
 import { emailVisivel } from '../utils/emailTecnico';
+import { ProductTour } from '../components/Common/ProductTour';
 
 const RESPOSTAS = [
     { valor: 'texto', nome: 'Só texto', explicacao: 'Gasta menos internet' },
@@ -166,6 +167,7 @@ const ProfilePage: React.FC = () => {
 
     return (
         <div className="max-w-4xl mx-auto pb-12">
+            <ProductTour tela="perfil" />
             {/* Header with back button */}
             <div className="flex items-center gap-4 mb-8">
                 <button
@@ -304,6 +306,7 @@ const ProfilePage: React.FC = () => {
                                     />
                                     <button
                                         type="button"
+                                        data-guia="perfil-whatsapp"
                                         onClick={() => setConectando(true)}
                                         className="min-h-11 shrink-0 px-5 py-3 rounded-xl border border-green-600 text-green-700 font-bold hover:bg-green-50 transition-colors"
                                     >
@@ -323,7 +326,7 @@ const ProfilePage: React.FC = () => {
                                     <MessageCircle size={16} className="text-slate-400" />
                                     Respostas do bot no WhatsApp
                                 </legend>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div data-guia="perfil-respostas" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     {RESPOSTAS.map(({ valor, nome, explicacao }) => (
                                         <label
                                             key={valor}
@@ -364,6 +367,7 @@ const ProfilePage: React.FC = () => {
                         <div className="p-8 bg-slate-50 border-t border-slate-100 flex justify-end">
                             <button
                                 type="submit"
+                                data-guia="perfil-salvar"
                                 disabled={saving}
                                 className={`flex items-center gap-2 px-8 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold transition-all hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${saving ? 'animate-pulse' : ''}`}
                             >

@@ -57,7 +57,51 @@ const DESENHO: PassoDoGuia[] = [
     { alvo: 'desenho-finalizar', titulo: 'Terminou?', texto: 'Toque em Finalizar. Depois é só dar um nome ao talhão e salvar.' },
 ];
 
-export type TelaComGuia = 'painel' | 'caderno' | 'mapa' | 'desenho';
+const PLANOS: PassoDoGuia[] = [
+    { alvo: 'planos-novo', titulo: 'Comece um plano', texto: 'O plano de manejo descreve como a propriedade produz. Este botão abre um novo.' },
+    { alvo: 'planos-vazio', titulo: 'Seus planos aparecem aqui', texto: 'Você ainda não tem nenhum. Crie o primeiro quando quiser.' },
+    { alvo: 'planos-ativar', titulo: 'Plano ativo', texto: 'É o plano que o assistente do WhatsApp usa. Só um fica ativo por vez.' },
+    { alvo: 'planos-editar', titulo: 'Continue de onde parou', texto: 'O lápis abre o plano para preencher ou corrigir.' },
+    { alvo: 'planos-bloqueado', titulo: 'Só para produção orgânica', texto: 'Sua propriedade está como convencional. Para usar os planos, mude a modalidade no cadastro.' },
+];
+
+const FINANCEIRO: PassoDoGuia[] = [
+    { alvo: 'financeiro-nova', titulo: 'Anote dinheiro que entrou ou saiu', texto: 'Vendas e custos do caderno já entram sozinhos. Use este botão para o resto.' },
+    { alvo: 'financeiro-ano', titulo: 'Escolha o ano', texto: 'O resumo e os gráficos mudam conforme o ano escolhido.' },
+    { alvo: 'financeiro-resumo', titulo: 'Resumo do ano', texto: 'Aqui começam os totais: receita, despesa, lucro e margem.' },
+    { alvo: 'financeiro-talhao', titulo: 'Lucro por talhão', texto: 'Mostra qual área deu mais retorno, quando a venda ou o custo tem o talhão anotado.' },
+];
+
+const PROPRIEDADE: PassoDoGuia[] = [
+    { alvo: 'propriedade-geral', titulo: 'Partes do cadastro', texto: 'Cada botão deste quadro abre uma parte. Em Geral ficam o nome e o tipo de produção.' },
+    { alvo: 'propriedade-documentacao', titulo: 'Documentos', texto: 'Guarde aqui os números de registro, como o CAR e a inscrição estadual.' },
+    { alvo: 'propriedade-pessoas', titulo: 'Quem ajuda você', texto: 'Veja quem anota nesta propriedade e remova quem saiu.' },
+    { alvo: 'propriedade-danger', titulo: 'Cópia dos seus dados', texto: 'Baixe um backup por aqui. Cuidado: excluir a propriedade também fica nesta parte.' },
+    { alvo: 'propriedade-salvar', titulo: 'Não esqueça de salvar', texto: 'O que você mudar só vale depois de tocar neste botão.' },
+];
+
+const PERFIL: PassoDoGuia[] = [
+    { alvo: 'perfil-whatsapp', titulo: 'Seu WhatsApp', texto: 'É por este número que o assistente reconhece você. Conecte ou troque por este botão.' },
+    { alvo: 'perfil-respostas', titulo: 'Texto ou áudio', texto: 'Escolha como o assistente responde. Só texto gasta menos internet.' },
+    { alvo: 'perfil-salvar', titulo: 'Salve as mudanças', texto: 'Nome e forma de resposta só mudam depois de salvar.' },
+];
+
+const MURAL: PassoDoGuia[] = [
+    { alvo: 'mural-busca', titulo: 'Procure uma demanda', texto: 'Escreva o nome do produto para ver só os pedidos dele.' },
+    { alvo: 'mural-detalhes', titulo: 'Veja e ofereça', texto: 'Abra para ver prazo e preço e dizer quanto você pode entregar.' },
+    { alvo: 'mural-vazio', titulo: 'Os pedidos aparecem aqui', texto: 'Quando uma organização de que você participa publicar um pedido, ele entra nesta lista.' },
+];
+
+const COOPERATIVA: PassoDoGuia[] = [
+    { alvo: 'cooperativa-nova', titulo: 'Cadastre uma organização', texto: 'Pode ser cooperativa, associação, grupo de certificação ou grupo informal.' },
+    { alvo: 'cooperativa-busca', titulo: 'Encontre a sua', texto: 'Procure pelo nome ou pelo CNPJ.' },
+    { alvo: 'cooperativa-cartao', titulo: 'Entre na organização', texto: 'Toque no cartão para ver os detalhes e os membros.' },
+    { alvo: 'cooperativa-vazio', titulo: 'As organizações aparecem aqui', texto: 'Ainda não há nenhuma para mostrar.' },
+];
+
+export type TelaComGuia =
+    | 'painel' | 'caderno' | 'mapa' | 'desenho' | 'planos'
+    | 'financeiro' | 'propriedade' | 'perfil' | 'mural' | 'cooperativa';
 
 export const GUIAS: Record<TelaComGuia, { passos: PassoDoGuia[]; chave: string }> = {
     // A chave do painel é a antiga: quem já viu o guia não o recebe de novo.
@@ -65,10 +109,21 @@ export const GUIAS: Record<TelaComGuia, { passos: PassoDoGuia[]; chave: string }
     caderno: { passos: CADERNO, chave: 'guiaVisto:caderno' },
     mapa: { passos: MAPA, chave: 'guiaVisto:mapa' },
     desenho: { passos: DESENHO, chave: 'guiaVisto:desenho' },
+    planos: { passos: PLANOS, chave: 'guiaVisto:planos' },
+    financeiro: { passos: FINANCEIRO, chave: 'guiaVisto:financeiro' },
+    propriedade: { passos: PROPRIEDADE, chave: 'guiaVisto:propriedade' },
+    perfil: { passos: PERFIL, chave: 'guiaVisto:perfil' },
+    mural: { passos: MURAL, chave: 'guiaVisto:mural' },
+    cooperativa: { passos: COOPERATIVA, chave: 'guiaVisto:cooperativa' },
 };
 
+const TELAS_COM_GUIA = [
+    '/dashboard', '/caderno', '/mapa', '/planos', '/financeiro',
+    '/propriedade', '/perfil', '/mural', '/coop/organizacoes',
+];
+
 /** Telas em que o botão "?" aparece. */
-export const temGuia = (caminho: string): boolean => ['/dashboard', '/caderno', '/mapa'].includes(caminho.replace(/\/$/, ''));
+export const temGuia = (caminho: string): boolean => TELAS_COM_GUIA.includes(caminho.replace(/\/$/, ''));
 
 export const abrirGuia = () => window.dispatchEvent(new Event(EVENTO_ABRIR_GUIA));
 

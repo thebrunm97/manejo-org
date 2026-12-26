@@ -98,8 +98,8 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
     // --- Specialized Empty State Illustration ---
     const EmptyStateIllustration = () => (
-        <div className="flex flex-col items-center justify-center py-5 md:py-10 px-4 text-center">
-            <div className="relative w-20 h-20 md:w-32 md:h-32 mb-4 md:mb-8">
+        <div className="flex flex-col items-center justify-center py-2 md:py-10 px-4 text-center">
+            <div className="relative hidden w-32 h-32 mb-8 md:block">
                 {/* Background minimalist elements */}
                 <div className="absolute inset-0 bg-emerald-500/5 rounded-full scale-150 blur-3xl animate-pulse" />
                 <div className="absolute top-0 left-0 w-full h-full border border-emerald-500/10 rounded-[35%] rotate-12 scale-110" />
@@ -120,10 +120,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                         O talhão "{talhao?.nome}" ainda não foi desenhado no mapa. Sem a área demarcada, não é possível criar estruturas.
                     </p>
                     <button 
-                        onClick={() => {
-                            onClose();
-                            setTimeout(() => document.getElementById('btn-draw-talhao')?.click(), 100);
-                        }}
+                        onClick={() => onEditMap?.()}
                         className="bg-emerald-600 text-white font-black uppercase tracking-widest text-xs px-6 py-3.5 rounded-2xl shadow-lg shadow-emerald-500/30 hover:bg-emerald-500 active:scale-95 transition-all flex items-center gap-2"
                     >
                         <Pencil size={16} />
@@ -281,122 +278,125 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                     // e, pior, espremia a altura a ponto de o conteúdo rolar.
                     "relative w-full rounded-[26px]",
                     // Resumo: altura pelo conteúdo, o mapa continua visível atrás.
-                    // Detalhes: usa toda a altura disponível abaixo do botão de
-                    // camadas, que é onde a rolagem faz sentido.
-                    verDetalhes ? "h-[calc(100vh-5.75rem)]" : "h-auto max-h-[calc(100vh-5.75rem)]",
+                    // Detalhes: também pelo conteúdo, até a altura disponível; altura
+                    // fixa deixava meia tela em branco com poucas estruturas.
+                    "h-auto max-h-[calc(100dvh-5.75rem)]",
                     open ? "translate-y-0 md:translate-x-0 opacity-100" : "translate-y-8 md:translate-x-12 opacity-0"
                 )}>
                     {/* Glass Header */}
                     <div className="relative shrink-0">
                         {/* Mobile Handle Indicator */}
-                        <div className="md:hidden w-full flex justify-center pt-4 pb-1">
-                            <div className="w-14 h-1.5 bg-emerald-600/10 rounded-full" />
+                        <div className="md:hidden w-full flex justify-center pt-2">
+                            <div className="w-10 h-1 bg-slate-200 rounded-full" />
                         </div>
                         
-                        <div className="flex items-center gap-3 p-5 md:p-6 shrink-0 bg-transparent">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-2 pb-3 md:p-6 shrink-0 bg-transparent">
                             <div
-                                className="w-[46px] h-[46px] rounded-full flex items-center justify-center shrink-0 shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)]"
+                                className="w-10 h-10 md:w-[46px] md:h-[46px] rounded-full flex items-center justify-center shrink-0 shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)]"
                                 style={{ backgroundColor: talhao.fill_color || '#059669' }}
                             >
                                 {getIcon(talhao.nome, '#ffffff')}
                             </div>
-                            <div className="flex-1 overflow-hidden min-w-0 pt-1">
+                            <div className="flex-1 overflow-hidden min-w-0">
                                 {isEditingTalhao ? (
                                     <input autoFocus value={talhaoEditData.nome} onChange={e=>setTalhaoEditData({...talhaoEditData, nome: e.target.value})} className="w-full font-outfit text-xl font-black bg-white/50 border-b-2 border-emerald-500 outline-none px-1 py-0.5" />
                                 ) : (
                                     <>
-                                        <h3 className="font-outfit text-[19px] font-extrabold text-slate-900 leading-tight truncate tracking-tight">{talhao.nome || "Talhão"}</h3>
+                                        <h3 className="font-outfit text-[19px] font-extrabold text-slate-900 leading-tight line-clamp-2 break-words tracking-tight">{talhao.nome || "Talhão"}</h3>
                                         <p className="font-sans text-[13px] font-semibold text-slate-400 mt-0.5 truncate">
                                             {talhao.cultura || "Sem cultura definida"}
                                         </p>
                                     </>
                                 )}
                             </div>
-                            <div className="flex items-center gap-2 px-1">
+                            <button 
+                                onClick={onClose} 
+                                className="w-11 h-11 -mr-2 md:mr-0 md:w-9 md:h-9 shrink-0 flex items-center justify-center text-slate-500 hover:text-slate-900 md:order-last transition-all cursor-pointer"
+                                title="Fechar"
+                                aria-label="Fechar"
+                            >
+                                <X size={24} strokeWidth={2.5} />
+                            </button>
+                            {/* No celular as ações descem para uma linha própria, com nome: ao lado
+                                do título elas cortavam o nome do talhão. */}
+                            <div className="order-last flex basis-full items-center gap-2 md:order-none md:basis-auto md:px-1">
                                 {!isEditingTalhao ? (
                                     <>
                                         <button 
                                             onClick={() => {
                                                 if (onEditMap) onEditMap();
                                             }} 
-                                            className="w-9 h-9 flex items-center justify-center text-emerald-600 bg-emerald-50 rounded-full hover:bg-emerald-100 transition-all cursor-pointer"
+                                            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-bold md:h-9 md:w-9 md:flex-none md:rounded-full transition-all cursor-pointer text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
                                             title="Editar área no mapa"
                                             aria-label="Editar área no mapa"
                                         >
-                                            <Map size={16} strokeWidth={2.5} />
+                                            <Map size={16} strokeWidth={2.5} /> <span className="md:hidden">Área</span>
                                         </button>
                                         <button 
                                             onClick={() => setIsEditingTalhao(true)} 
-                                            className="w-9 h-9 flex items-center justify-center text-slate-500 bg-slate-100 rounded-full hover:text-slate-900 hover:bg-slate-200 transition-all cursor-pointer"
+                                            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-bold md:h-9 md:w-9 md:flex-none md:rounded-full transition-all cursor-pointer text-slate-600 bg-slate-100 hover:text-slate-900 hover:bg-slate-200"
                                             title="Editar"
                                         >
-                                            <Pencil size={18} />
+                                            <Pencil size={16} /> <span className="md:hidden">Editar</span>
                                         </button>
                                         <button 
                                             onClick={() => setShowDeleteTalhaoConfirm(true)} 
-                                            className="w-9 h-9 flex items-center justify-center text-red-500 bg-red-50 rounded-full hover:bg-red-100 transition-all cursor-pointer"
+                                            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-bold md:h-9 md:w-9 md:flex-none md:rounded-full transition-all cursor-pointer text-red-600 bg-red-50 hover:bg-red-100"
                                             title="Excluir"
                                         >
-                                            <Trash size={18} />
+                                            <Trash size={16} /> <span className="md:hidden">Excluir</span>
                                         </button>
                                     </>
                                 ) : (
                                     <button 
                                         onClick={handleSaveTalhaoHeader} 
                                         disabled={saving}
-                                        className="w-9 h-9 flex items-center justify-center text-white bg-emerald-600 rounded-full shadow-[0_8px_20px_-8px_rgba(5,150,105,0.8)] hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50"
+                                        className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-bold md:h-9 md:w-9 md:flex-none md:rounded-full transition-all cursor-pointer text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50"
                                         title="Salvar"
                                     >
-                                        {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+                                        {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={16} />} <span className="md:hidden">Salvar</span>
                                     </button>
                                 )}
-                                <button 
-                                    onClick={onClose} 
-                                    className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-900 transition-all cursor-pointer"
-                                    title="Fechar"
-                                >
-                                    <X size={26} strokeWidth={2.5} />
-                                </button>
                             </div>
                         </div>
                     </div>
                     
                     {/* Resumo do talhão: os números que o produtor procura primeiro,
                         antes de decidir em qual aba entrar. */}
-                    <div className="px-6 md:px-8 mb-5 shrink-0">
-                        <div className="grid grid-cols-3 gap-2.5">
-                            <div className="border border-slate-200 rounded-[18px] px-4 py-3.5 flex flex-col gap-1">
+                    <div className="px-4 md:px-8 mb-3 md:mb-5 shrink-0">
+                        <div className="grid grid-cols-3 gap-2">
+                            <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
                                 <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
                                     {areaFormatada}<span className="text-xs font-bold text-slate-400 ml-1">ha</span>
                                 </span>
-                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Área</span>
+                                <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">Área</span>
                             </div>
-                            <div className="border border-slate-200 rounded-[18px] px-4 py-3.5 flex flex-col gap-1">
+                            <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
                                 <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
                                     {talhao.canteiros?.length ?? 0}
                                 </span>
-                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Estruturas</span>
+                                <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">Estruturas</span>
                             </div>
                             {/* Mostra o NDVI quando o mapa mediu; senão o pH. O rótulo
                                 diz qual é, então não há ambiguidade. Um NDVI sem pixel
                                 válido aparece como travessão, nunca como zero. */}
                             {ndvi ? (
-                                <div className="border border-slate-200 rounded-[18px] px-4 py-3.5 flex flex-col gap-1">
+                                <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
                                     <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
                                         {ndvi.ndvi !== null && ndvi.ndvi !== undefined
                                             ? ndvi.ndvi.toFixed(2).replace('.', ',')
                                             : '—'}
                                     </span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                    <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">
                                         {ndvi.status === 'ok' ? 'NDVI médio' : 'Sem imagem'}
                                     </span>
                                 </div>
                             ) : (
-                                <div className="border border-slate-200 rounded-[18px] px-4 py-3.5 flex flex-col gap-1">
+                                <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
                                     <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
                                         {talhao.ph_solo ? String(talhao.ph_solo) : '—'}
                                     </span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">pH solo</span>
+                                    <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">pH solo</span>
                                 </div>
                             )}
                         </div>
@@ -404,10 +404,23 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
                     {/* Ação principal do celular: abre abas e conteúdo. */}
                     {!verDetalhes && (
-                        <div className="px-6 pb-6 shrink-0 md:hidden">
+                        <div className="px-4 pb-4 shrink-0 space-y-2 md:hidden">
+                            {/* Sem a área, nada mais no talhão funciona: o caminho fica logo à mão. */}
+                            {!talhao.geometry && (
+                                <button
+                                    onClick={() => onEditMap?.()}
+                                    className="w-full min-h-12 rounded-xl bg-emerald-600 text-white text-sm font-bold flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform"
+                                >
+                                    <Pencil size={16} strokeWidth={2.5} />
+                                    Demarcar área no mapa
+                                </button>
+                            )}
                             <button
                                 onClick={() => setVerDetalhes(true)}
-                                className="w-full py-4 rounded-[18px] bg-emerald-600 text-white font-outfit text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform"
+                                className={cn(
+                                    talhao.geometry ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-700",
+                                    "w-full min-h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform"
+                                )}
                             >
                                 <LayoutGrid size={16} strokeWidth={2.5} />
                                 Ver estruturas e solo
@@ -417,10 +430,10 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
                     {/* Voltar ao resumo, no celular. */}
                     {verDetalhes && (
-                        <div className="px-6 pb-4 shrink-0 md:hidden">
+                        <div className="px-4 shrink-0 md:hidden">
                             <button
                                 onClick={() => setVerDetalhes(false)}
-                                className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 transition-colors"
+                                className="flex min-h-11 items-center gap-1 text-sm font-semibold text-slate-600"
                             >
                                 <ChevronLeft size={14} strokeWidth={3} />
                                 Voltar ao resumo
@@ -429,16 +442,16 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                     )}
 
                     {/* Premium Segmented Control Tabs */}
-                    <div className={cn("px-6 md:px-8 mb-6 shrink-0", verDetalhes ? "block" : "hidden md:block")}>
+                    <div className={cn("px-4 md:px-8 mb-3 md:mb-6 shrink-0", verDetalhes ? "block" : "hidden md:block")}>
                         <div className="flex bg-slate-100 p-1 rounded-full gap-1">
                             <button onClick={() => setTabIndex(0)} className={cn(
-                                "flex-1 py-2.5 text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 rounded-full transition-all",
+                                "flex-1 min-h-11 md:min-h-0 py-2.5 text-sm font-bold md:text-[10px] md:font-black md:uppercase md:tracking-widest flex items-center justify-center gap-2 rounded-full transition-all",
                                 tabIndex === 0 ? "bg-white text-slate-900 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.35)]" : "text-slate-400 hover:text-slate-500"
                             )}>
                                 <LayoutGrid size={14} strokeWidth={2.5} /> Estrutura
                             </button>
                             <button onClick={() => setTabIndex(1)} className={cn(
-                                "flex-1 py-2.5 text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 rounded-full transition-all",
+                                "flex-1 min-h-11 md:min-h-0 py-2.5 text-sm font-bold md:text-[10px] md:font-black md:uppercase md:tracking-widest flex items-center justify-center gap-2 rounded-full transition-all",
                                 tabIndex === 1 ? "bg-white text-slate-900 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.35)]" : "text-slate-400 hover:text-slate-500"
                             )}>
                                 <FlaskConical size={14} strokeWidth={2.5} /> Saúde Solo
@@ -446,34 +459,35 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                         </div>
                     </div>
 
-                    <div className={cn("flex-1 overflow-y-auto px-6 md:px-8 pb-8 scrollbar-hidden", verDetalhes ? "block" : "hidden md:block")}>
+                    <div className={cn("flex-1 min-h-0 overflow-y-auto px-4 md:px-8 pb-4 md:pb-8 scrollbar-hidden", verDetalhes ? "block" : "hidden md:block")}>
                         {tabIndex === 0 && (
-                            <div className="space-y-4 animate-in fade-in duration-300">
+                            <div className="space-y-2 md:space-y-4 animate-in fade-in duration-300">
                                 {talhao.canteiros?.length === 0 ? (
                                     <EmptyStateIllustration />
                                 ) : (
                                     talhao.canteiros?.map((c: any) => (
-                                        <div key={c.id} className="p-5 bg-white border border-slate-200/60 rounded-[18px] flex items-center justify-between group transition-all duration-300 hover:border-emerald-200 hover:shadow-[0_12px_24px_-8px_rgba(16,185,129,0.1)] hover:-translate-y-0.5">
-                                            <div className="flex items-center gap-5">
-                                                <div className="w-14 h-14 bg-slate-50 rounded-[14px] flex items-center justify-center border border-slate-100 group-hover:bg-emerald-50 group-hover:border-emerald-100/50 transition-colors shadow-sm">
+                                        <div key={c.id} className="p-3 md:p-5 bg-white border border-slate-200/60 rounded-xl md:rounded-[18px] flex items-center justify-between gap-2 group transition-all duration-300 hover:border-emerald-200 hover:shadow-[0_12px_24px_-8px_rgba(16,185,129,0.1)] hover:-translate-y-0.5">
+                                            <div className="flex min-w-0 items-center gap-3 md:gap-5">
+                                                <div className="w-10 h-10 md:w-14 md:h-14 shrink-0 bg-slate-50 rounded-[14px] flex items-center justify-center border border-slate-100 group-hover:bg-emerald-50 group-hover:border-emerald-100/50 transition-colors shadow-sm">
                                                     {getIcon(c.nome)}
                                                 </div>
-                                                <div>
-                                                    <h4 className="font-outfit text-base font-black text-slate-900 tracking-tight">{c.nome}</h4>
-                                                    <div className="flex items-center gap-2 mt-0.5">
-                                                        <span className="font-sans text-[10px] text-slate-400 font-bold uppercase tracking-wider">{c.largura_metros}m <span className="text-slate-300">×</span> {c.comprimento_metros}m</span>
+                                                <div className="min-w-0">
+                                                    <h4 className="font-outfit text-base font-black text-slate-900 tracking-tight break-words">{c.nome}</h4>
+                                                    <div className="flex flex-wrap items-center gap-x-2 mt-0.5">
+                                                        <span className="font-sans text-xs text-slate-500 font-semibold whitespace-nowrap">{c.largura_metros}m <span className="text-slate-300">×</span> {c.comprimento_metros}m</span>
                                                         <span className="w-1 h-1 rounded-full bg-slate-200" />
-                                                        <span className="font-sans text-[10px] text-emerald-600/70 font-black uppercase tracking-wider">Ativo</span>
+                                                        <span className="font-sans text-xs text-emerald-700 font-semibold">Ativo</span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all scale-95 group-hover:scale-100">
+                                            <div className="flex shrink-0 items-center gap-1.5 transition-all md:scale-95 md:opacity-0 md:group-hover:scale-100 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                                                 <button 
                                                     onClick={(e)=>{
                                                         e.stopPropagation();
                                                         handleStartEditCanteiro(c);
                                                     }} 
-                                                    className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-900 bg-slate-50 hover:bg-white rounded-[14px] shadow-sm transform hover:scale-110 active:scale-95 transition-all border border-transparent hover:border-slate-100"
+                                                    aria-label={`Editar ${c.nome}`}
+                                                    className="w-11 h-11 md:w-10 md:h-10 flex items-center justify-center text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-white rounded-[14px] shadow-sm transform hover:scale-110 active:scale-95 transition-all border border-transparent hover:border-slate-100"
                                                 >
                                                     <Pencil size={16} />
                                                 </button>
@@ -482,7 +496,8 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                                         e.stopPropagation();
                                                         onDeleteCanteiro(c.id);
                                                     }} 
-                                                    className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-red-500 bg-slate-50 hover:bg-red-50 rounded-[14px] shadow-sm transform hover:scale-110 active:scale-95 transition-all border border-transparent hover:border-slate-100"
+                                                    aria-label={`Excluir ${c.nome}`}
+                                                    className="w-11 h-11 md:w-10 md:h-10 flex items-center justify-center text-red-600 hover:text-red-500 bg-slate-50 hover:bg-red-50 rounded-[14px] shadow-sm transform hover:scale-110 active:scale-95 transition-all border border-transparent hover:border-slate-100"
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>
@@ -494,7 +509,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                 {/* Forest-to-DeepSea CTA Button with Glow and Golden Accents */}
                                 <button
                                     onClick={()=>setCreateModalOpen(true)}
-                                    className="w-full py-4 mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-outfit font-extrabold text-xs uppercase tracking-widest rounded-[18px] shadow-[0_12px_28px_-12px_rgba(5,150,105,0.9)] flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all"
+                                    className="w-full min-h-12 mt-2 md:mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all"
                                 >
                                     <Plus size={16} strokeWidth={3} />
                                     Nova estrutura
@@ -503,14 +518,14 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                         )}
 
                         {tabIndex === 1 && (
-                            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                            <div className="space-y-3 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
                                 {/* Physical Composition Card - Premium Glass */}
-                                <div className="bg-white border border-slate-200/60 rounded-[26px] p-8 shadow-soft relative overflow-hidden group">
+                                <div className="bg-white border border-slate-200/60 rounded-2xl p-4 md:rounded-[26px] md:p-8 shadow-soft relative overflow-hidden group">
                                     <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity">
                                         <Layers size={80} strokeWidth={1} />
                                     </div>
                                     
-                                    <div className="flex items-center gap-4 mb-8">
+                                    <div className="flex items-center gap-3 mb-3 md:gap-4 md:mb-8">
                                         <div className="w-12 h-12 bg-emerald-500/10 rounded-[18px] flex items-center justify-center border border-emerald-500/20">
                                             <Layers size={22} className="text-emerald-700" />
                                         </div>
@@ -521,7 +536,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                     </div>
                                     
                                     {/* Segmented Bar with Premium Look */}
-                                    <div className="h-5 w-full bg-slate-100/80 rounded-full overflow-hidden flex p-1 border border-slate-200/30 mb-8 items-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)]">
+                                    <div className="h-5 w-full bg-slate-100/80 rounded-full overflow-hidden flex p-1 border border-slate-200/30 mb-3 md:mb-8 items-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)]">
                                         <div className="h-full bg-emerald-600 rounded-full transition-all duration-1000 shadow-[0_0_12px_rgba(5,150,105,0.4)]" style={{ width: `${Math.min(100, (argila/baseEsperada)*100)}%` }} />
                                         <div className="h-full bg-amber-400 rounded-full transition-all duration-1000 delay-200 shadow-[0_0_12px_rgba(251,191,36,0.3)] mx-0.5" style={{ width: `${Math.min(100, (silte/baseEsperada)*100)}%` }} />
                                         <div className="h-full bg-sky-400 rounded-full transition-all duration-1000 delay-400 shadow-[0_0_12px_rgba(56,189,248,0.3)]" style={{ width: `${Math.min(100, (areia/baseEsperada)*100)}%` }} />
@@ -533,7 +548,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                             { label: 'Silte', val: silte, color: 'bg-amber-400' },
                                             { label: 'Areia', val: areia, color: 'bg-sky-400' }
                                         ].map(item => (
-                                            <div key={item.label} className="text-center bg-slate-50/50 py-3 rounded-2xl border border-slate-100/50">
+                                            <div key={item.label} className="text-center bg-slate-50/50 py-2 rounded-xl border border-slate-100/50">
                                                 <div className={cn("w-1.5 h-1.5 rounded-full mx-auto mb-1.5 shadow-sm", item.color)} />
                                                 <p className="font-sans text-[9px] font-black text-slate-400 uppercase tracking-widest">{item.label}</p>
                                                 <p className="font-outfit text-sm font-black text-slate-900">{item.val}%</p>
@@ -543,17 +558,17 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                 </div>
 
                                 {/* CHEMICAL METRICS - BENTO GRID REFACTORED */}
-                                <div className="grid grid-cols-2 gap-4 pb-2">
+                                <div className="grid grid-cols-2 gap-2 md:gap-4 md:pb-2">
                                     {[
                                         { l: 'pH Solo', v: formData.ph_solo, u: 'CaCl2', i: <FlaskConical size={16} />, c: 'emerald', s: Number(formData.ph_solo) >= 6 && Number(formData.ph_solo) <= 7 ? 'Ideal' : 'Corrigir' },
                                         { l: 'V % Sat.', v: formData.v_percent, u: '%', i: <Droplets size={16} />, c: 'sky', s: Number(formData.v_percent) >= 60 ? 'Ideal' : 'Baixo' },
                                         { l: 'Mat. Org.', v: formData.materia_organica, u: 'g/dm³', i: <Layers size={16} />, c: 'amber', s: Number(formData.materia_organica) >= 2.5 ? 'Ideal' : 'Baixo' },
                                         { l: 'Fósforo', v: formData.fosforo, u: 'mg', i: <Sprout size={16} />, c: 'emerald', s: Number(formData.fosforo) >= 20 ? 'Ideal' : 'Baixo' }
                                     ].map((m, i) => (
-                                        <div key={i} className="group relative bg-white border border-slate-200/60 p-6 rounded-[26px] transition-all duration-300 hover:shadow-[0_20px_40px_-16px_rgba(0,0,0,0.08)] hover:-translate-y-1 overflow-hidden">
+                                        <div key={i} className="group relative bg-white border border-slate-200/60 p-3 rounded-2xl md:p-6 md:rounded-[26px] transition-all duration-300 hover:shadow-[0_20px_40px_-16px_rgba(0,0,0,0.08)] hover:-translate-y-1 overflow-hidden">
                                             <div className="absolute -top-4 -right-4 w-16 h-16 bg-slate-50 rounded-full group-hover:scale-150 transition-transform duration-500 opacity-20" />
                                             
-                                            <div className="flex items-center justify-between mb-5 relative z-10">
+                                            <div className="flex items-center justify-between mb-2 md:mb-5 relative z-10">
                                                 <div className={cn(
                                                     "w-10 h-10 rounded-[14px] flex items-center justify-center shadow-sm",
                                                     m.c === 'emerald' ? "bg-emerald-50 text-emerald-600 border border-emerald-100/50" : m.c === 'sky' ? "bg-sky-50 text-sky-600 border border-sky-100/50" : "bg-amber-50 text-amber-600 border border-amber-100/50"
@@ -567,7 +582,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                             </div>
                                             
                                             <div className="relative z-10">
-                                                <h5 className="font-outfit text-[28px] font-extrabold text-slate-900 tracking-tight">
+                                                <h5 className="font-outfit text-xl md:text-[28px] font-extrabold text-slate-900 tracking-tight">
                                                     {m.v || '--'}
                                                 </h5>
                                                 <div className="flex items-center gap-1.5 mt-1">
@@ -579,7 +594,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                     ))}
                                 </div>
 
-                                <button onClick={()=>setIsEditing(true)} className="w-full py-4 bg-slate-50 hover:bg-slate-100 text-slate-900 font-outfit font-black text-[11px] uppercase tracking-widest rounded-[18px] transition-all border border-slate-200 flex items-center justify-center gap-2 group">
+                                <button onClick={()=>setIsEditing(true)} className="w-full min-h-12 bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm rounded-xl transition-all border border-slate-200 flex items-center justify-center gap-2 group">
                                     <Pencil size={14} className="group-hover:rotate-12 transition-transform" />
                                     Editar Análise Completa
                                 </button>
@@ -591,29 +606,29 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
             {isEditing && (
                 <div className="fixed inset-0 z-[3000] flex md:items-center items-end justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-lg md:rounded-[26px] rounded-t-[40px] p-6 md:p-8 shadow-2xl overflow-y-auto max-h-[90dvh] md:max-h-[90vh] [&::-webkit-scrollbar]:hidden animate-in slide-in-from-bottom-10 duration-500">
+                    <div className="bg-white w-full max-w-lg md:rounded-[26px] rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl overflow-y-auto max-h-[90dvh] md:max-h-[90vh] [&::-webkit-scrollbar]:hidden animate-in slide-in-from-bottom-10 duration-500">
                         {/* Mobile Handle */}
-                        <div className="md:hidden w-full flex justify-center pb-6">
-                            <div className="w-12 h-1.5 bg-slate-200 rounded-full" />
+                        <div className="md:hidden w-full flex justify-center pb-3">
+                            <div className="w-10 h-1 bg-slate-200 rounded-full" />
                         </div>
-                        <h3 className="text-2xl font-black text-slate-900 mb-8">Análise de Solo</h3>
-                        <div className="space-y-6">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-1"><label className="text-[10px] font-black text-slate-400 uppercase">pH Solo</label><input className="w-full p-3 bg-slate-50 border rounded-2xl outline-none focus:border-emerald-500" name="ph_solo" value={formData.ph_solo} onChange={handleChange} /></div>
-                                <div className="space-y-1"><label className="text-[10px] font-black text-slate-400 uppercase">V %</label><input className="w-full p-3 bg-slate-50 border rounded-2xl outline-none focus:border-emerald-500" name="v_percent" value={formData.v_percent} onChange={handleChange} /></div>
+                        <h3 className="text-lg font-black text-slate-900 mb-3">Análise de Solo</h3>
+                        <div className="space-y-3">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1"><label className="text-xs font-bold text-slate-600">pH Solo</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="ph_solo" value={formData.ph_solo} onChange={handleChange} /></div>
+                                <div className="space-y-1"><label className="text-xs font-bold text-slate-600">V %</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="v_percent" value={formData.v_percent} onChange={handleChange} /></div>
                             </div>
-                            <div className="grid grid-cols-3 gap-4 border-t pt-6">
-                                <div className="space-y-1"><label className="text-[10px] font-black text-emerald-600 uppercase">Argila</label><input className="w-full p-3 bg-emerald-50/50 border border-emerald-100 rounded-2xl" name="teor_argila" value={formData.teor_argila} onChange={handleChange} /></div>
-                                <div className="space-y-1"><label className="text-[10px] font-black text-slate-400 uppercase">Silte</label><input className="w-full p-3 bg-slate-50 border rounded-2xl" name="silte" value={formData.silte} onChange={handleChange} /></div>
-                                <div className="space-y-1"><label className="text-[10px] font-black text-slate-400 uppercase">Areia</label><input className="w-full p-3 bg-slate-50 border rounded-2xl" name="areia" value={formData.areia} onChange={handleChange} /></div>
+                            <div className="grid grid-cols-3 gap-3 border-t border-slate-200 pt-3">
+                                <div className="space-y-1"><label className="text-xs font-bold text-emerald-700">Argila</label><input className="w-full px-3 py-2.5 text-base bg-emerald-50/50 border border-emerald-100 rounded-xl" name="teor_argila" value={formData.teor_argila} onChange={handleChange} /></div>
+                                <div className="space-y-1"><label className="text-xs font-bold text-slate-600">Silte</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl" name="silte" value={formData.silte} onChange={handleChange} /></div>
+                                <div className="space-y-1"><label className="text-xs font-bold text-slate-600">Areia</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl" name="areia" value={formData.areia} onChange={handleChange} /></div>
                             </div>
                         </div>
-                        <div className="mt-10 flex gap-4">
-                            <button onClick={()=>setIsEditing(false)} className="flex-1 py-4 font-black text-slate-400">Cancelar</button>
+                        <div className="mt-4 flex gap-3">
+                            <button onClick={()=>setIsEditing(false)} className="flex-1 min-h-12 font-bold text-slate-600">Cancelar</button>
                             <button 
                                 onClick={handleSave} 
                                 disabled={saving}
-                                className="flex-[2] py-4 bg-emerald-600 text-white font-black rounded-2xl shadow-xl disabled:opacity-50 flex items-center justify-center gap-2"
+                                className="flex-[2] min-h-12 bg-emerald-600 text-white font-black rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
                             >
                                 {saving && <Loader2 size={16} className="animate-spin" />}
                                 {saving ? 'Salvando...' : 'Salvar Dados'}
@@ -625,39 +640,39 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
             {editingCanteiroId && (
                 <div className="fixed inset-0 z-[3000] flex md:items-center items-end justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-md md:rounded-[26px] rounded-t-[40px] p-6 md:p-8 shadow-2xl animate-in slide-in-from-bottom-10 duration-500">
+                    <div className="bg-white w-full max-w-md md:rounded-[26px] rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-500">
                         {/* Mobile Handle */}
-                        <div className="md:hidden w-full flex justify-center pb-6">
-                            <div className="w-12 h-1.5 bg-slate-200 rounded-full" />
+                        <div className="md:hidden w-full flex justify-center pb-3">
+                            <div className="w-10 h-1 bg-slate-200 rounded-full" />
                         </div>
-                        <div className="flex items-center gap-3 mb-8">
-                            <div className="w-10 h-10 bg-emerald-50 rounded-2xl flex items-center justify-center">
-                                <Pencil size={20} className="text-emerald-600" />
+                        <div className="flex items-center gap-2 mb-3">
+                            <div className="w-8 h-8 bg-emerald-50 rounded-lg flex items-center justify-center">
+                                <Pencil size={16} className="text-emerald-600" />
                             </div>
-                            <h3 className="text-xl font-black text-slate-900">Editar Estrutura</h3>
+                            <h3 className="text-lg font-black text-slate-900">Editar Estrutura</h3>
                         </div>
-                        <div className="space-y-6">
+                        <div className="space-y-3">
                             <div className="space-y-1">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Nome da Estrutura</label>
-                                <input className="w-full bg-slate-50 border p-4 rounded-2xl font-black focus:border-emerald-500 outline-none" value={canteiroEditData.nome} onChange={e=>setCanteiroEditData({...canteiroEditData, nome: e.target.value})} placeholder="Ex: Canteiro 1" />
+                                <label className="text-xs font-bold text-slate-600">Nome da Estrutura</label>
+                                <input className="w-full bg-slate-50 border px-3 py-2.5 rounded-xl text-base font-black focus:border-emerald-500 outline-none" value={canteiroEditData.nome} onChange={e=>setCanteiroEditData({...canteiroEditData, nome: e.target.value})} placeholder="Ex: Canteiro 1" />
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Largura (m)</label>
-                                    <input className="bg-slate-50 border p-4 rounded-2xl text-center font-black focus:border-emerald-500 outline-none" value={canteiroEditData.largura} onChange={e=>setCanteiroEditData({...canteiroEditData, largura: e.target.value})} placeholder="Largura" />
+                                    <label className="text-xs font-bold text-slate-600">Largura (m)</label>
+                                    <input inputMode="decimal" className="w-full bg-slate-50 border px-3 py-2.5 rounded-xl text-base text-center font-black focus:border-emerald-500 outline-none" value={canteiroEditData.largura} onChange={e=>setCanteiroEditData({...canteiroEditData, largura: e.target.value})} placeholder="Largura" />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Comprimento (m)</label>
-                                    <input className="bg-slate-50 border p-4 rounded-2xl text-center font-black focus:border-emerald-500 outline-none" value={canteiroEditData.comprimento} onChange={e=>setCanteiroEditData({...canteiroEditData, comprimento: e.target.value})} placeholder="Comp." />
+                                    <label className="text-xs font-bold text-slate-600">Comprimento (m)</label>
+                                    <input inputMode="decimal" className="w-full bg-slate-50 border px-3 py-2.5 rounded-xl text-base text-center font-black focus:border-emerald-500 outline-none" value={canteiroEditData.comprimento} onChange={e=>setCanteiroEditData({...canteiroEditData, comprimento: e.target.value})} placeholder="Comp." />
                                 </div>
                             </div>
                         </div>
-                        <div className="mt-8 flex gap-4">
-                            <button onClick={()=>setEditingCanteiroId(null)} className="flex-1 py-4 font-black text-slate-400 uppercase text-[10px] tracking-widest">Cancelar</button>
+                        <div className="mt-4 flex gap-3">
+                            <button onClick={()=>setEditingCanteiroId(null)} className="flex-1 min-h-12 font-bold text-slate-600">Cancelar</button>
                             <button 
                                 onClick={handleSaveCanteiroEdit} 
                                 disabled={saving}
-                                className="flex-[1.5] py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl shadow-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                                className="flex-[1.5] min-h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                             >
                                 {saving && <Loader2 size={16} className="animate-spin" />}
                                 {saving ? 'Salvando...' : 'Salvar Alterações'}
@@ -689,28 +704,36 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
             {createModalOpen && (
                 <div className="fixed inset-0 z-[3000] flex md:items-center items-end justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md">
-                    <div className="bg-white w-full max-w-md md:rounded-[26px] rounded-t-[40px] p-6 md:p-8 shadow-2xl animate-in slide-in-from-bottom-10 duration-500">
+                    <div className="bg-white w-full max-w-md md:rounded-[26px] rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-500">
                         {/* Mobile Handle */}
-                        <div className="md:hidden w-full flex justify-center pb-6">
-                            <div className="w-12 h-1.5 bg-slate-200 rounded-full" />
+                        <div className="md:hidden w-full flex justify-center pb-3">
+                            <div className="w-10 h-1 bg-slate-200 rounded-full" />
                         </div>
-                        <h3 className="text-2xl font-black text-slate-900 mb-8">Nova Estrutura</h3>
-                        <div className="space-y-6">
-                            <input className="w-full bg-slate-50 border p-4 rounded-2xl font-black" value={batchData.baseName} onChange={e=>setBatchData({...batchData, baseName: e.target.value})} placeholder="Nome (ex: Canteiro 1)" />
-                            <div className="grid grid-cols-2 gap-4">
-                                <input className="bg-slate-50 border p-4 rounded-2xl text-center font-black" value={batchData.width} onChange={e=>setBatchData({...batchData, width: e.target.value})} placeholder="Largura" />
-                                <input className="bg-slate-50 border p-4 rounded-2xl text-center font-black" value={batchData.length} onChange={e=>setBatchData({...batchData, length: e.target.value})} placeholder="Comp." />
+                        <h3 className="text-lg font-black text-slate-900 mb-3">Nova Estrutura</h3>
+                        <div className="space-y-3">
+                            <input aria-label="Nome da estrutura" className="w-full bg-slate-50 border px-3 py-2.5 rounded-xl text-base font-black" value={batchData.baseName} onChange={e=>setBatchData({...batchData, baseName: e.target.value})} placeholder="Nome (ex: Canteiro 1)" />
+                            <div className="grid grid-cols-2 gap-3">
+                                <label className="space-y-1">
+                                    <span className="block text-xs font-bold text-slate-600">Largura (m)</span>
+                                    <input inputMode="decimal" className="w-full bg-slate-50 border px-3 py-2.5 rounded-xl text-base text-center font-black" value={batchData.width} onChange={e=>setBatchData({...batchData, width: e.target.value})} placeholder="Largura" />
+                                </label>
+                                <label className="space-y-1">
+                                    <span className="block text-xs font-bold text-slate-600">Comprimento (m)</span>
+                                    <input inputMode="decimal" className="w-full bg-slate-50 border px-3 py-2.5 rounded-xl text-base text-center font-black" value={batchData.length} onChange={e=>setBatchData({...batchData, length: e.target.value})} placeholder="Comp." />
+                                </label>
                             </div>
                         </div>
-                        <button 
-                            onClick={handleBatchSave} 
-                            disabled={saving}
-                            className="w-full py-5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl mt-8 shadow-xl disabled:opacity-50 flex items-center justify-center gap-2"
-                        >
-                            {saving && <Loader2 size={18} className="animate-spin" />}
-                            {saving ? 'Criando...' : 'Criar Estrutura'}
-                        </button>
-                        <button onClick={()=>setCreateModalOpen(false)} className="w-full py-4 text-slate-400 font-bold uppercase tracking-widest text-xs">Descartar</button>
+                        <div className="mt-4 flex gap-3">
+                            <button onClick={()=>setCreateModalOpen(false)} className="flex-1 min-h-12 font-bold text-slate-600">Cancelar</button>
+                            <button
+                                onClick={handleBatchSave}
+                                disabled={saving}
+                                className="flex-[1.5] min-h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+                            >
+                                {saving && <Loader2 size={16} className="animate-spin" />}
+                                {saving ? 'Criando...' : 'Criar Estrutura'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

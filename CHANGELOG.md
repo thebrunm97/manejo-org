@@ -2,6 +2,20 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.27.0] - 2026-12-26 - "Tutorial em todas as seções"
+
+O passo a passo que já existia no painel, no caderno e no mapa chegou às outras telas do menu.
+
+### ✨ Novidades
+* Tutoriais: planos de manejo, financeiro, dados da propriedade, perfil, mural e cooperativa. Toque no "?" para rever.
+
+### 🚀 Melhorias
+* Painel do talhão no celular: nome inteiro, botões com nome e menos espaço em branco.
+
+### 🐛 Correções
+* Canteiros: largura e comprimento não ficam mais um por cima do outro, e dá para editar e excluir pelo celular.
+* Talhão sem desenho: "Demarcar área no mapa" abre o mapa e guarda a área no próprio talhão, sem criar outro.
+
 ## [0.26.0] - 2026-12-26 - "Vendas entram no financeiro"
 
 O que você vende e gasta no caderno agora aparece no financeiro, ligado ao talhão.
