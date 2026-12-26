@@ -12,6 +12,7 @@ import {
 import { getTraceDataByCode } from '../../services/traceabilityService';
 import { TraceData } from '../../types/TraceabilityTypes';
 import { cn } from '../../utils/cn';
+import { formatDateBR } from '../../utils/formatters';
 import { useIntersectionObserver } from '../../hooks/useIntersectionObserver';
 
 const RevealSection: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => {
@@ -115,7 +116,7 @@ const TraceabilityPage: React.FC = () => {
                     <div className="flex items-center justify-center gap-6 mt-12 text-[var(--editorial-soil)] opacity-70">
                         <div className="flex items-center gap-2">
                             <Calendar size={18} />
-                            <span className="text-xs font-bold tracking-widest uppercase">Colheita: {new Date(lote.data_colheita).toLocaleDateString('pt-BR')}</span>
+                            <span className="text-xs font-bold tracking-widest uppercase">Colheita: {formatDateBR(lote.data_colheita, { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
                         </div>
                     </div>
                 </RevealSection>
@@ -193,7 +194,7 @@ const TraceabilityPage: React.FC = () => {
                                         "w-full md:w-[45%] pl-20 md:pl-0",
                                         index % 2 === 0 ? "md:text-right md:pr-16" : "md:text-left md:pl-16"
                                     )}>
-                                        <p className="text-xs font-bold text-[var(--editorial-clay)] mb-2 tracking-widest">{new Date(item.data).toLocaleDateString('pt-BR')}</p>
+                                        <p className="text-xs font-bold text-[var(--editorial-clay)] mb-2 tracking-widest">{formatDateBR(item.data, { day: '2-digit', month: '2-digit', year: 'numeric' })}</p>
                                         <h5 className="text-2xl font-serif-editorial text-[var(--editorial-forest)] mb-2">{item.atividade}</h5>
                                         <p className="text-sm text-[var(--editorial-soil)]/60 font-medium italic">"{item.produto}"</p>
                                     </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { formatDateBR } from '../utils/formatters';
 import { Leaf, MapPin, User, Calendar, ShieldCheck, Box } from 'lucide-react';
 
 interface TraceabilityData {
@@ -69,7 +70,7 @@ const PublicTraceabilityPage: React.FC = () => {
 
     // Format date beautifully using native Intl
     const formattedDate = data.data_operacao 
-        ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(data.data_operacao))
+        ? formatDateBR(data.data_operacao, { day: '2-digit', month: 'long', year: 'numeric' })
         : 'Data não informada';
 
     return (

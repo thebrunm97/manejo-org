@@ -1,3 +1,4 @@
+import { diaLocal } from '../utils/datas';
 import React, { useState, FormEvent, ChangeEvent } from 'react';
 import {
     User,
@@ -134,7 +135,7 @@ const SignUpPage: React.FC = () => {
                                         required
                                         type="date"
                                         id="birthDate"
-                                        max={new Date().toISOString().split('T')[0]}
+                                        max={diaLocal()}
                                         value={birthDate}
                                         onChange={(e: ChangeEvent<HTMLInputElement>) => setBirthDate(e.target.value)}
                                         className="block w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-agro-floresta/20 focus:border-agro-floresta transition-all text-sm shadow-sm"

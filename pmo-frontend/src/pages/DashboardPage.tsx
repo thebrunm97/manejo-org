@@ -1,5 +1,6 @@
 // src/pages/DashboardPage.tsx
 
+import { diaLocal } from '../utils/datas';
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ProductTour } from "../components/Common/ProductTour";
@@ -55,8 +56,7 @@ const WeatherWidget: React.FC<{
   const humidity = current.humidity;
   const conditionIconUrl = current.conditionIcon;
   
-  const now = new Date();
-  const hojeLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const hojeLocal = diaLocal();
   const RAIN_CHANCE_THRESHOLD = 5;
 
   const isWeatherStale = !forecast || !forecast.some((f: any) => f.date === hojeLocal);
@@ -67,7 +67,7 @@ const WeatherWidget: React.FC<{
   const forecastList = [0, 1, 2].map((offset) => {
     const d = new Date();
     d.setDate(d.getDate() + offset);
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = diaLocal(d);
     const f = (forecast || []).find((item: any) => item.date === dateStr);
     
     let dayStr = offset === 0 ? "Hoje" : offset === 1 ? "Amanhã" : diasSemana[d.getDay()];
