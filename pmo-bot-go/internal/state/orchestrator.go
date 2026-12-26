@@ -204,6 +204,12 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	}
 	todas := tools
 	tools = ferramentasDoAssunto(todas, userMessage, conversaAnterior)
+	comFoto := ports.TemFoto(userMessage)
+	if comFoto {
+		// Lista fechada: refazer o turno também só usa estas.
+		tools = ferramentasComFoto(todas, userMessage)
+		todas = tools
+	}
 	reduzidas := len(tools) > 0 && tools[len(tools)-1].Name == ferramentaOutras
 
 	for i := 0; i < 3; i++ {
@@ -449,7 +455,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 
 			var toolResp ToolResponse
 			var errChain error
-			if p := perguntaDaQuantidade(o.Phone, tc, userMessage); p != "" {
+			if comFoto && foraDaLista(tools, tc.Nome) {
+				toolResp.Result = map[string]interface{}{"status": "recusada", "message": "Esta ferramenta não pode ser usada a partir de uma foto. Se a pessoa quiser isso, ela precisa escrever."}
+			} else if p := perguntaDaQuantidade(o.Phone, tc, userMessage); p != "" {
 				// Nada foi pedido nem gravado: falta o produtor dizer quanto foi.
 				if l := lembreteDaQuantidade(o.Phone, tc); !slices.Contains(faltaQuantidade, l) {
 					faltaQuantidade = append(faltaQuantidade, l)

@@ -49,7 +49,7 @@ const PrivacidadePage: React.FC = () => (
         <ul>
             <li><strong>Meta (WhatsApp):</strong> entrega das mensagens entre você e o assistente.</li>
             <li><strong>Groq:</strong> transcrição dos áudios em texto.</li>
-            <li><strong>Google (Gemini) e OpenRouter:</strong> inteligência artificial que interpreta as mensagens já em texto para registrar as atividades e responder perguntas.</li>
+            <li><strong>Google (Gemini) e OpenRouter:</strong> inteligência artificial que lê as fotos e interpreta as mensagens já em texto para registrar as atividades e responder perguntas.</li>
             <li><strong>Supabase:</strong> banco de dados onde os registros ficam guardados.</li>
             <li><strong>Hostinger:</strong> servidor onde o assistente roda.</li>
             <li><strong>Google Drive:</strong> cópia de segurança diária do banco, cifrada antes de sair do nosso servidor.</li>
@@ -69,6 +69,7 @@ const PrivacidadePage: React.FC = () => (
         <ul>
             <li>Registros do caderno de campo, PMO e documentos de rastreabilidade: pelo menos 3 anos, como exige a regulamentação da produção orgânica.</li>
             <li>Conversas e áudios: pelo tempo necessário para o serviço funcionar. Os áudios não são mandados para a inteligência artificial; só o texto transcrito é.</li>
+            <li>Fotos: são enviadas à inteligência artificial para leitura. Guardamos o texto lido, não a imagem.</li>
             <li>Cópias de segurança: 30 dias.</li>
         </ul>
         <p>Depois disso, os dados são apagados ou anonimizados.</p>

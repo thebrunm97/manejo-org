@@ -39,7 +39,12 @@ func (f *filaFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for _, j := range f.jobs {
 		ok := true
 		for _, c := range []string{"id", "from_phone", "status"} {
-			if v := q.Get(c); v != "" && v != "eq."+j[c].(string) {
+			v, tem := q.Get(c), j[c].(string)
+			switch {
+			case v == "", v == "eq."+tem:
+			case strings.HasPrefix(v, "neq.") && v != "neq."+tem:
+			case strings.HasPrefix(v, "in.(") && strings.Contains(v, tem):
+			default:
 				ok = false
 			}
 		}

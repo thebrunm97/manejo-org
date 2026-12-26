@@ -90,6 +90,11 @@ type Config struct {
 	// de aviso via WhatsApp quando o usuário excede a cota ou a fila enche.
 	// Se nil, avisos silenciosamente falham o limite (ou seja, não envia nada).
 	WarningLimiter ports.RateLimiter
+
+	// FotosPorDia é quantas fotos o bot lê por telefone em um dia; 0 desliga a
+	// leitura. FotoLimiter conta (chave com o dia); nil não limita.
+	FotosPorDia int
+	FotoLimiter ports.RateLimiter
 }
 
 // ---------------------------------------------------------------------------
@@ -113,6 +118,9 @@ func NewHandler(cfg Config) *Handler {
 	}
 	if cfg.WarningLimiter == nil {
 		cfg.WarningLimiter = ports.NoopRateLimiter{}
+	}
+	if cfg.FotoLimiter == nil {
+		cfg.FotoLimiter = ports.NoopRateLimiter{}
 	}
 	h := &Handler{
 		cfg:     cfg,

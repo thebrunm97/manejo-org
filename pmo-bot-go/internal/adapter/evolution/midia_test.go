@@ -54,3 +54,26 @@ func TestParseWebhookLIDUsaOTelefone(t *testing.T) {
 		}
 	}
 }
+
+func TestParseWebhookFoto(t *testing.T) {
+	for corpo, legenda := range map[string]string{
+		`{"imageMessage":{"mimetype":"image/jpeg","mediaKey":"k","jpegThumbnail":"mini"}}`:    "",
+		`{"imageMessage":{"mimetype":"image/jpeg","mediaKey":"k","caption":" nota de hoje "}}`: "nota de hoje",
+	} {
+		env, err := ParseWebhook([]byte(`{"event":"Message","data":{"Info":{"ID":"1","Chat":"5534999990000@s.whatsapp.net","Type":"media"},"Message":` + corpo + `}}`))
+		if err != nil || env == nil {
+			t.Fatalf("env=%v err=%v", env, err)
+		}
+		if !env.IsImage || env.IsAudio || env.MidiaSemSuporte != "" || env.Body != legenda {
+			t.Errorf("%s: %+v", corpo, env)
+		}
+		var m struct{ ImageMessage map[string]string }
+		if json.Unmarshal(env.RawPayload, &m) != nil || m.ImageMessage["mediaKey"] != "k" || m.ImageMessage["jpegThumbnail"] != "" {
+			t.Errorf("payload guardado: %s", env.RawPayload)
+		}
+	}
+	env, _ := ParseWebhook([]byte(`{"event":"Message","data":{"Info":{"ID":"2","Chat":"5534999990000@s.whatsapp.net"},"Message":{"videoMessage":{"mimetype":"video/mp4"}}}}`))
+	if env == nil || env.IsImage || env.MidiaSemSuporte != "vídeos" {
+		t.Errorf("vídeo: %+v", env)
+	}
+}

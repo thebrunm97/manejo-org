@@ -207,7 +207,8 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	}
 
 	// Ajuda (DT-173): texto fixo, sem IA. Não mexe no que estiver em andamento.
-	if profileParaGuard != nil && !msg.IsImage && !convite.Pendente() && PedeAjuda(msg.Body) {
+	temFoto := msg.IsImage || ports.TemFoto(msg.Body)
+	if profileParaGuard != nil && !temFoto && !convite.Pendente() && PedeAjuda(msg.Body) {
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, msgAjuda(phone, respondWithAudio, profileParaGuard.Ajudante), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "ajuda"}
 	}
@@ -229,7 +230,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		st, _, _ := historyManager.GetFSMState(phone)
 		escolhendoFormato = st == StateEscolhendoFormato
 	}
-	if msg.Body != "" && !msg.IsImage && !escolhendoFormato {
+	if msg.Body != "" && !temFoto && !escolhendoFormato {
 		if res, tratado := handlePreferenceCommand(msg.Body, msg.From, phone, sbClient, wpClient, ttsClient); tratado {
 			return res
 		}
@@ -277,32 +278,26 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 			respondWithAudio = true
 		}
 	} else if msg.IsImage {
-		imageBytes, mimeType, err := wpClient.DownloadMedia(ctx, msg.ID, msg.RawPayload)
-		if err == nil {
-			// Keep legacy description for NER compatibility
-			description, _, err := llmClient.DescribeImage(ctx, imageBytes, mimeType)
-			if err == nil {
-				body = description
-			}
-			// If there's a caption, prepend it
-			if msg.Body != "" {
-				routerText = msg.Body + "\n\n" + body
-			} else {
-				routerText = body
+		// Só no modo sem fila; com ela, a foto já chega lida (queue/media_worker.go).
+		leitura := ports.FotoNaoLida
+		if imageBytes, mimeType, err := wpClient.DownloadMedia(ctx, msg.ID, msg.RawPayload); err == nil {
+			if d, _, err := llmClient.DescribeImage(ctx, imageBytes, mimeType); err == nil {
+				leitura = d
 			}
 		}
+		body = ports.TextoDaFoto(leitura, msg.Body)
+		routerText = body
 	} else if body != "" {
 		routerText = body
 	}
 
 	// [NOVO] Cache assíncrono — não bloqueia o fluxo de resposta
 	// Ajudante fica de fora: a memória é por plano, e o dono leria as mensagens dele.
-	if memoryCache != nil && profile != nil && profile.PmoAtivoID > 0 && !profile.Ajudante && routerText != "" {
+	// Foto também: a nota de hoje não é contexto para a conversa de amanhã.
+	if memoryCache != nil && profile != nil && profile.PmoAtivoID > 0 && !profile.Ajudante && routerText != "" && !temFoto {
 		source := "text_message"
 		if msg.IsAudio {
 			source = "audio_transcription"
-		} else if msg.IsImage {
-			source = "image_description"
 		}
 		memoryCache.WriteFragmentAsync(ctx, int64(profile.PmoAtivoID), profile.ID, routerText, source)
 	}
@@ -319,7 +314,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	}
 
 	// 2b. Resposta a um convite. Sempre também em áudio: a pessoa pode não ler.
-	if convite != nil && !msg.IsImage {
+	if convite != nil && !temFoto {
 		if r, tratado := responderAoConvite(ctx, msg, convite, phone, body, profile, sbClient, historyManager, func(texto string) {
 			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, true)
 		}); tratado {
@@ -377,7 +372,14 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		fluxo := &fluxoAjudantes{phone: phone, profile: profile, sb: sbClient, hist: historyManager, enviar: func(texto string) {
 			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
 		}}
-		r, aviso, tratado := fluxo.tratar(ctx, body)
+		var (
+			r       ProcessResult
+			aviso   string
+			tratado bool
+		)
+		if !temFoto {
+			r, aviso, tratado = fluxo.tratar(ctx, body)
+		}
 		if tratado {
 			return r
 		}
@@ -422,7 +424,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	// sem nenhuma propriedade que manda "distrito, província".
 	if historyManager != nil {
 		st, ctxSt, _ := historyManager.GetFSMState(phone)
-		if st == StateAguardandoMachambaMZ || (st == StateInitial && pareceLocalMZSemMachamba(phone, profile, body) && semPropriedades(sbClient, profile.ID)) {
+		if st == StateAguardandoMachambaMZ || (st == StateInitial && !temFoto && pareceLocalMZSemMachamba(phone, profile, body) && semPropriedades(sbClient, profile.ID)) {
 			if res, tratado := HandleMachambaMZ(ctx, msg, phone, body, profile, ctxSt, respondWithAudio,
 				sbClient, wpClient, ttsClient, historyManager); tratado {
 				return res
@@ -434,7 +436,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	// quando o produtor pede para retomar. Ver onboarding_sitio_br.go.
 	if historyManager != nil && !ehTelefoneMZ(phone) {
 		st, ctxSt, _ := historyManager.GetFSMState(phone)
-		if ehEstadoSitioBR(st) || (st == StateInitial && pedeCadastroBR(body)) {
+		if ehEstadoSitioBR(st) || (st == StateInitial && !temFoto && pedeCadastroBR(body)) {
 			fluxo := &fluxoSitioBR{phone: phone, profile: profile, sb: sbClient, llm: llmClient, hist: historyManager, municipios: mcpServer,
 				enviar: func(texto string) {
 					sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
@@ -466,7 +468,9 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	// (tipo do insumo / peso da embalagem). Outro assunto segue o fluxo.
 	if historyManager != nil {
 		if st, ctxSt, _ := historyManager.GetFSMState(phone); st == StateAguardandoDetalheCompra {
-			if res, tratado := HandleDetalheCompra(ctx, msg, phone, body, profile, ctxSt, respondWithAudio,
+			if temFoto {
+				historyManager.ClearFSMState(phone) // foto é outro assunto
+			} else if res, tratado := HandleDetalheCompra(ctx, msg, phone, body, profile, ctxSt, respondWithAudio,
 				sbClient, wpClient, ttsClient, historyManager); tratado {
 				return res
 			}
@@ -503,7 +507,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	}
 
 	// 5. Direct Commands (Quota, Status)
-	if isSaldoQuery(body) {
+	if !temFoto && isSaldoQuery(body) {
 		u, l, _ := sbClient.CheckSaldo(profile.DonoDosDados())
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, fmt.Sprintf("🪙 Créditos: %d/%d", u, l), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "status_checked"}
@@ -545,7 +549,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	relembrarAviso(ctx, sbClient, historyManager, phone, profile.ID, body)
 
 	// 5.2 Consultas sem IA (sem desconto de créditos): ver consulta_direta.go
-	if !msg.IsImage {
+	if !temFoto {
 		if resposta, ferramenta := responderConsulta(ctx, mcpServer, profile, historyManager, phone, body); resposta != "" {
 			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, resposta, respondWithAudio)
 			recordLog(sbClient, profile, body, resposta, "", "", 0, 0, 0, 0, "consulta_sem_ia", map[string]interface{}{"ferramenta": ferramenta}, startTime, true, nil)
@@ -573,6 +577,10 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	})
 
 	g.Go(func() error {
+		if temFoto {
+			unifiedRes = intencaoDaFoto(body)
+			return nil
+		}
 		var routerErr error
 		fastRouterTimeoutMS := 5000
 		if routerCfg.FastRouterTimeoutMS > 0 {
@@ -671,6 +679,10 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	})
 
 	g.Go(func() error {
+		if temFoto {
+			agentDomain = "agronomy"
+			return nil
+		}
 		triageCtx, triageCancel := context.WithTimeout(gCtx, 10*time.Second)
 		defer triageCancel()
 
@@ -733,7 +745,8 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	guard := mcp.NewLoopGuard(2)
 
 	// 3. Defensive Override for farm selection patterns (ensures tools are injected even if router stalls)
-	msgLower := strings.ToLower(body)
+	escrito, _ := ports.SepararFotos(body) // o que está impresso na foto não é pedido
+	msgLower := strings.ToLower(escrito)
 	isSelection := strings.Contains(msgLower, "selecionar") || strings.Contains(msgLower, "fazenda") || strings.Contains(msgLower, "trabalhar na")
 	if isSelection {
 		hasDb := false
@@ -752,7 +765,7 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	// O roteador não tem uma intenção para lembretes: "me lembra sexta de
 	// aplicar a calda" saía como CHAT (resposta genérica). Como DATABASE, ela vai
 	// para a IA com as ferramentas de registro e lembrete.
-	if pedeLembrete(body) {
+	if pedeLembrete(escrito) {
 		log.Printf("⏰ [FSM] Pedido de lembrete — Intents forçados para [DATABASE]")
 		unifiedRes.Intents = []llm.Intent{llm.IntentDatabase}
 	}

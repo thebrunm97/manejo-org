@@ -21,6 +21,11 @@ func tc(id, nome string, args map[string]interface{}) llm.ChamadaFerramentaAgnos
 // rodarMensagem roda uma mensagem em que a IA faz estas chamadas, um grupo por turno.
 func rodarMensagem(t *testing.T, ctx context.Context, phone string, turnos ...[]llm.ChamadaFerramentaAgnostica) (texto string, guardados []string, lembretes int) {
 	t.Helper()
+	return rodarTexto(t, ctx, phone, "mensagem", []llm.FerramentaAgnostica{{Name: "x"}}, turnos...)
+}
+
+func rodarTexto(t *testing.T, ctx context.Context, phone, mensagem string, ferramentas []llm.FerramentaAgnostica, turnos ...[]llm.ChamadaFerramentaAgnostica) (texto string, guardados []string, lembretes int) {
+	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/lembretes") && r.Method == http.MethodPost {
 			lembretes++
@@ -43,7 +48,7 @@ func rodarMensagem(t *testing.T, ctx context.Context, phone string, turnos ...[]
 	o := NewOrchestrator(&llmRoteirizado{respostas: respostas}, sb, srvMCP)
 	o.HITL, o.BusinessEvaluator, o.OutputJudge, o.Phone = ctrl, guardrails.NewDeterministicEvaluator(nil), nil, phone
 	texto, _, _, _, _, err = o.ExecuteAgenticLoop(ctx, &supabase.Profile{ID: "u1", PmoAtivoID: 1, Telefone: phone}, "DATABASE",
-		"mensagem", []llm.FerramentaAgnostica{{Name: "x"}}, nil, mcp.NewLoopGuard(5), "", "", "", RouterResult{})
+		mensagem, ferramentas, nil, mcp.NewLoopGuard(5), "", "", "", RouterResult{})
 	if err != nil {
 		t.Fatal(err)
 	}

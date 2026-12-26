@@ -301,6 +301,11 @@ func (m *Manager) claimByStatus(ctx context.Context, workerID, fromStatus string
 // inteira. A janela normal (bufferWindow) fica para o que parece fragmento.
 const janelaCompleta = 1500 * time.Millisecond
 
+// esperaAlbum é o teto para juntar fotos mandadas de uma vez, que são lidas em
+// paralelo e terminam em horas diferentes. Uma que ficasse para trás abriria
+// outro turno, e ele cancela a confirmação pedida pelas primeiras.
+const esperaAlbum = 25 * time.Second
+
 // respostasInteiras são mensagens que, sozinhas, respondem ao que o bot
 // perguntou. Número pequeno é opção de menu; "umas 200" continua fragmento.
 var (
@@ -326,11 +331,15 @@ func parecePedidoCompleto(texto string, audio bool) bool {
 // sem passar de bufferMax desde a primeira mensagem do grupo.
 func (m *Manager) prazoAgrupamento(texto string, audio bool, primeira time.Time) time.Time {
 	janela := m.bufferWindow
-	if parecePedidoCompleto(texto, audio) {
+	if !ports.TemFoto(texto) && parecePedidoCompleto(texto, audio) {
 		janela = min(janela, janelaCompleta)
 	}
+	espera := m.bufferMax
+	if ports.TemFoto(texto) {
+		espera = max(espera, esperaAlbum)
+	}
 	prazo := time.Now().Add(janela)
-	if teto := primeira.Add(m.bufferMax); teto.Before(prazo) {
+	if teto := primeira.Add(espera); teto.Before(prazo) {
 		prazo = teto
 	}
 	return prazo
@@ -347,6 +356,9 @@ func (m *Manager) prazoAgrupamento(texto string, audio bool, primeira time.Time)
 // CreatedAt vazio faz o teto cair no passado e desativa a espera só deste job.
 func (m *Manager) MarkAIPending(ctx context.Context, job *Job, bodyText string, respondAudio bool) error {
 	prazo := m.prazoAgrupamento(bodyText, job.RawPayload.IsAudio, job.CreatedAt)
+	if m.bufferWindow > 0 && ports.TemFoto(bodyText) && m.temOutraSendoLida(ctx, job) {
+		prazo = job.CreatedAt.Add(esperaAlbum)
+	}
 	err := m.updateJob(ctx, job.ID, map[string]interface{}{
 		"status":        "ai_pending",
 		"body_text":     bodyText,
@@ -367,6 +379,19 @@ func (m *Manager) MarkAIPending(ctx context.Context, job *Job, bodyText string, 
 	// A folga cobre a diferença entre o relógio daqui e o do banco.
 	time.AfterFunc(time.Until(prazo)+100*time.Millisecond, func() { acordar(m.temIA) })
 	return nil
+}
+
+// temOutraSendoLida diz se outra mensagem recente do telefone ainda não virou
+// texto. Quando ela ficar pronta, igualarPrazos encurta a espera.
+func (m *Manager) temOutraSendoLida(ctx context.Context, job *Job) bool {
+	desde := job.CreatedAt.Add(-esperaAlbum).UTC().Format(time.RFC3339)
+	corpo, err := m.rest(ctx, http.MethodGet, "message_queue?select=id&limit=1&status=in.(pending,processing)&attempt_count=eq.0&id=neq."+
+		url.QueryEscape(job.ID)+"&from_phone=eq."+url.QueryEscape(job.FromPhone)+"&created_at=gte."+url.QueryEscape(desde), nil)
+	if err != nil {
+		return false
+	}
+	var outras []json.RawMessage
+	return json.Unmarshal(corpo, &outras) == nil && len(outras) > 0
 }
 
 // igualarPrazos dá um prazo só às mensagens do telefone que ainda esperam a IA.
