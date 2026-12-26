@@ -15,6 +15,17 @@ Agora o assistente preenche partes do plano com você, conversando.
 ### 🐛 Correções
 * Salvar o plano no aplicativo não apaga mais o que mudou pelo WhatsApp ou em outro aparelho. Se a mesma parte mudou nos dois, você escolhe qual vale.
 
+## [0.28.1] - 2026-12-26 - "Avisos que dizem o que falta"
+
+Quando falta uma informação, o aplicativo agora diz que falta, em vez de parecer um problema.
+
+### 🚀 Melhorias
+* Análise de solo do talhão: dá para preencher matéria orgânica e fósforo.
+
+### 🐛 Correções
+* Saúde do solo: o que não foi preenchido aparece como "Sem dado", e não como "Baixo". Valores com vírgula são lidos certo.
+* Previsão do tempo: quando não há previsão, o painel explica o motivo. Se ela estiver atrasada, mostra a data certa.
+
 ## [0.28.0] - 2026-12-26 - "Tutorial em todas as seções"
 
 O passo a passo que já existia no painel, no caderno e no mapa chegou às outras telas do menu.
