@@ -100,7 +100,7 @@ const WhatsappAssistantCard: React.FC<WhatsappAssistantCardProps> = ({
   return (
     <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col h-full transition-all duration-300 hover:shadow-xl group">
       {/* Cabeçalho */}
-      <div className="flex flex-col gap-4">
+      <div id="tour-whatsapp-card" className="flex flex-col gap-4">
         <div className="flex justify-between items-start">
           <div className={cn(
             "p-3 rounded-2xl transition-colors duration-300",

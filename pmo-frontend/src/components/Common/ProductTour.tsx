@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import './ProductTour.css';
+import { montarPassos } from './passosDoGuia';
 
 interface ProductTourProps {
     ready?: boolean;
@@ -13,33 +15,44 @@ export const ProductTour: React.FC<ProductTourProps> = ({ ready = true }) => {
         // Só inicia se: não viu o tour E a página está pronta (ready=true)
         if (hasSeenTour || !ready) return;
 
-        const driverObj = driver({
-            showProgress: true,
-            progressText: '{{current}} de {{total}}',
-            animate: true,
-            allowClose: true,
-            stagePadding: 5, // Fix visual
-            doneBtnText: 'Concluir',
-            nextBtnText: 'Próximo',
-            prevBtnText: 'Anterior',
-            steps: [
-                { element: '#tour-welcome', popover: { title: 'Bem-vindo ao Manejo.org', description: 'O seu painel de controle para certificação orgânica.' } },
-                { element: '#tour-pmo-card', popover: { title: 'Plano de Manejo', description: 'Aqui gere o estado do seu plano, culturas e insumos.' } },
-                { element: '#tour-sidebar-map', popover: { title: 'Mapa da Propriedade', description: 'Desenhe e visualize os seus talhões através do menu lateral.' } },
-                { element: '#tour-whatsapp-card', popover: { title: 'Assistente IA', description: 'Conecte o WhatsApp para enviar áudios e deixar a IA preencher tudo!' } }
-            ],
-            onDestroyStarted: () => {
-                localStorage.setItem('hasSeenTour', 'true');
-                driverObj.destroy();
-            }
-        });
+        let fecharGuia: (() => void) | undefined;
 
         // Delay seguro para evitar layout shift
         const timer = setTimeout(() => {
+            const steps = montarPassos();
+            if (steps.length === 0) return;
+
+            const driverObj = driver({
+                showProgress: true,
+                progressText: '{{current}} de {{total}}',
+                animate: true,
+                allowClose: true,
+                // Toque fora do balão é fácil de acontecer sem querer no celular e
+                // encerrava o guia para sempre. Para sair, há o X.
+                overlayClickBehavior: () => {},
+                stagePadding: 6,
+                stageRadius: 12,
+                popoverClass: 'guia-manejo',
+                doneBtnText: 'Concluir',
+                nextBtnText: 'Próximo',
+                prevBtnText: 'Anterior',
+                onPopoverRender: ({ closeButton }) => closeButton.setAttribute('aria-label', 'Fechar guia'),
+                steps,
+                onDestroyStarted: () => {
+                    localStorage.setItem('hasSeenTour', 'true');
+                    driverObj.destroy();
+                },
+            });
+
+            fecharGuia = () => driverObj.destroy();
             driverObj.drive();
         }, 1500);
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+            // Ao sair do painel, o guia não pode continuar por cima da outra tela.
+            fecharGuia?.();
+        };
     }, [ready]);
 
     return null;
