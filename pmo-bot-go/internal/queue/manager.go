@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
+	"github.com/thebrunm97/pmo-bot-go/internal/state"
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
 )
 
@@ -316,7 +317,7 @@ var (
 // e "no talhão 3" continuam esperando o resto.
 func parecePedidoCompleto(texto string, audio bool) bool {
 	texto = strings.TrimSpace(texto)
-	return audio || strings.HasSuffix(texto, "?") ||
+	return audio || strings.HasSuffix(texto, "?") || state.PedeAjuda(texto) ||
 		respostasInteiras[strings.TrimRight(utils.Normalize(texto), " .!")] || reOpcaoOuTelefone.MatchString(texto) ||
 		(strings.ContainsAny(texto, "0123456789") && len(strings.Fields(texto)) >= 6)
 }

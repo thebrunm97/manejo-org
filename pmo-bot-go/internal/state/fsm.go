@@ -42,6 +42,8 @@ type ProcessResult struct {
 	Success       bool
 	Reason        string
 	TransactionID interface{}
+
+	assunto string // da resposta da IA; ver avisoDoAudio
 }
 
 type RouterConfig struct {
@@ -180,7 +182,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 				ConversationID: msg.ConversationID,
 				To:             msg.From,
 				Type:           ports.OutboundTypeText,
-				Text:           "Olá! Sou o assistente do ManejoORG. Como posso ajudar com seu registro ou dúvida hoje?",
+				Text:           msgSaudacao(phone),
 			}
 			wpClient.Send(context.Background(), env)
 
@@ -195,13 +197,19 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 					})
 					_ = sbClient.InsertMessage(dbCtx, supabase.MessageInsert{
 						Phone:   phone,
-						Content: "Olá! Sou o assistente do ManejoORG. Como posso ajudar com seu registro ou dúvida hoje?",
+						Content: msgSaudacao(phone),
 						Role:    "assistant",
 					})
 				})
 			}
 			return ProcessResult{Success: true, Reason: "greeting_guard_ultra"}
 		}
+	}
+
+	// Ajuda (DT-173): texto fixo, sem IA. Não mexe no que estiver em andamento.
+	if profileParaGuard != nil && !msg.IsImage && !convite.Pendente() && PedeAjuda(msg.Body) {
+		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, msgAjuda(phone, respondWithAudio, profileParaGuard.Ajudante), respondWithAudio)
+		return ProcessResult{Success: true, Reason: "ajuda"}
 	}
 
 	// 0.1 Comando de preferência de formato (DT-29).
@@ -772,7 +780,7 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 			return res
 		}
 
-		botResponse := "Olá! Sou o assistente do ManejoORG. Como posso ajudar você hoje?"
+		botResponse := msgSaudacao(phone)
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, botResponse, respondWithAudio)
 		recordLog(sbClient, profile, body, botResponse, string(routerModel), string(routerModel), 0, 0, 0, 0, "chat_fast", nil, startTime, true, nil)
 		return ProcessResult{Success: true, Reason: "chat_fast"}
@@ -865,6 +873,9 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	// 6. Consolidated Success Feedback
 	if len(finalResponses) > 0 {
 		aggregatedResponse := strings.Join(finalResponses, "\n\n---\n\n")
+		if lastRes.Success && len(finalResponses) == 1 {
+			aggregatedResponse += avisoDoAudio(sbClient, profile, phone, lastRes.assunto, msg.FalouPorAudio || msg.IsAudio, respondWithAudio)
+		}
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, aggregatedResponse, respondWithAudio)
 		return lastRes
 	}
@@ -938,13 +949,13 @@ func dispatchEntity(ctx context.Context, entity llm.AcaoEstruturada, profile *su
 		return handleDuvidaFallback(ctx, wpClient, ttsClient, phone, llmClient, body, respondWithAudio, sbClient, profile, startTime, 0, 0, string(routedIntent), filteredTools, guard, historyManager, mcpServer, agentDomain, fastRouterRes, memoryCache)
 
 	case "saudacao":
-		return "Olá! Sou o assistente do ManejoORG. Como posso ajudar com seu registro ou dúvida hoje?", ProcessResult{Success: true, Reason: "greeting"}
+		return msgSaudacao(phone), ProcessResult{Success: true, Reason: "greeting"}
 
 	default:
 		// Resilience: If the router detected CHAT intent but extraction failed or produced unknown actions,
 		// we should still provide a friendly greeting instead of failing.
 		if routedIntent == llm.IntentChat {
-			return "Olá! Sou o assistente do ManejoORG. Como posso ajudar com seu registro ou dúvida hoje?", ProcessResult{Success: true, Reason: "greeting_fallback"}
+			return msgSaudacao(phone), ProcessResult{Success: true, Reason: "greeting_fallback"}
 		}
 
 		if routedIntent == llm.IntentRAG || routedIntent == llm.IntentDatabase {
