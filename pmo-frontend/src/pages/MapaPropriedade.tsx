@@ -167,10 +167,10 @@ const MapaPropriedade: React.FC = () => {
             {/* TOGGLE CROQUI/SATÉLITE CENTRALIZADO (Hard Removal on Mobile for Immersive Map) */}
             {(!isMobile || viewMode !== 'mapa') && (
                 <div className={cn(
-                    "absolute md:top-6 top-auto bottom-8 left-1/2 -translate-x-1/2 z-[1000] w-max transition-all duration-300",
+                    "absolute md:top-6 top-auto bottom-8 md:bottom-auto left-1/2 -translate-x-1/2 z-[1000] w-max transition-all duration-300",
                     viewMode === 'mapa' ? "md:opacity-100 opacity-0 pointer-events-none md:pointer-events-auto" : "opacity-100"
                 )}>
-                    <div className="flex bg-white/95 backdrop-blur-md p-1.5 rounded-full shadow-2xl border border-white/20 ring-1 ring-black/5 select-none">
+                    <div data-guia="mapa-visao" className="flex bg-white/95 backdrop-blur-md p-1.5 rounded-full shadow-2xl border border-white/20 ring-1 ring-black/5 select-none">
                         <button
                             onClick={() => setViewMode('croqui')}
                             className={cn(

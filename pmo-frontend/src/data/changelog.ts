@@ -18,7 +18,7 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
-        version: "0.25.0",
+        version: "0.26.0",
         date: "2026-12-26",
         title: "Vendas entram no financeiro",
         description: "O que você vende e gasta no caderno agora aparece no financeiro, ligado ao talhão.",
@@ -44,6 +44,27 @@ export const changelogData: ChangelogEntry[] = [
                     "Registros feitos pelo WhatsApp que não apareciam no Diário de Campo agora aparecem.",
                     "Ao corrigir um registro, o valor já anotado aparece na tela.",
                     "Venda: a tela mostra qual campo falta preencher."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.25.0",
+        date: "2026-12-26",
+        title: "O aplicativo mostra o caminho",
+        description: "Quem abre uma tela pela primeira vez agora vê, passo a passo, o que dá para fazer nela.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Tutoriais: o painel, o caderno e o mapa mostram o que fazer na primeira visita. Toque no \"?\" para rever."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Desenho do talhão: desfazer apaga só o último ponto, e não o desenho inteiro.",
+                    "Novo Talhão: o botão abre o mapa para desenhar, e no celular há como voltar para os cartões."
                 ]
             }
         ]

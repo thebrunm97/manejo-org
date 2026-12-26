@@ -18,6 +18,7 @@ import area from '@turf/area';
 import { toast } from 'react-toastify';
 // Componentes Internos
 import FarmMap from '../Map/FarmMap';
+import { ProductTour } from '../Common/ProductTour';
 import { locationService } from '../../services/locationService';
 import { Talhao } from '../../domain/geo/geoTypes';
 import { podeCriarTalhao } from '../../utils/limitesCultivo';
@@ -126,6 +127,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
     const handleStartDrawing = () => {
         if (selectedTalhao && !selectedTalhao.geometry) {
             // Desenhar para talhão existente
+            setViewMode('mapa');
             setIsDrawingMode(true);
             return;
         }
@@ -135,6 +137,8 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
             toast.warn(message || 'Limite de talhões atingido.');
             return;
         }
+        // Pelo Croqui, sem isto o desenho ligava e nada acontecia na tela.
+        setViewMode('mapa');
         setIsDrawingMode(true);
     };
 
@@ -293,6 +297,10 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
 
     return (
         <div className="flex-1 relative w-full h-full bg-slate-100 overflow-hidden">
+            <ProductTour
+                tela={isDrawingMode ? 'desenho' : 'mapa'}
+                ready={!loading && !createModalOpen && !isDrawerOpen && !isEditingPolygon}
+            />
             {/* CONTEÚDO PRINCIPAL */}
             <div className="w-full h-full">
 
@@ -302,6 +310,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                             {/* Botão de Adicionar */}
                             <button
+                                data-guia="mapa-novo"
                                 onClick={handleStartDrawing}
                                 className="group relative min-h-[220px] rounded-3xl border-2 border-dashed border-slate-200 bg-white flex flex-col items-center justify-center gap-4 transition-all hover:border-emerald-500 hover:bg-emerald-50/30 overflow-hidden"
                             >
@@ -372,6 +381,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                                                 No Mapa
                                             </button>
                                             <button
+                                                data-guia="mapa-gerenciar"
                                                 onClick={() => onOpenDrawer(talhao)}
                                                 className="flex-[1.5] flex items-center justify-center gap-2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-widest rounded-xl shadow-lg shadow-emerald-100 transition-all hover:scale-[1.02] active:scale-[0.98]"
                                             >
@@ -426,6 +436,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                                 <div className="absolute bottom-24 right-6">
                                     <button
                                         id="btn-draw-talhao"
+                                        data-guia="mapa-desenhar"
                                         onClick={handleStartDrawing}
                                         className="w-14 h-14 bg-emerald-600 text-white rounded-full shadow-[0_8px_30px_rgb(16,185,129,0.3)] border border-emerald-400/40 flex items-center justify-center hover:bg-emerald-500 hover:scale-110 active:scale-90 transition-all outline-none pointer-events-auto"
                                         title="Novo Talhão"
@@ -436,6 +447,17 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                             )}
 
 
+                            {/* No celular o seletor Croqui/Satélite some no mapa: sem este botão não há volta. */}
+                            {!isDrawingMode && !isEditingPolygon && !createModalOpen && !isDrawerOpen && (
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('croqui')}
+                                    className="md:hidden absolute top-4 right-4 pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-4 text-sm font-bold text-slate-700 shadow-lg"
+                                >
+                                    <LayoutGrid size={16} /> Croqui
+                                </button>
+                            )}
+
                             {/* UI MODO DESENHO (Barra de Controle Profissional & Minimalista) */}
                             {(isDrawingMode || isEditingPolygon) && (
                                 <div className="absolute inset-0 pointer-events-none flex flex-col items-center">
@@ -443,7 +465,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                                     <div className="mt-auto mb-10 px-6 animate-in slide-in-from-bottom-12 duration-700 ease-out pointer-events-auto">
                                         <div className="flex flex-col items-center gap-4">
                                             {/* Hint Card */}
-                                            <div className="px-4 py-2 bg-slate-900/40 backdrop-blur-md border border-white/10 rounded-2xl shadow-xl animate-bounce">
+                                            <div data-guia="desenho-dica" className="px-4 py-2 bg-slate-900/40 backdrop-blur-md border border-white/10 rounded-2xl shadow-xl animate-bounce">
                                                 <div className="text-[10px] font-black text-white uppercase tracking-widest flex items-center gap-2">
                                                     <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full" />
                                                     {isEditingPolygon ? 'Arraste os pontos para editar a área' : (talhoes.length === 0 ? 'Toque no mapa para definir os vértices' : 'Toque no mapa para definir a área')}
@@ -466,6 +488,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                                                 </button>
 
                                                 <button
+                                                    data-guia="desenho-apagar"
                                                     onClick={() => setTrashDrawingTrigger(prev => prev + 1)}
                                                     className="w-12 h-12 flex items-center justify-center bg-amber-50 hover:bg-amber-100 text-amber-600 rounded-full transition-all active:scale-95 border border-amber-200/50"
                                                     title="Desfazer Último Ponto"
@@ -476,6 +499,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                                                 <div className="w-[1px] h-8 bg-slate-200/50 mx-1" />
 
                                                 <button
+                                                    data-guia="desenho-finalizar"
                                                     onClick={() => {
                                                         setFinishDrawingTrigger(prev => prev + 1);
                                                         if (isEditingPolygon && setIsEditingPolygon) {

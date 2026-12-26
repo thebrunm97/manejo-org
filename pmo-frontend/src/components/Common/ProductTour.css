@@ -77,3 +77,8 @@
   outline-offset: -8px;
   border-radius: 14px;
 }
+
+/* Alvo que balança sai do recorte do destaque. */
+.driver-active .driver-active-element {
+  animation: none;
+}

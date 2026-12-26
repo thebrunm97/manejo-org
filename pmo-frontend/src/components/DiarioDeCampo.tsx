@@ -14,6 +14,7 @@ import { useFieldDiary } from '../hooks/useFieldDiary';
 import ManualRecordDialog from './Dashboard/ManualRecordDialog';
 import RecordDetailsDialog from './Dashboard/RecordDetailsDialog';
 import FieldDiaryTableV2 from './FieldDiaryTableV2';
+import { ProductTour } from './Common/ProductTour';
 import { listarPessoas, nomesPorConta } from '../services/ajudantesService';
 import QRCodeModal from './Traceability/QRCodeModal';
 
@@ -93,6 +94,7 @@ const DiarioDeCampo: React.FC = () => {
 
   return (
     <div className="w-full max-w-full min-w-0 overflow-hidden flex flex-col gap-3 mt-3 mb-10">
+      <ProductTour tela="caderno" ready={!loading && !error} />
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>
       )}
