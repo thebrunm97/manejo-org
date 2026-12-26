@@ -31,6 +31,7 @@ import { useCoopDashboard } from '../../hooks/coop/useCoopDashboard';
 import { useAppNavigation } from '../../hooks/navigation/useAppNavigation';
 import { getOrganizacaoBySlug } from '../../services/organizacaoService';
 import { cn } from '../../utils/cn';
+import { formatDateBR } from '../../utils/formatters';
 import { useTranslation } from 'react-i18next';
 
 const CoopDashboardPage: React.FC = () => {
@@ -95,7 +96,7 @@ const CoopDashboardPage: React.FC = () => {
 
     // Processar dados para o gráfico (Recharts gosta de arrays simples)
     const chartData = [...stats.producao_recente].reverse().map(item => ({
-        data: new Date(item.data_registro).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        data: formatDateBR(item.data_registro, { day: '2-digit', month: '2-digit' }),
         volume: Number(item.quantidade_valor),
         produto: item.produto,
         membro: item.propriedade_nome
@@ -322,7 +323,7 @@ const CoopDashboardPage: React.FC = () => {
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <span className="text-slate-400 text-xs font-bold font-mono">
-                                                {new Date(item.data_registro).toLocaleDateString('pt-BR')}
+                                                {formatDateBR(item.data_registro, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                             </span>
                                         </td>
                                     </tr>

@@ -1,14 +1,19 @@
 // src/components/PmoForm/Secao9.tsx — Zero MUI
+import { diaLocal } from '../../utils/datas';
 import React, { useState, ChangeEvent, useEffect } from 'react';
 import { ChevronDown, PlusCircle, Sprout, X, AlertTriangle, CheckCircle } from 'lucide-react';
 import SectionShell from '../Plan/SectionShell';
 import PropagacaoCard from './cards/PropagacaoCard';
-import { useAuthProfile } from '../../context/AuthContext';
 import { supabase } from '../../supabaseClient';
 
 interface PropagacaoItem { id?: string; _id: string; tipo?: string; especies?: string; origem?: string; quantidade?: string; sistema_organico?: boolean | null; data_compra?: string; }
 interface Secao9Data { sementes_mudas_organicas?: PropagacaoItem[]; sementes_mudas_nao_organicas?: PropagacaoItem[]; sementes_mudas_nao_informadas?: PropagacaoItem[]; tratamento_sementes_mudas?: { tratamento_sementes_mudas?: string }; manejo_producao_propria?: { manejo_producao_propria?: string }; postura_uso_materiais_transgenicos_organica?: { postura_uso_materiais_transgenicos_organica?: string }; cuidados_uso_materiais_transgenicos_nao_organica?: { cuidados_uso_materiais_transgenicos_nao_organica?: string };[key: string]: any; }
-interface Secao9Props { data: Secao9Data | null | undefined; onSectionChange: (d: Secao9Data) => void; }
+interface Secao9Props {
+    data: Secao9Data | null | undefined;
+    onSectionChange: (d: Secao9Data) => void;
+    /** O plano aberto na tela, que pode não ser o plano ativo do perfil. */
+    pmoId?: string | null;
+}
 
 // Vazio é "não informado": não conta como orgânica nem como convencional.
 const LISTAS = ['sementes_mudas_organicas', 'sementes_mudas_nao_organicas', 'sementes_mudas_nao_informadas'] as const;
@@ -26,7 +31,7 @@ const AP: React.FC<{ title: string; defaultOpen?: boolean; children: React.React
     return (<div className="border border-gray-200 rounded-lg overflow-hidden"><button type="button" onClick={() => setO(!o)} className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors text-left"><span className="font-bold text-sm text-gray-800">{title}</span><ChevronDown size={18} className={`text-gray-500 transition-transform ${o ? 'rotate-180' : ''}`} /></button>{o && <div className="p-4">{children}</div>}</div>);
 };
 
-const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange }) => {
+const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
     const sd = data || {};
     const [mOpen, setMOpen] = useState(false);
     const [listKey, setListKey] = useState<string | null>(null);
@@ -38,11 +43,12 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange }) => {
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
 
-    // Supondo pmoId = 1 para testes, na realidade viria via params ou props
-    const { profile } = useAuthProfile();
-    const pmoId = profile?.pmo_ativo_id;
+    // Plano que ainda não existe no servidor (novo, ou salvo sem internet): os
+    // itens ficam só no próprio plano.
+    const planoNoServidor = !!pmoId && !String(pmoId).startsWith('offline_');
 
     const loadData = async () => {
+        if (!planoNoServidor) return;
         setLoading(true);
         setErrorMsg('');
         try {
@@ -72,10 +78,20 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange }) => {
                 });
             }
 
-            onSectionChange({
-                ...sd,
-                ...listas
-            });
+            // Item sem `id` foi adicionado antes de o plano existir no servidor e
+            // só está no plano: a tabela não pode apagá-lo.
+            const comOsDoPlano = (chave: string, daTabela: PropagacaoItem[]) => {
+                const doPlano = Array.isArray(sd[chave]) ? (sd[chave] as PropagacaoItem[]) : [];
+                return [...daTabela, ...doPlano.filter(item => !item.id)];
+            };
+            const novos = Object.fromEntries(LISTAS.map(k => [k, comOsDoPlano(k, listas[k])]));
+            // Abrir a seção não é editar: só avisa o plano se algo mudou.
+            const resumo = (itens?: PropagacaoItem[]) => JSON.stringify((itens || []).map(i =>
+                [i.id, i.tipo, i.especies, i.origem, i.quantidade, i.sistema_organico, i.data_compra].map(v => v ?? null)));
+            const igual = (chave: string) => resumo(sd[chave]) === resumo(novos[chave]);
+            if (!LISTAS.every(igual)) {
+                onSectionChange({ ...sd, ...novos });
+            }
         } catch (err: any) {
             console.error('Erro ao buscar dados:', err);
             setErrorMsg('Falha ao carregar dados do banco de dados.');
@@ -86,7 +102,10 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange }) => {
 
     useEffect(() => {
         loadData();
-    }, []);
+        // Só ao abrir a seção ou trocar de plano: refazer a cada edição
+        // sobrescreveria o que a pessoa está digitando.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pmoId]);
 
     const hc = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { onSectionChange({ ...sd, [e.target.name]: { [e.target.name]: e.target.value } }); };
 
@@ -122,7 +141,7 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange }) => {
             origem: suggestion.fornecedor || suggestion.origem || '',
             quantidade: suggestion.quantidade ? `${suggestion.quantidade} ${suggestion.unidade || ''}`.trim() : '',
             sistema_organico: organico,
-            data_compra: suggestion.data_compra || new Date().toISOString().split('T')[0]
+            data_compra: suggestion.data_compra || diaLocal()
         });
         setMOpen(true);
     };
@@ -153,7 +172,6 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange }) => {
     const saveModal = async () => {
         if (!ei?.especies) { alert('Informe a espécie/cultivar.'); return; }
         if (!listKey) return;
-        if (!pmoId) { alert('PMO ativo não encontrado no perfil.'); return; }
         setLoading(true);
 
         try {
@@ -169,7 +187,9 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange }) => {
 
             let insertedId = ei.id;
 
-            if (ei.id) {
+            if (!planoNoServidor) {
+                // Fica no plano e vai junto quando ele for salvo.
+            } else if (ei.id) {
                 const { error: updErr } = await supabase.rpc('update_propagacao_item', {
                     p_id: ei.id,
                     p_payload: rowTarget

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { TransacaoFinanceira } from '../../domain/financeiro/financeiroTypes';
 import { Search, Filter, AlertCircle, WifiOff } from 'lucide-react';
+import { formatDateBR } from '../../utils/formatters';
 
 const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -9,14 +10,7 @@ const formatCurrency = (value: number) => {
     }).format(value);
 };
 
-const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return new Intl.DateTimeFormat('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-    }).format(d);
-};
+const formatDate = (dateStr: string) => formatDateBR(dateStr, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 interface TransacoesTableProps {
     transacoes: TransacaoFinanceira[];

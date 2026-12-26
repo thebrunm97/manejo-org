@@ -369,7 +369,7 @@ const MapInteractiveMockup: React.FC = () => {
                                 <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 hover:border-orange-200 transition-colors">
                                     <div className="flex justify-between items-start mb-2">
                                         <div className="text-[9px] font-bold text-slate-400 uppercase">pH Solo <span className="font-normal">(H2O)</span></div>
-                                        <div className="text-[8px] font-bold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded text-center">REFINAR</div>
+                                        <div className="text-[8px] font-bold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded text-center">CORRIGIR</div>
                                     </div>
                                     <div className="font-serif font-bold text-2xl text-slate-800">5.2</div>
                                 </div>

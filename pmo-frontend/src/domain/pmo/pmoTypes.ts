@@ -253,9 +253,9 @@ export interface PmoPayload {
     form_data: PMOFormData;
     status: PmoStatus;
     /**
-     * Chave de deduplicação para createPmo (F13). Opcional: só o fluxo de
-     * sync offline (useSyncEngine) precisa dela, para que um retry depois de
-     * uma resposta perdida não crie um PMO duplicado no servidor.
+     * Chave de deduplicação para createPmo (F13). É o id local
+     * do plano (`offline_<uuid>`), o mesmo no salvamento direto e na fila, para
+     * que um retry depois de uma resposta perdida não crie um segundo plano.
      */
     idempotency_key?: string;
 }
@@ -353,6 +353,9 @@ export interface SaveResult {
     success: boolean;
     pmoId?: string;
     error?: string;
+    /** Código do Postgres e status HTTP do erro, quando o servidor respondeu. */
+    errorCode?: string;
+    errorStatus?: number;
     isOffline?: boolean;
 }
 

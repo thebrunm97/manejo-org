@@ -1,4 +1,4 @@
--- Caminho: supabase/migrations/20261226120000_dt175_semente_organica_so_se_dita.sql
+-- Caminho: supabase/migrations/20261226130000_dt175_semente_organica_so_se_dita.sql
 -- Descrição: muda ou semente só fica como orgânica se o produtor disse (DT-175).
 --
 -- rpc_registrar_operacao_campo ignorava o sistema_organico recebido e gravava a

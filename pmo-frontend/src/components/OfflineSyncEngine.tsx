@@ -1,10 +1,15 @@
+import { useAuthCore } from '../context/AuthCoreContext';
 import { useSyncEngine } from '../hooks/offline/useSyncEngine';
+import { PendenciasOffline } from './PendenciasOffline';
 
 /**
- * Wrapper que monta o useSyncEngine fora do bundle inicial (lazy loaded),
- * removendo zod/idb/serviços de caderno do primeiro load.
+ * Monta a fila offline fora do bundle inicial (lazy loaded), removendo
+ * zod/idb/serviços de caderno do primeiro load.
  */
 export default function OfflineSyncEngine() {
-    useSyncEngine();
-    return null;
+    const { user } = useAuthCore();
+    const { syncPendingRecords } = useSyncEngine(user?.id);
+
+    if (!user) return null;
+    return <PendenciasOffline userId={user.id} onEnviarAgora={() => syncPendingRecords(true)} />;
 }

@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { CadernoCampoRecord, ActivityType } from '../types/CadernoTypes';
 import { cadernoService } from '../services/cadernoService';
+import { EVENTO_FILA_ENVIADA } from '../utils/filaOffline';
 
 export interface FieldDiaryFilters {
     dataInicio: string;
@@ -80,6 +81,9 @@ export const useFieldDiary = (pmoId?: number | null, propriedadeId?: number): Us
     // Initial load
     useEffect(() => {
         fetchRegistros();
+        // O que foi salvo sem internet aparece na lista assim que sobe.
+        window.addEventListener(EVENTO_FILA_ENVIADA, fetchRegistros);
+        return () => window.removeEventListener(EVENTO_FILA_ENVIADA, fetchRegistros);
     }, [fetchRegistros]);
 
     // Apply Client-Side Filters

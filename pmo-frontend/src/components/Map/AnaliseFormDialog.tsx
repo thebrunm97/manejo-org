@@ -1,5 +1,6 @@
 // src/components/Map/AnaliseFormDialog.tsx
 
+import { diaLocal } from '../../utils/datas';
 import React, { useState, useEffect, ChangeEvent } from 'react';
 import {
     X,
@@ -55,7 +56,7 @@ interface AnaliseFormDialogProps {
 const AnaliseFormDialog: React.FC<AnaliseFormDialogProps> = ({ open, onClose, talhaoId, onSaveSuccess, initialData = null }) => {
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState<AnaliseFormData>({
-        data_analise: new Date().toISOString().split('T')[0],
+        data_analise: diaLocal(),
         ph: '', fosforo: '', potassio: '', calcio: '', magnesio: '',
         saturacao_bases: '', materia_organica: '', argila: '', areia: '', silte: ''
     });
@@ -65,7 +66,7 @@ const AnaliseFormDialog: React.FC<AnaliseFormDialogProps> = ({ open, onClose, ta
             if (initialData) {
                 setFormData({
                     id: initialData.id,
-                    data_analise: String(initialData.data_analise || new Date().toISOString().split('T')[0]),
+                    data_analise: String(initialData.data_analise || diaLocal()),
                     ph: String(initialData.ph || initialData.ph_agua || ''),
                     fosforo: String(initialData.fosforo || ''),
                     potassio: String(initialData.potassio || ''),
@@ -79,7 +80,7 @@ const AnaliseFormDialog: React.FC<AnaliseFormDialogProps> = ({ open, onClose, ta
                 });
             } else {
                 setFormData({
-                    data_analise: new Date().toISOString().split('T')[0],
+                    data_analise: diaLocal(),
                     ph: '', fosforo: '', potassio: '', calcio: '', magnesio: '',
                     saturacao_bases: '', materia_organica: '', argila: '', areia: '', silte: ''
                 });

@@ -79,6 +79,17 @@ const RPCS_VIA_GATEWAY = [
 export type RpcViaGateway = (typeof RPCS_VIA_GATEWAY)[number];
 
 /**
+ * Erro de uma RPC. `status` só existe quando o servidor respondeu: sem ele, a
+ * requisição nem chegou (ou a resposta se perdeu). `code` é o código do
+ * Postgres/PostgREST. A fila offline decide por esses dois se tenta de novo.
+ */
+export interface ErroRpc {
+  message: string;
+  code?: string;
+  status?: number;
+}
+
+/**
  * Chama uma RPC do Supabase através do backend Go, no lugar de
  * `supabase.rpc(nome, params)` direto.
  *
@@ -94,7 +105,7 @@ export type RpcViaGateway = (typeof RPCS_VIA_GATEWAY)[number];
 export async function goApiRpc<T = unknown>(
   nome: RpcViaGateway,
   params: Record<string, unknown>
-): Promise<{ data: T | null; error: { message: string } | null }> {
+): Promise<{ data: T | null; error: ErroRpc | null }> {
   try {
     const response = await goApiFetch(`/api/v1/rpc/${nome}`, {
       method: 'POST',
@@ -102,13 +113,21 @@ export async function goApiRpc<T = unknown>(
     });
 
     const texto = await response.text();
-    const corpo = texto ? JSON.parse(texto) : null;
 
     if (!response.ok) {
+      // Um 502/504 do proxy vem em HTML, não em JSON.
+      let corpo: { message?: string; error?: string; code?: string } | null = null;
+      try {
+        corpo = texto ? JSON.parse(texto) : null;
+      } catch {
+        corpo = null;
+      }
       const mensagem =
         (corpo && (corpo.message || corpo.error)) || `Erro ${response.status} ao chamar ${nome}`;
-      return { data: null, error: { message: mensagem } };
+      return { data: null, error: { message: mensagem, code: corpo?.code, status: response.status } };
     }
+
+    const corpo = texto ? JSON.parse(texto) : null;
 
     return { data: corpo as T, error: null };
   } catch (err) {

@@ -17,17 +17,22 @@ export const fetchPropriedade = async (id: number) => {
     }
 };
 
+/** Lança em caso de erro: "não consegui ler" não pode virar "não tem nenhuma". */
+export const buscarPropriedades = async (userId?: string): Promise<Propriedade[]> => {
+    let query = supabase.from('propriedades').select('*');
+    if (userId) {
+        query = query.eq('user_id', userId);
+    }
+
+    const { data, error } = await query.order('nome', { ascending: true });
+
+    if (error) throw error;
+    return (data as Propriedade[]) || [];
+};
+
 export const fetchAllPropriedades = async (userId?: string): Promise<Propriedade[]> => {
     try {
-        let query = supabase.from('propriedades').select('*');
-        if (userId) {
-            query = query.eq('user_id', userId);
-        }
-        
-        const { data, error } = await query.order('nome', { ascending: true });
-
-        if (error) throw error;
-        return (data as Propriedade[]) || [];
+        return await buscarPropriedades(userId);
     } catch (error: any) {
         console.error('[propriedadeService] fetchAllPropriedades:', error.message);
         return [];

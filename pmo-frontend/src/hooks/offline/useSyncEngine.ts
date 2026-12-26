@@ -1,174 +1,155 @@
 /**
  * @file useSyncEngine.ts
- * @description Global hook to process the offline sync queue with protection against data loss.
+ * @description Envia ao servidor o que foi salvo sem internet.
+ *
+ * As regras de cada item (como enviar, como não duplicar, o que é erro de rede)
+ * estão em utils/filaOffline.ts; aqui fica só o "quando" e os avisos.
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { localDb, CADERNO_STORE, SYNC_QUEUE_STORE } from '../../utils/db';
-import { cadernoService } from '../../services/cadernoService';
-import { createPmo, updatePmo } from '../../services/pmoService';
 import { toast } from 'react-toastify';
+import { localDb, CADERNO_STORE, SYNC_QUEUE_STORE, type SyncQueueItem } from '../../utils/db';
+import {
+    avisarFila,
+    classificarErro,
+    comTrava,
+    enviarItem,
+    itensDaFila,
+    EVENTO_FILA_ENVIADA,
+    EVENTO_FILA_MUDOU
+} from '../../utils/filaOffline';
 
-export function useSyncEngine() {
+/** Depois de tantas recusas do servidor, o item para e espera a pessoa decidir. */
+export const MAX_RECUSAS = 5;
+const ESPERA_MAXIMA_MS = 60 * 60 * 1000;
+const INTERVALO_MS = 2 * 60 * 1000;
+
+type Resultado = 'enviado' | 'rede' | 'sessao' | 'recusado' | 'desistiu' | 'ignorado';
+
+const emEspera = (item: SyncQueueItem) => {
+    if (!item.retries || !item.lastAttempt) return false;
+    const espera = Math.min(2 ** item.retries * 1000, ESPERA_MAXIMA_MS);
+    return Date.now() - new Date(item.lastAttempt).getTime() < espera;
+};
+
+/** Itens gravados por uma versão antiga do app, em outro armazenamento. */
+async function migrarArmazenamentoAntigo() {
+    const antigos = (await localDb.getAll(CADERNO_STORE)) || [];
+    for (const item of antigos) {
+        await localDb.set({
+            id: item.id,
+            type: 'CADERNO_SAVE',
+            payload: item,
+            timestamp: new Date().toISOString(),
+            retries: 0,
+            status: 'pending'
+        } satisfies SyncQueueItem, SYNC_QUEUE_STORE);
+        await localDb.delete(item.id, CADERNO_STORE);
+    }
+}
+
+async function processarItem(id: string): Promise<Resultado> {
+    return comTrava(id, async () => {
+        // Relê dentro da trava: outra aba pode ter acabado de enviar.
+        const item: SyncQueueItem | undefined = await localDb.get(id, SYNC_QUEUE_STORE);
+        if (!item || item.status === 'failed') return 'ignorado';
+
+        try {
+            await enviarItem(item);
+            await localDb.trocarNaFila(id, item.revisao, null);
+            return 'enviado';
+        } catch (erro) {
+            const tipo = classificarErro(erro);
+            // Sessão vencida não é culpa do registro: não conta tentativa.
+            if (tipo === 'sessao') return 'sessao';
+
+            console.error('[SyncEngine] Item não enviado:', tipo, (erro as Error)?.message);
+            const retries = (item.retries || 0) + 1;
+            const desistiu = tipo !== 'rede' && retries >= MAX_RECUSAS;
+            const atual: SyncQueueItem = (await localDb.get(id, SYNC_QUEUE_STORE)) ?? item;
+            await localDb.trocarNaFila(id, item.revisao, {
+                ...atual,
+                retries,
+                status: desistiu ? 'failed' : 'pending',
+                lastAttempt: new Date().toISOString(),
+                error: (erro as Error)?.message
+            });
+            if (desistiu) return 'desistiu';
+            return tipo === 'rede' ? 'rede' : 'recusado';
+        }
+    });
+}
+
+export function useSyncEngine(userId?: string) {
     const isSyncingRef = useRef(false);
     const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'error'>('idle');
 
-    /**
-     * Sincroniza itens pendentes na fila unificada
-     */
-    const syncPendingRecords = useCallback(async () => {
-        if (!navigator.onLine || isSyncingRef.current) return;
+    /** `forcar` ignora a espera entre tentativas (voltou a internet, ou a pessoa pediu). */
+    const syncPendingRecords = useCallback(async (forcar = false) => {
+        if (!userId || !navigator.onLine || isSyncingRef.current) return;
+        isSyncingRef.current = true;
 
+        let toastId: ReturnType<typeof toast.info> | undefined;
         try {
-            const pendingItems = await localDb.getAll(SYNC_QUEUE_STORE);
+            await migrarArmazenamentoAntigo();
 
-            if (!pendingItems || pendingItems.length === 0) {
-                // Migração de dados legados do Caderno
-                const legacyItems = await localDb.getAll(CADERNO_STORE);
-                if (!legacyItems || legacyItems.length === 0) {
-                    setSyncStatus('idle');
-                    return;
-                }
-
-                console.log(`[SyncEngine] Migrando ${legacyItems.length} itens do armazenamento legado...`);
-                for (const item of legacyItems) {
-                    await localDb.set({
-                        id: item.id,
-                        type: 'CADERNO_SAVE',
-                        payload: item,
-                        timestamp: new Date().toISOString(),
-                        lastAttempt: 0,
-                        retries: 0,
-                        status: 'pending',
-                        syncing: false
-                    }, SYNC_QUEUE_STORE);
-                    await localDb.delete(item.id, CADERNO_STORE);
-                }
+            const naVez = (await itensDaFila(userId))
+                .filter(item => item.status !== 'failed' && (forcar || !emEspera(item)));
+            if (naVez.length === 0) {
+                setSyncStatus('idle');
                 return;
             }
 
-            isSyncingRef.current = true;
             setSyncStatus('syncing');
-            console.log(`[SyncEngine] Processando ${pendingItems.length} itens na fila...`);
+            toastId = toast.info('Enviando o que ficou guardado no aparelho...', { autoClose: false });
 
-            const toastId = toast.info('Sincronizando dados com a nuvem...', { autoClose: false });
+            let enviados = 0;
+            let desistiu = 0;
+            let houveFalha = false;
+            let sessaoVencida = false;
 
-            let successCount = 0;
-            let failCount = 0;
-
-            for (const item of pendingItems) {
-                // Lógica de Backoff Exponencial
-                if (item.retries > 0 && item.lastAttempt) {
-                    const delay = Math.pow(2, item.retries) * 1000;
-                    const elapsed = Date.now() - new Date(item.lastAttempt).getTime();
-                    if (elapsed < delay) {
-                        console.log(`[SyncEngine] Item ${item.id} em backoff (${Math.round((delay - elapsed) / 1000)}s restando)`);
-                        continue;
-                    }
-                }
-
-                // Padrão "Claim-then-Delete": Marcar como em sincronização localmente antes de disparar API
-                try {
-                    await localDb.set({ ...item, syncing: true, lastAttempt: new Date().toISOString() }, SYNC_QUEUE_STORE);
-
-                    if (item.type === 'CADERNO_SAVE' || item.type === 'LIMPEZA_SAVE' || item.type === 'COMPOSTAGEM_SAVE') {
-                        const record = item.payload;
-                        const isNew = String(record.id).startsWith('offline_');
-
-                        if (isNew) {
-                            const { id, synced, updated_at, ...payload } = record;
-                            await cadernoService.addRegistro(payload);
-                        } else {
-                            const { synced, updated_at, ...payload } = record;
-                            await cadernoService.updateRegistro(record.id, payload);
-                        }
-                    } else if (item.type === 'PMODATA_SAVE') {
-                        const record = item.payload;
-                        const isNew = String(record.id).startsWith('offline_');
-
-                        if (isNew) {
-                            // F13: usa o próprio id local ("offline_<timestamp>", estável
-                            // para este item enquanto ele permanecer na fila) como chave
-                            // de idempotência. Sem isso, se a resposta do create_pmo se
-                            // perder depois do servidor já ter processado (rede caiu, aba
-                            // fechou, antes do delete da fila), o próximo sync reenvia o
-                            // mesmo payload e cria um segundo PMO — create_pmo (F13
-                            // fix) agora reconhece a chave repetida e devolve o PMO já
-                            // criado em vez de duplicar.
-                            const { id, ...payload } = record;
-                            const result = await createPmo({ ...payload, idempotency_key: id });
-                            if (!result.success) throw new Error(result.error);
-                        } else {
-                            const { id, ...payload } = record;
-                            const result = await updatePmo(id, payload);
-                            if (!result.success) throw new Error(result.error);
-                        }
-                    }
-
-                    // Remove da fila em caso de sucesso
-                    await localDb.delete(item.id, SYNC_QUEUE_STORE);
-                    successCount++;
-                } catch (err: any) {
-                    const isAuthError = err.status === 401 || 
-                                       err.code === 'PGRST301' || 
-                                       err.message?.toLowerCase().includes('jwt') ||
-                                       err.message?.toLowerCase().includes('unauthorized');
-
-                    if (isAuthError) {
-                        console.warn(`[SyncEngine] Erro de autenticação no item ${item.id}. Interrompendo sincronização.`);
-                        toast.error('Sessão expirada. Faça login novamente para sincronizar seus dados.', { 
-                            toastId: 'auth-error-sync',
-                            autoClose: 5000 
-                        });
-                        
-                        // Desbloqueia o item mas não incrementa retries (foi erro de auth, não de rede)
-                        await localDb.set({ ...item, syncing: false }, SYNC_QUEUE_STORE);
-                        
-                        isSyncingRef.current = false;
-                        setSyncStatus('error');
-                        toast.dismiss(toastId);
-                        return; // PAUSA O LOOP IMEDIATAMENTE
-                    }
-
-                    console.error(`[SyncEngine] Falha no item ${item.id}:`, err);
-                    failCount++;
-                    
-                    // Incrementa retries e desbloqueia o item para próxima tentativa
-                    await localDb.set({ 
-                        ...item, 
-                        syncing: false, 
-                        retries: (item.retries || 0) + 1,
-                        lastAttempt: new Date().toISOString()
-                    }, SYNC_QUEUE_STORE);
-                }
+            for (const { id } of naVez) {
+                const resultado = await processarItem(id);
+                if (resultado === 'enviado') enviados++;
+                if (resultado === 'desistiu') desistiu++;
+                if (resultado === 'sessao') sessaoVencida = true;
+                if (['rede', 'recusado', 'desistiu', 'sessao'].includes(resultado)) houveFalha = true;
+                // Sem rede ou sem sessão, os próximos falhariam igual.
+                if (resultado === 'rede' || resultado === 'sessao') break;
             }
 
-            toast.dismiss(toastId);
-
-            if (successCount > 0) {
-                toast.success(`${successCount} registros sincronizados!`);
+            if (enviados > 0) {
+                toast.success(enviados === 1 ? '1 registro sincronizado!' : `${enviados} registros sincronizados!`);
+                avisarFila(EVENTO_FILA_ENVIADA);
             }
-            if (failCount > 0) {
-                toast.warn(`${failCount} falhas na sincronização. Tentaremos novamente.`);
-                setSyncStatus('error');
-            } else {
-                setSyncStatus('idle');
+            if (sessaoVencida) {
+                toast.error('Sessão expirada. Entre de novo para enviar seus registros.', {
+                    toastId: 'auth-error-sync',
+                    autoClose: 5000
+                });
             }
-
+            // Falha comum não vira aviso: o botão de pendentes já mostra, e a
+            // próxima tentativa é sozinha. Só o que parou precisa da pessoa.
+            if (desistiu > 0) {
+                toast.warn('Um registro não foi aceito pelo servidor. Veja em "Esperando envio".');
+            }
+            setSyncStatus(houveFalha ? 'error' : 'idle');
+            avisarFila(EVENTO_FILA_MUDOU);
         } catch (err) {
-            console.error('[SyncEngine] Erro crítico no loop de sync:', err);
+            console.error('[SyncEngine] Erro ao ler a fila offline:', err);
             setSyncStatus('error');
         } finally {
+            if (toastId !== undefined) toast.dismiss(toastId);
             isSyncingRef.current = false;
         }
-    }, []);
+    }, [userId]);
 
-    // Guardião de Saída: Impede fecho da aba durante sincronização ativa
+    // Pede confirmação ao fechar a aba durante um envio.
     useEffect(() => {
         const handleBeforeUnload = (e: BeforeUnloadEvent) => {
             if (isSyncingRef.current) {
                 e.preventDefault();
-                e.returnValue = ''; // Ativa o modal de confirmação do browser
+                e.returnValue = '';
             }
         };
 
@@ -176,32 +157,19 @@ export function useSyncEngine() {
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
     }, []);
 
-    // Executa ao montar e quando voltar a ficar online ou a aba ganhar foco
+    // Ao abrir, ao voltar a internet, ao voltar para a aba e de 2 em 2 minutos.
     useEffect(() => {
         syncPendingRecords();
 
-        const handleOnline = () => {
-            console.log('[SyncEngine] Conexão restaurada. Iniciando sincronização...');
-            syncPendingRecords();
-        };
-
+        const handleOnline = () => { syncPendingRecords(true); };
         const handleVisibilityChange = () => {
-            if (document.visibilityState === 'visible') {
-                console.log('[SyncEngine] Aba focada. Verificando fila de sincronização...');
-                syncPendingRecords();
-            }
+            if (document.visibilityState === 'visible') syncPendingRecords();
         };
-
-        // Sync periódico a cada 2 minutos (fallback para stale syncs)
-        const periodicSync = setInterval(() => {
-            if (!isSyncingRef.current) {
-                syncPendingRecords();
-            }
-        }, 120000);
+        const periodicSync = setInterval(() => { syncPendingRecords(); }, INTERVALO_MS);
 
         window.addEventListener('online', handleOnline);
         document.addEventListener('visibilitychange', handleVisibilityChange);
-        
+
         return () => {
             window.removeEventListener('online', handleOnline);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -209,10 +177,9 @@ export function useSyncEngine() {
         };
     }, [syncPendingRecords]);
 
-    return { 
-        isSyncing: syncStatus === 'syncing', 
-        syncStatus, 
-        syncPendingRecords 
+    return {
+        isSyncing: syncStatus === 'syncing',
+        syncStatus,
+        syncPendingRecords
     };
 }
-

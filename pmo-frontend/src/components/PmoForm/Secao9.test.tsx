@@ -13,12 +13,8 @@ vi.mock('./cards/PropagacaoCard', () => ({
     )
 }));
 
-vi.mock('../../context/AuthContext', () => ({
-    useAuth: () => ({ user: { id: 'user123' } }),
-    useAuthProfile: () => ({
-        profile: { pmo_ativo_id: 'pmo123', id: 'user123', role: 'producer' }
-    })
-}));
+// As sugestões do bot também consultam o banco; aqui só interessa a seção.
+vi.mock('./BotSuggestionsPanel', () => ({ default: () => null }));
 
 const mockEq = vi.fn().mockResolvedValue({ data: [], error: null });
 const mockSelect = vi.fn(() => ({
@@ -39,7 +35,7 @@ describe('Secao9', () => {
         const mockOnSectionChange = vi.fn();
         const data = { sementes_mudas_organicas: [] };
 
-        render(<Secao9 data={data} onSectionChange={mockOnSectionChange} />);
+        render(<Secao9 data={data} onSectionChange={mockOnSectionChange} pmoId="77" />);
 
         // Esperar o carregamento inicial terminar
         await waitFor(() => {
@@ -67,7 +63,7 @@ describe('Secao9', () => {
         fireEvent.click(btnSave);
 
         await waitFor(() => {
-            expect(mockOnSectionChange).toHaveBeenCalledTimes(2);
+            expect(mockOnSectionChange).toHaveBeenCalledTimes(1);
         });
 
         const calledData = mockOnSectionChange.mock.calls[mockOnSectionChange.mock.calls.length - 1][0];
@@ -83,7 +79,7 @@ describe('Secao9', () => {
             ]
         };
 
-        render(<Secao9 data={data} onSectionChange={mockOnSectionChange} />);
+        render(<Secao9 data={data} onSectionChange={mockOnSectionChange} pmoId="77" />);
 
         // Esperar o carregamento inicial terminar
         await waitFor(() => {
@@ -105,12 +101,39 @@ describe('Secao9', () => {
         fireEvent.click(btnSave);
 
         await waitFor(() => {
-            expect(mockOnSectionChange).toHaveBeenCalledTimes(2);
+            expect(mockOnSectionChange).toHaveBeenCalledTimes(1);
         });
 
         const calledData = mockOnSectionChange.mock.calls[mockOnSectionChange.mock.calls.length - 1][0];
         // The logic in component replaces the item by ID
         expect(calledData.sementes_mudas_organicas[0].especies).toBe('Tomate Cereja');
+    });
+
+    test('usa o plano aberto na tela, não o plano ativo do perfil', async () => {
+        vi.clearAllMocks();
+        mockEq.mockResolvedValueOnce({ data: [{ id: 'r1', especies: 'Couve', sistema_organico: true }], error: null });
+        const mudou = vi.fn();
+        render(<Secao9 data={{ sementes_mudas_organicas: [{ _id: 'local', especies: 'Alho' }] }} onSectionChange={mudou} pmoId="77" />);
+
+        await waitFor(() => expect(mudou).toHaveBeenCalledTimes(1));
+        expect(mockEq).toHaveBeenCalledWith('pmo_id', '77');
+        // O item que só existe no plano não é apagado pelo que veio da tabela.
+        expect(mudou.mock.calls[0][0].sementes_mudas_organicas.map((i: any) => i.especies)).toEqual(['Couve', 'Alho']);
+    });
+
+    test.each([null, 'offline_abc'])('plano fora do servidor (%s): guarda no próprio plano', async (pmoId) => {
+        vi.clearAllMocks();
+        const mudou = vi.fn();
+        render(<Secao9 data={{}} onSectionChange={mudou} pmoId={pmoId} />);
+
+        fireEvent.click(screen.getByText('Adicionar'));
+        fireEvent.change(screen.getByPlaceholderText('Ex: Alface Crespa'), { target: { value: 'Alho' } });
+        fireEvent.click(screen.getByText('Salvar'));
+
+        await waitFor(() => expect(mudou).toHaveBeenCalledTimes(1));
+        expect(mudou.mock.calls[0][0].sementes_mudas_organicas[0].especies).toBe('Alho');
+        expect(supabase.from).not.toHaveBeenCalled();
+        expect(supabase.rpc).not.toHaveBeenCalled();
     });
 
     test('item sem informação fica à parte e muda de lista quando a pessoa responde', async () => {
@@ -124,13 +147,13 @@ describe('Secao9', () => {
             select: () => ({ eq: tabela === 'pmo_propagacao' ? vi.fn().mockResolvedValue(linhas) : mockEq })
         })) as any);
         const mudou = vi.fn();
-        const { rerender } = render(<Secao9 data={{}} onSectionChange={mudou} />);
+        const { rerender } = render(<Secao9 data={{}} onSectionChange={mudou} pmoId="77" />);
         await waitFor(() => expect(mudou).toHaveBeenCalledTimes(1));
         const nomes = (d: any) => ['organicas', 'nao_organicas', 'nao_informadas'].map(k => d[`sementes_mudas_${k}`].map((i: any) => i.especies));
         const carregado = mudou.mock.calls[0][0];
         expect(nomes(carregado)).toEqual([['Couve'], ['Milho'], ['Tomate']]);
 
-        rerender(<Secao9 data={carregado} onSectionChange={mudou} />);
+        rerender(<Secao9 data={carregado} onSectionChange={mudou} pmoId="77" />);
         await waitFor(() => expect(screen.queryByText(/Carregando dados/i)).not.toBeInTheDocument());
         expect(screen.getByText('Falta informar se é orgânica')).toBeInTheDocument();
         fireEvent.click(screen.getAllByText('Editar')[0]);
