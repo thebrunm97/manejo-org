@@ -1658,7 +1658,7 @@ func (c *Client) DeleteOlderThan(table string, timeColumn string, cutoffDate str
 
 // FetchTalhoes returns all talhoes for a given PMO
 func (c *Client) FetchTalhoes(pmoID int64) ([]map[string]interface{}, error) {
-	reqURL := fmt.Sprintf("%s/rest/v1/talhoes?pmo_id=eq.%d&select=id,nome,area_total,descricao", c.config.URL, pmoID)
+	reqURL := fmt.Sprintf("%s/rest/v1/talhoes?pmo_id=eq.%d&select=id,nome,cultura,area_ha,area_total_m2,ph_agua,ph_cacl2:ph_solo,v_percent,materia_organica,fosforo,potassio,teor_argila", c.config.URL, pmoID)
 	body, err := c.doRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, err

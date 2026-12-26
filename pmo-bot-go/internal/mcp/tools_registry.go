@@ -80,6 +80,7 @@ var RegistrarPlantioDef = llm.FerramentaAgnostica{
 // InitializeTools registers the initial set of tools to the MCP server.
 func (s *Server) InitializeTools() {
 	s.registrarFerramentasLembrete()
+	s.registrarFerramentaSolo()
 	s.RegisterTool(Tool{
 		Definition: CalcularAdubacaoDef,
 		Category:   CategoryDBWrite,

@@ -7,7 +7,7 @@ import {
     Pencil, Droplets, TreePine, Loader2, Map, Plus
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, referenciaDaCultura, type MetodoPh } from '../../utils/referenciaSolo';
+import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, converterPh, referenciaDaCultura, type MetodoPh } from '../../utils/referenciaSolo';
 import { cn } from '../../utils/cn';
 import { areaDoTalhao, formatArea } from '../../utils/areaDoTalhao';
 
@@ -275,6 +275,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
     if (!talhao) return null;
 
     const referencia = referenciaDaCultura(talhao.cultura);
+    const phConvertido = metodoPh && converterPh(formData.ph, metodoPh);
 
     return (
         <div className="talhao-details-container font-sans text-slate-900">
@@ -666,6 +667,11 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                 <p role={faltaMetodoPh ? 'alert' : undefined} className={cn("text-xs", faltaMetodoPh ? "font-bold text-red-700" : "text-slate-600")}>
                                     {faltaMetodoPh ? 'Escolha como o pH foi medido para salvar.' : 'Está escrito no laudo, ao lado do pH.'}
                                 </p>
+                                {metodoPh && phConvertido && (
+                                    <p className="text-xs text-slate-600">
+                                        Equivale a cerca de <strong>{phConvertido}</strong> {metodoPh === 'agua' ? 'em CaCl₂' : 'em água'}. É uma estimativa: salve o número do laudo.
+                                    </p>
+                                )}
                             </fieldset>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1"><label htmlFor="solo-materia_organica" className="text-xs font-bold text-slate-600">Mat. orgânica (%)</label><input id="solo-materia_organica" inputMode="decimal" className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="materia_organica" value={formData.materia_organica} onChange={handleChange} /></div>

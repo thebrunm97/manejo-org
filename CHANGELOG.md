@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.31.0] - 2026-12-26 - "Converse sobre o seu solo"
+
+O assistente do WhatsApp agora entende o laudo de solo.
+
+### ✨ Novidades
+* Pergunte ao assistente no WhatsApp se o seu solo está bom para uma cultura: ele responde com a mesma faixa e a mesma fonte do aplicativo.
+* Conversão de pH entre água e CaCl₂, no aplicativo e no WhatsApp. É uma estimativa: vale o número do laudo.
+
+### 🐛 Correções
+* Assistente: a consulta aos talhões do plano falhava. Agora ele vê a cultura, a área e a análise de solo.
+
 ## [0.30.1] - 2026-12-26 - "O plano de manejo, do seu jeito"
 
 Pedir ajuda com o plano no WhatsApp ficou mais fácil.

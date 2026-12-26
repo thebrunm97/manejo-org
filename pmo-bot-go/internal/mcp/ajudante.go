@@ -30,6 +30,7 @@ var ferramentasDoAjudante = map[string]bool{
 	"consultar_base_conhecimento":    true,
 	"ConsultarLeiOrganica_RAG":       true,
 	"calcular_recomendacao_adubacao": true,
+	"consultar_solo_ideal":           true,
 
 	"agendar_lembrete":    true,
 	"consultar_lembretes": true,

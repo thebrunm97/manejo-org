@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, referenciaDaCultura } from '../referenciaSolo';
+import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, converterPh, referenciaDaCultura } from '../referenciaSolo';
 
 describe('referenciaDaCultura', () => {
     it.each([
@@ -51,3 +52,12 @@ describe('avaliarFosforo', () => {
 
 it('matéria orgânica segue as classes gerais de Minas', () =>
     expect(['', '2', '4', '4,1'].map(v => avaliarMateriaOrganica(v).texto)).toEqual(['Sem dado', 'Baixo', 'Médio', 'Ideal']));
+
+it('app e assistente do WhatsApp usam a mesma tabela', () =>
+    expect(readFileSync('src/data/referenciaSolo.json', 'utf8')).toBe(readFileSync('../pmo-bot-go/internal/solo/referencia_solo.json', 'utf8')));
+
+it('converte o pH nos dois sentidos, e recusa número que não é pH', () => {
+    expect(converterPh('5,2', 'cacl2')).toBe('5,8');
+    expect(converterPh('5,8', 'agua')).toBe('5,2');
+    expect(['', '0,5', '52'].map(v => converterPh(v, 'agua'))).toEqual([null, null, null]);
+});

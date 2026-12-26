@@ -18,6 +18,27 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.31.0",
+        date: "2026-12-26",
+        title: "Converse sobre o seu solo",
+        description: "O assistente do WhatsApp agora entende o laudo de solo.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Pergunte ao assistente no WhatsApp se o seu solo está bom para uma cultura: ele responde com a mesma faixa e a mesma fonte do aplicativo.",
+                    "Conversão de pH entre água e CaCl₂, no aplicativo e no WhatsApp. É uma estimativa: vale o número do laudo."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Assistente: a consulta aos talhões do plano falhava. Agora ele vê a cultura, a área e a análise de solo."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.30.1",
         date: "2026-12-26",
         title: "O plano de manejo, do seu jeito",
