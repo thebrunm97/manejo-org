@@ -205,11 +205,15 @@ export default function TabelaDinamica<T extends TableRowBase>({
 
     // --- HANDLERS ---
     const handleItemChange = (id: string | number, fieldKey: string, value: any) => {
+        const atual = latestLocalData.current.find(item => item.id === id);
+        if (!atual || ((atual as any)[fieldKey] ?? '') === (value ?? '')) return;
+
+        // O ref muda já, sem esperar o render: ao sair do campo, `flush` roda
+        // logo em seguida e precisa enviar o que acabou de ser digitado.
+        const novos = latestLocalData.current.map(item => (item.id === id ? { ...item, [fieldKey]: value } : item));
+        latestLocalData.current = novos;
         isUserTyping.current = true;
-        setLocalData(prev => prev.map(item => {
-            if (item.id !== id) return item;
-            return { ...item, [fieldKey]: value };
-        }));
+        setLocalData(novos);
     };
 
     const adicionarItem = () => {
