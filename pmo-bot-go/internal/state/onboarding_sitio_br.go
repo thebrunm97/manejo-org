@@ -200,9 +200,9 @@ func (f *fluxoSitioBR) despedida(c cadastroSitio) string {
 		linkDoMapa(f.sb, f.profile.ID)
 }
 
-// linkDoMapa gera o link que abre o painel já na conta do produtor. O token
-// vale 10 minutos, por isso o link só vai no fim.
-func linkDoMapa(sbClient *supabase.Client, userID string) string {
+// enderecoDeEntrada gera o endereço que abre o painel já na conta do produtor. O
+// token vale 10 minutos, por isso o link só vai no fim. Vazio se falhou.
+func enderecoDeEntrada(sbClient *supabase.Client, userID string) string {
 	token, err := sbClient.GenerateOpaqueToken(userID)
 	if err != nil {
 		log.Printf("⚠️ [Onboarding] Falha ao gerar Opaque Token para %s: %v", userID, err)
@@ -212,7 +212,15 @@ func linkDoMapa(sbClient *supabase.Client, userID string) string {
 	if baseURL == "" {
 		baseURL = "http://localhost:5173"
 	}
-	return fmt.Sprintf("\n\nPara desenhar as áreas no mapa, use este link nos próximos 10 minutos. Ele já abre na sua conta:\n🔗 %s/auth/callback?code=%s", baseURL, token)
+	return fmt.Sprintf("%s/auth/callback?code=%s", baseURL, token)
+}
+
+func linkDoMapa(sbClient *supabase.Client, userID string) string {
+	url := enderecoDeEntrada(sbClient, userID)
+	if url == "" {
+		return ""
+	}
+	return "\n\nPara desenhar as áreas no mapa, use este link nos próximos 10 minutos. Ele já abre na sua conta:\n🔗 " + url
 }
 
 // iniciar escolhe a primeira etapa: quem já tem propriedade vai direto às

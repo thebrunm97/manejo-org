@@ -494,6 +494,30 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		}
 	}
 
+	// 3.2 Plano de manejo pela conversa, uma pergunta por vez. Depois da
+	// auto-seleção, porque precisa do plano ativo. Ver plano_conversa.go.
+	if historyManager != nil && !ehTelefoneMZ(phone) && !profile.Ajudante {
+		st, ctxSt, _ := historyManager.GetFSMState(phone)
+		if ehEstadoPlano(st) || (st == StateInitial && profile.PmoAtivoID != 0 && pedePlano(body)) {
+			fluxo := &fluxoPlano{phone: phone, profile: profile, sb: sbClient, llm: llmClient, hist: historyManager,
+				enviar: func(texto string) {
+					sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
+				}}
+			if st == StateInitial {
+				return fluxo.iniciar(ctx, body)
+			}
+			if r, tratado := fluxo.tratar(ctx, st, ctxSt, body); tratado {
+				return r
+			}
+			// Outro assunto: responde primeiro e depois lembra de onde parou.
+			defer func() {
+				if res.Success {
+					fluxo.enviar(msgRetomarPlano)
+				}
+			}()
+		}
+	}
+
 	// 4. State Management (Active Interviews)
 	if historyManager != nil {
 		state, ctxState, _ := historyManager.GetFSMState(phone)

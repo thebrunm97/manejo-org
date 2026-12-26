@@ -213,6 +213,16 @@ Item de semente ou muda da seção 9 do plano. Com `id` (uuid) no payload, repet
 ### `toggle_bot_pause(p_phone text, p_paused boolean)` e `get_bot_pause_status(p_phone text)`
 Pausam o bot para um telefone (Monitor ao Vivo). Só a administração pausa e consulta; o bot consulta com a chave de serviço. Sem login, ninguém executa.
 
+### `plano_para_conversa(p_pmo_id bigint, p_pessoa uuid)`
+Só o bot (`service_role`), e só para a pessoa dona do plano. Devolve o que a conversa do plano de manejo precisa: `nome`, `secoes` (11, 12, 14, 15 e 16), `rascunho` e `caderno` (contagens do último ano e até 5 compradores, para sugerir respostas).
+
+### `guardar_rascunho_do_plano(p_pmo_id bigint, p_pessoa uuid, p_conteudo jsonb)`
+Só o bot. Guarda em `plano_rascunhos` as respostas ainda não confirmadas, para continuar outro dia. O rascunho some quando uma seção é salva.
+
+### `salvar_secao_do_plano(p_pmo_id bigint, p_pessoa uuid, p_secao text, p_campos jsonb, p_visto jsonb)`
+Só o bot. Grava em `pmos.form_data` apenas os campos enviados de uma seção; o resto do plano não muda. `p_visto` é a seção como foi lida: se um dos campos mudou desde então, nada é gravado e a resposta é `{"status":"mudou"}`.
+- **Exemplo:** `SELECT public.salvar_secao_do_plano(1, '<uuid>', 'secao_16_sac', '{"formas_reclamacoes_criticas":{"formas_reclamacoes_criticas":"Na feira"}}', NULL);`
+
 ---
 
 ## 3. RPCs de Inteligência (IA)
