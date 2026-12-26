@@ -87,17 +87,6 @@ export interface ErroRpc {
 }
 
 /**
- * Erro de uma RPC. `status` só existe quando o servidor respondeu: sem ele, a
- * requisição nem chegou (ou a resposta se perdeu). `code` é o código do
- * Postgres/PostgREST. A fila offline decide por esses dois se tenta de novo.
- */
-export interface ErroRpc {
-  message: string;
-  code?: string;
-  status?: number;
-}
-
-/**
  * Chama uma RPC do Supabase através do backend Go, no lugar de
  * `supabase.rpc(nome, params)` direto.
  *
