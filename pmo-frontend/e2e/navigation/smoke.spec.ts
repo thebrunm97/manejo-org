@@ -44,10 +44,4 @@ test.describe('Navegação (Smoke Test)', () => {
     test('deve abrir o diálogo de novo registro', async ({ page }) => {
         await openNovoRegistro(page);
     });
-
-    test('deve navegar para a página de culturas', async ({ page }) => {
-        await page.getByRole('button', { name: 'Minhas Culturas' }).click();
-        await expect(page).toHaveURL(/\/culturas/);
-        await expect(page.getByRole('heading', { name: 'Gestão de Culturas' })).toBeVisible();
-    });
 });

@@ -3,12 +3,18 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProfilePage from './ProfilePage';
 import { fetchUserProfile, updateUserProfile } from '../services/profileService';
+import { generateWhatsappCode } from '../services/whatsappService';
 
 vi.mock('../services/profileService', () => ({
     fetchUserProfile: vi.fn(),
     updateUserProfile: vi.fn(async () => ({ success: true })),
     uploadAvatar: vi.fn(),
     obterUrlAssinadaAvatar: vi.fn(async () => null)
+}));
+
+vi.mock('../services/whatsappService', () => ({
+    generateWhatsappCode: vi.fn(async () => 'ABC123'),
+    getWhatsappBotNumber: () => '550000000000'
 }));
 
 const abrir = async (telefone: string) => {
@@ -34,10 +40,23 @@ describe('ProfilePage: telefone', () => {
         expect(enviado).not.toHaveProperty('preferencia_resposta');
     });
 
-    it('número novo de Moçambique é gravado inteiro', async () => {
+    it('o número não é digitado: troca pelo código, sem perder o que não foi salvo', async () => {
         await abrir('');
-        fireEvent.change(screen.getByLabelText(/WhatsApp/), { target: { value: '+258 84 123 4567' } });
-        expect((await salvar()).telefone).toBe('258841234567');
+        const campo = screen.getByRole('textbox', { name: /WhatsApp/ });
+        expect(campo).toHaveAttribute('readonly');
+        fireEvent.change(screen.getByLabelText(/Nome Completo/), { target: { value: 'Ana Maria' } });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Conectar' }));
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Gerar Código/ })); });
+        expect(generateWhatsappCode).toHaveBeenCalled();
+        expect(screen.getByRole('link', { name: /Enviar para o WhatsApp/ })).toHaveAttribute('href', expect.stringContaining('CONECTAR%20ABC123'));
+
+        vi.mocked(fetchUserProfile).mockResolvedValue({ success: true, data: { id: 'user123', nome: 'Ana', telefone: '258841234567' } as any });
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Fechar' })); });
+        expect((campo as HTMLInputElement).value.replace(/\D/g, '')).toBe('258841234567');
+        expect(screen.getByRole('button', { name: 'Trocar número' })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Nome Completo/)).toHaveValue('Ana Maria');
+        expect(updateUserProfile).not.toHaveBeenCalled();
     });
 
     it('escolhe como o bot responde', async () => {
