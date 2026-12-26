@@ -67,6 +67,11 @@ func (s *Server) handleRegistrarPlantio(ctx context.Context, args map[string]int
 		return nil, fmt.Errorf("falha ao registrar plantio via RPC: %w", err)
 	}
 
+	// A mensagem da RPC serve a vários tipos e saía "Plantio de couve registrada".
+	if result["status"] == "success" {
+		result["message"] = fmt.Sprintf("Plantio de %s registrado com sucesso.", sanitize(args["especies"]))
+	}
+
 	return result, nil
 }
 
