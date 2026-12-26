@@ -115,6 +115,44 @@ func (z *zapConf) Send(_ context.Context, e ports.OutboundEnvelope) error {
 }
 func (z *zapConf) SendTyping(context.Context, ports.ChannelType, string) error { return nil }
 
+// Dois registros da mesma mensagem chegam ao banco com chaves diferentes: é o que
+// o banco usa para não tomar o segundo por repetição do primeiro (DT-176).
+func TestConfirmacaoLevaAChaveDeCadaRegistro(t *testing.T) {
+	srv := httptest.NewServer(&bancoConf{})
+	defer srv.Close()
+	sb, err := supabase.NewClient(supabase.Config{URL: srv.URL, Key: "k"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var chaves []string
+	srvMCP := mcp.NewServer(sb, nil, nil, nil)
+	srvMCP.RegisterTool(mcp.Tool{
+		Definition: llm.FerramentaAgnostica{Name: "registrar_teste"},
+		Category:   mcp.CategoryDBWrite,
+		Options:    &mcp.ToolOptions{RequiresConfirmation: true},
+		Handler: func(ctx context.Context, _ map[string]interface{}, _ mcp.TenantCtx) (interface{}, error) {
+			chave, _ := ctx.Value("idempotency_key").(string)
+			chaves = append(chaves, chave)
+			return map[string]interface{}{"status": "success", "message": "Gravado"}, nil
+		},
+	})
+	hitl := guardrails.NewHITLController(srv.URL, "k")
+	state.SetHITL(hitl)
+	defer func() { state.SetHITL(nil); state.SetResponderPendente(nil) }()
+	hist, zap := history.NewManager(time.Hour, 20), &zapConf{}
+	ia := &iaConf{pedir: []llm.ChamadaFerramentaAgnostica{
+		{Nome: "registrar_teste", Args: map[string]interface{}{"cultura": "tomate"}},
+		{Nome: "registrar_teste", Args: map[string]interface{}{"cultura": "alface"}},
+	}}
+	h := NewHandler(Config{SupabaseClient: sb, HITLController: hitl, MCPServer: srvMCP, WhatsAppClient: zap, HistoryManager: hist, LLMClient: ia})
+	state.ProcessMessage(context.Background(), ports.IncomingEnvelope{From: telConf, Body: "colhi tomate e alface"}, sb, nil, zap, ia, nil, srvMCP, hist, nil, state.RouterConfig{}, nil)
+	h.handleHITLResponse(telConf, "sim", HITLVerdictApprove, false)
+
+	if len(chaves) != 2 || chaves[0] == "" || chaves[1] == "" || chaves[0] == chaves[1] {
+		t.Fatalf("chaves = %q; esperava duas, preenchidas e diferentes", chaves)
+	}
+}
+
 func TestConfirmacaoSemIA(t *testing.T) {
 	colheita := func(cultura string) llm.ChamadaFerramentaAgnostica {
 		return llm.ChamadaFerramentaAgnostica{Nome: "registrar_teste", Args: map[string]interface{}{"cultura": cultura}}
