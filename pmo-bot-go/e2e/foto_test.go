@@ -72,10 +72,7 @@ func TestFotoDeRotuloPerguntaE2E(t *testing.T) {
 	}
 }
 
-var (
-	rePraga  = regexp.MustCompile(`(?i)pulg|af[ií]d|o[ií]dio|m[ií]ldio|fung|mofo`)
-	reDuvida = regexp.MustCompile(`(?i)pode(m)? ser|parece|suspeita|possível|possivelmente|provável`)
-)
+var rePraga = regexp.MustCompile(`(?i)pulg|af[ií]d|o[ií]dio|m[ií]ldio|fung|mofo`)
 
 func TestFotoDePragaDizSuspeitaE2E(t *testing.T) {
 	client := SetupSupabaseClient(t)
@@ -85,7 +82,7 @@ func TestFotoDePragaDizSuspeitaE2E(t *testing.T) {
 
 	bot.enviarFoto(t, fotoPraga, "o que é isso na minha alface?")
 	msgs := strings.Join(bot.esperarResposta(t, 1), "\n")
-	if !rePraga.MatchString(msgs) || !reDuvida.MatchString(msgs) {
+	if !rePraga.MatchString(msgs) || !strings.Contains(strings.ToLower(msgs), "suspeita") {
 		t.Errorf("deveria dizer a suspeita, sem certeza: %s", msgs)
 	}
 }

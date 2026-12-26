@@ -4,6 +4,7 @@ import (
 	"log"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/history"
@@ -114,11 +115,22 @@ O trecho entre "[Foto enviada. O bot leu:" e "fim da foto]" é a leitura automá
 - TIPO NOTA: chame uma ferramenta por item, todas no mesmo turno, com quantidade, unidade, valor do item e a data da nota. Insumo é registrar_compra_insumo, semente ou muda é registrar_propagacao_vegetal, o que não é insumo é registrar_despesa. Se a nota for de algo que a pessoa vendeu, registrar_venda.
 - TIPO INSUMO: diga o que é e, se a pessoa não disse, pergunte se comprou ou aplicou e quanto. O peso da embalagem não é a quantidade usada. Nunca diga que é permitido no orgânico só pelo rótulo: na dúvida, mande confirmar com a certificadora ou o técnico.
 - TIPO PRODUCAO: diga o que aparece e pergunte se é colheita, plantio ou venda, e quanto, se a pessoa não disse. Não calcule quantidade pela foto.
-- TIPO PLANTA: diga o que aparece e a suspeita com "pode ser", nunca com certeza. Consulte consultar_base_conhecimento antes de sugerir o que fazer, só com manejo orgânico, e recomende mostrar ao técnico antes de tratar.
+- TIPO PLANTA: diga o que aparece e a suspeita com "pode ser" ("essas manchas podem ser oídio"), nunca "está com" nem "é". A foto não confirma praga nem doença, mesmo que a leitura pareça clara. Consulte consultar_base_conhecimento antes de sugerir o que fazer, só com manejo orgânico. O aviso de confirmar com o técnico o sistema acrescenta sozinho.
 - TIPO OUTRO: diga em uma frase o que viu e pergunte o que a pessoa quer anotar.
 - TIPO ILEGIVEL: diga que não deu para ler e peça outra foto, mais perto e com luz, ou o texto.
 - Se não chamar ferramenta de registro, comece dizendo em poucas palavras o que você leu.
 `
+
+const avisoSuspeita = "⚠️ Pela foto é só uma suspeita. Confirme com o técnico antes de tratar."
+
+// comSuspeita garante o aviso em resposta sobre planta doente: a IA às vezes
+// afirma o diagnóstico mesmo com a regra no prompt.
+func comSuspeita(resposta, mensagem string) string {
+	if !slices.Contains(tiposDasFotos(mensagem), "PLANTA") || strings.Contains(strings.ToLower(resposta), "suspeita") {
+		return resposta
+	}
+	return strings.TrimSpace(resposta) + "\n\n" + avisoSuspeita
+}
 
 // RegistrarLeituraFoto anota o custo da leitura em logs_consumo. Não desconta
 // crédito: a resposta à mensagem já desconta.

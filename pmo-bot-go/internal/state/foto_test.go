@@ -51,6 +51,25 @@ func TestIntencaoDaFoto(t *testing.T) {
 	}
 }
 
+// "pode ser aplicada" não é dúvida sobre o diagnóstico: o aviso entra igual.
+func TestComSuspeita(t *testing.T) {
+	planta := ports.TextoDaFoto("TIPO: PLANTA\nmanchas brancas", "o que é isso?")
+	for _, r := range []string{"Sua alface está com oídio.", "É oídio. Pode ser aplicada calda de leite."} {
+		if got := comSuspeita(r, planta); got != r+"\n\n"+avisoSuspeita {
+			t.Errorf("sem o aviso: %q", got)
+		}
+	}
+	jaDiz := "A suspeita é oídio."
+	if got := comSuspeita(jaDiz, planta); got != jaDiz {
+		t.Errorf("repetiu o aviso: %q", got)
+	}
+	for _, m := range []string{"o que é oídio?", ports.TextoDaFoto("TIPO: PRODUCAO\nalface", "")} {
+		if got := comSuspeita("Alface.", m); got != "Alface." {
+			t.Errorf("aviso fora de planta doente (%q): %q", m, got)
+		}
+	}
+}
+
 func ferramentasReais() []llm.FerramentaAgnostica {
 	s := mcp.NewServer(nil, nil, nil, nil)
 	s.InitializeTools()

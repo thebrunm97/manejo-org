@@ -338,7 +338,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				if len(gravaram) == 0 {
 					corpo = o.encurtar(ctx, corpo, userMessage, usedTools, &usage)
 				}
-				finalTexto = comFonte(corpo, fonte)
+				finalTexto = comFonte(comSuspeita(corpo, userMessage), fonte)
 				history[len(history)-1].Content = finalTexto
 			}
 
