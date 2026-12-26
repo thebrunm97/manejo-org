@@ -7,9 +7,6 @@ import { ChevronDown, Trash2, PlusCircle, FlaskConical, MapPin, X, Info } from '
 
 import { useInsumoGrouping } from '../../hooks/pmo/useInsumoGrouping';
 
-// @ts-ignore
-import SeletorLocalizacaoSaf from './SeletorLocalizacaoSaf';
-
 interface GroupedInsumosListProps {
     data: any[];
     onDataChange: (newData: any[]) => void;

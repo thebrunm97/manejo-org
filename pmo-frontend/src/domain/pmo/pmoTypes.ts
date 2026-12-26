@@ -290,6 +290,8 @@ export interface PmoListItem {
 /**
  * Perfil do usuário com PMO ativo.
  */
+export type PreferenciaResposta = 'automatico' | 'texto' | 'audio';
+
 export interface UserProfile {
     id: string;
     nome?: string;
@@ -297,6 +299,8 @@ export interface UserProfile {
     pmo_ativo_id: string | null;
     propriedade_ativa_id: number | null; // Novo: Contexto de propriedade
     telefone?: string;
+    /** Como o bot responde. Vazio ou `automatico` = o padrão dele, só texto. */
+    preferencia_resposta?: PreferenciaResposta | null;
     role?: 'user' | 'admin'; // Role based access control
     plan_tier?: string; // Plan tier (e.g., 'free', 'pro')
     /**
@@ -306,40 +310,6 @@ export interface UserProfile {
      */
     consentimento_replay_sessao?: boolean | null;
     consentimento_replay_sessao_em?: string | null;
-}
-
-// ==================================================================
-// ||                   RELATED TABLES TYPES                       ||
-// ==================================================================
-
-/**
- * Cultura anual extraída da Seção 2 para tabela `culturas_anuais`.
- */
-export interface CulturaAnual {
-    pmo_id?: string;
-    produto: string;
-    area_plantada: number;
-    unidade_area: string;
-    producao_estimada: number;
-    unidade_producao: string;
-    data_plantio: string | null;
-    previsao_colheita: string | null;
-}
-
-/**
- * Insumo de manejo extraído da Seção 8 para tabela `pmo_manejo`.
- */
-export interface ManejoInsumo {
-    id?: string;
-    pmo_id?: string;
-    insumo: string;
-    fonte: string;
-    quantidade: string;
-    dose_valor?: number; // Nova coluna para valor numérico
-    dose_unidade?: string; // Nova coluna para unidade
-    metodo_aplicacao: string;
-    talhoes_aplicados: { local: string } | null;
-    data_aplicacao: string | null;
 }
 
 // ==================================================================

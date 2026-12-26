@@ -1,11 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Mail, Phone, Shield, Save, Camera, Lock, ArrowLeft } from 'lucide-react';
+import { User, Mail, Phone, Shield, MessageCircle, Save, Camera, Lock, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchUserProfile, updateUserProfile, uploadAvatar, obterUrlAssinadaAvatar } from '../services/profileService';
 import { formatarTelefone } from '../utils/masks';
 import { useAppNavigation } from '../hooks/navigation/useAppNavigation';
 import { toast } from 'react-toastify';
+import type { PreferenciaResposta } from '../domain/pmo/pmoTypes';
 import { emailVisivel } from '../utils/emailTecnico';
+
+const RESPOSTAS = [
+    { valor: 'texto', nome: 'Só texto', explicacao: 'Gasta menos internet' },
+    { valor: 'audio', nome: 'Texto e áudio', explicacao: 'O áudio vem junto com o texto' }
+] as const;
 
 const ProfilePage: React.FC = () => {
     const { user } = useAuth();
@@ -21,10 +27,12 @@ const ProfilePage: React.FC = () => {
         telefone: '',
         role: 'user',
         email: emailVisivel(user?.email),
-        avatar_url: ''
+        avatar_url: '',
+        preferencia_resposta: 'texto' as PreferenciaResposta
     });
     /** Como veio do banco. Só um número que a pessoa mudou é regravado. */
     const telefoneSalvo = useRef('');
+    const formatoSalvo = useRef<PreferenciaResposta>('texto');
     const [avatarSrc, setAvatarSrc] = useState<string | null>(null);
 
     useEffect(() => {
@@ -35,12 +43,15 @@ const ProfilePage: React.FC = () => {
                 const result = await fetchUserProfile(user.id);
                 if (result.success && result.data) {
                     telefoneSalvo.current = result.data.telefone || '';
+                    // Quem nunca escolheu recebe só texto (o padrão do bot).
+                    formatoSalvo.current = result.data.preferencia_resposta === 'audio' ? 'audio' : 'texto';
                     setFormData(prev => ({
                         ...prev,
                         nome: result.data?.nome || '',
                         telefone: formatarTelefone(result.data?.telefone || ''),
                         role: (result.data as any).role || 'user',
-                        avatar_url: result.data?.avatar_url || ''
+                        avatar_url: result.data?.avatar_url || '',
+                        preferencia_resposta: formatoSalvo.current
                     }));
                 }
             } catch (error) {
@@ -87,16 +98,20 @@ const ProfilePage: React.FC = () => {
             return;
         }
 
+        const formatoMudou = formData.preferencia_resposta !== formatoSalvo.current;
+
         setSaving(true);
         try {
             const result = await updateUserProfile(user.id, {
                 nome: formData.nome,
                 ...(telefoneMudou && { telefone: phoneDigits }),
-                avatar_url: formData.avatar_url
+                avatar_url: formData.avatar_url,
+                ...(formatoMudou && { preferencia_resposta: formData.preferencia_resposta })
             });
 
             if (result.success) {
                 if (telefoneMudou) telefoneSalvo.current = phoneDigits;
+                formatoSalvo.current = formData.preferencia_resposta;
                 toast.success('Perfil atualizado com sucesso!');
             } else {
                 toast.error(result.error || 'Erro ao atualizar perfil');
@@ -300,6 +315,35 @@ const ProfilePage: React.FC = () => {
                                     </p>
                                 </div>
                             </div>
+
+                            {/* Como o bot responde */}
+                            <fieldset className="space-y-2">
+                                <legend className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                    <MessageCircle size={16} className="text-slate-400" />
+                                    Respostas do bot no WhatsApp
+                                </legend>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    {RESPOSTAS.map(({ valor, nome, explicacao }) => (
+                                        <label
+                                            key={valor}
+                                            className="flex items-start gap-3 min-h-11 px-4 py-3 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-green-500 has-[:checked]:bg-green-50"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="preferencia_resposta"
+                                                value={valor}
+                                                checked={formData.preferencia_resposta === valor}
+                                                onChange={handleChange}
+                                                className="mt-1 accent-green-600"
+                                            />
+                                            <span>
+                                                <span className="block text-sm font-semibold text-slate-700">{nome}</span>
+                                                <span className="block text-xs text-slate-500">{explicacao}</span>
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </fieldset>
 
                             {/* Account Type (Read-only) */}
                             <div className="space-y-2">

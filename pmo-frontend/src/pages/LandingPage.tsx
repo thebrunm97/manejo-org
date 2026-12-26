@@ -31,24 +31,25 @@ const HeroVisualStack: React.FC = () => {
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        const elemento = containerRef.current;
+        if (!elemento) return;
+
+        const timers: ReturnType<typeof setTimeout>[] = [];
         const observer = new IntersectionObserver(
-            (entries) => {
-                const [entry] = entries;
-                if (entry.isIntersecting) {
-                    setTimeout(() => setChatStep(1), 600);
-                    setTimeout(() => setChatStep(2), 2200);
-                    setTimeout(() => setChatStep(3), 3800);
-                    setTimeout(() => setChatStep(4), 5400);
-                    setTimeout(() => setChatStep(5), 7200);
-                    setTimeout(() => setChatStep(6), 9000);
-                }
+            ([entry]) => {
+                if (!entry.isIntersecting) return;
+                observer.disconnect();
+                [600, 2200, 3800, 5400, 7200, 9000].forEach((ms, i) => {
+                    timers.push(setTimeout(() => setChatStep(i + 1), ms));
+                });
             },
             { threshold: 0.1 }
         );
+        observer.observe(elemento);
 
-        if (containerRef.current) observer.observe(containerRef.current);
         return () => {
-            if (containerRef.current) observer.unobserve(containerRef.current);
+            observer.disconnect();
+            timers.forEach(clearTimeout);
         };
     }, []);
 

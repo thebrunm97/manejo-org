@@ -26,11 +26,9 @@ class DebugErrorBoundary extends Component<DebugErrorBoundaryProps, DebugErrorBo
     }
 
     componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-        console.group(`🔥 DEBUG ERROR in ${this.props.name}`);
         console.error('Error:', error.toString());
         console.error('Error Stack:', error.stack);
         console.error('Component Stack:', errorInfo.componentStack);
-        console.groupEnd();
     }
 
     render(): ReactNode {

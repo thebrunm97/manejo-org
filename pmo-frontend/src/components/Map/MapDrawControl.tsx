@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import { useControl } from 'react-map-gl/maplibre';
 import type { ControlPosition } from 'react-map-gl/maplibre';
@@ -13,22 +13,21 @@ type DrawControlProps = ConstructorParameters<typeof MapboxDraw>[0] & {
   getDrawInstance?: (instance: MapboxDraw) => void;
 };
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export default function MapDrawControl(props: DrawControlProps) {
-  const draw = useMemo(() => new MapboxDraw({
+  // Uma instância por montagem: recriá-la apagaria o desenho em andamento.
+  const [draw] = useState(() => new MapboxDraw({
     displayControlsDefault: props.displayControlsDefault !== undefined ? props.displayControlsDefault : false,
     controls: props.controls || { polygon: true, trash: true },
     defaultMode: props.defaultMode || 'simple_select',
     styles: mapLibreDrawStyle,
     touchBuffer: 25,
     clickBuffer: 12
-  }), []);
+  }));
 
+  const { getDrawInstance } = props;
   useEffect(() => {
-    if (props.getDrawInstance) {
-      props.getDrawInstance(draw);
-    }
-  }, [draw, props.getDrawInstance]);
+    getDrawInstance?.(draw);
+  }, [draw, getDrawInstance]);
 
   useControl<any>(
     () => draw,

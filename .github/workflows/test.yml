@@ -19,7 +19,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: pmo-frontend/package-lock.json
 
@@ -27,7 +27,10 @@ jobs:
         run: npm ci
 
       - name: Type check
-        run: npx tsc --noEmit -p .
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
 
       # Endereço fictício: o supabaseClient exige as variáveis, e os testes não acessam a rede.
       - name: Run unit tests

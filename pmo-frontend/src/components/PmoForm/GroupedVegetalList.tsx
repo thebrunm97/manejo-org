@@ -4,7 +4,6 @@
 import React, { useCallback, useState, useEffect } from 'react';
 import { ChevronDown, Trash2, PlusCircle, Sprout, MapPin, Download, Info } from 'lucide-react';
 
-// @ts-ignore - Legacy JS component
 import SeletorLocalizacaoSaf from './SeletorLocalizacaoSaf';
 import { useVegetalGrouping } from '../../hooks/pmo/useVegetalGrouping';
 import VegetalImportDialog from './VegetalImportDialog';

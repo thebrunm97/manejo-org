@@ -138,13 +138,6 @@ const SeletorLocalizacaoSaf: React.FC<SeletorLocalizacaoSafProps> = ({
         }));
     }, [canteiros, busca, filterType]);
 
-    useEffect(() => {
-        if (process.env.NODE_ENV === 'development') {
-            const typesFound = [...new Set(canteirosFiltrados.map(l => l.tipo))];
-            console.log('[SeletorLocalizacaoSaf] Types found in filtered list:', typesFound);
-        }
-    }, [canteirosFiltrados]);
-
     // Handlers
     const handleSelect = (canteiro: Canteiro) => {
         const talhao = talhoes.find(t => t.id === selectedTalhaoId);

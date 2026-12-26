@@ -81,6 +81,5 @@ export function useMapDataUsageTracking(mapId: string = 'farm-map') {
             window.removeEventListener('pagehide', onPageHide);
             flush('unmount');
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mapId]);
 }

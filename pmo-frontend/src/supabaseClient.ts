@@ -7,8 +7,6 @@ import * as Sentry from "@sentry/react";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
 
-console.log('[SupabaseClient] Initializing...', { hasUrl: !!supabaseUrl, hasKey: !!supabaseAnonKey });
-
 // Verificação de segurança
 if (!supabaseUrl || !supabaseAnonKey) {
   const errMsg = 'Variáveis de ambiente do Supabase não encontradas!';
@@ -53,6 +51,5 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: true
   }
 });
-console.log('[SupabaseClient] Client created:', !!supabase);
 
 

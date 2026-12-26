@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { Building, Users, UserPlus, Trash2, ArrowLeft, Loader2, Search, MapPin, Scale, TrendingUp, Plus, ClipboardList } from 'lucide-react';
@@ -26,7 +26,7 @@ const OrganizacaoDetailsPage: React.FC = () => {
     const [isLinking, setIsLinking] = useState(false);
     const [propToUnlink, setPropToUnlink] = useState<number | null>(null);
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         if (!slug) return;
         setIsLoading(true);
         
@@ -67,11 +67,11 @@ const OrganizacaoDetailsPage: React.FC = () => {
         }
         
         setIsLoading(false);
-    };
+    }, [slug]);
 
     useEffect(() => {
         loadData();
-    }, [slug]);
+    }, [loadData]);
 
     const loadPropriedades = async () => {
         // Obter todas as propriedades (contexto administrativo pode precisar de ajuste global, mas para MVP usamos as do user se ele for o gestor)

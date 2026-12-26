@@ -15,8 +15,6 @@
 
 import type {
     PMOFormData,
-    CulturaAnual,
-    ManejoInsumo,
     TableConfig
 } from './pmoTypes';
 
@@ -259,65 +257,4 @@ export function cleanFormDataForSubmission(data: PMOFormData): PMOFormData {
     }
 
     return cleanedData as unknown as PMOFormData;
-}
-
-// ==================================================================
-// ||                   DATA EXTRACTORS                            ||
-// ==================================================================
-
-/**
- * Extrai culturas anuais da Seção 2 para a tabela relacional `culturas_anuais`.
- * 
- * @param formData - form_data completo do PMO
- * @param pmoId - ID do PMO (FK)
- * @returns Array de CulturaAnual prontos para insert
- */
-export function extractCulturasAnuais(formData: PMOFormData): CulturaAnual[] {
-    const secao2 = formData.secao_2_atividades_produtivas_organicas as Record<string, unknown>;
-    const producaoVegetal = secao2?.producao_primaria_vegetal as Record<string, unknown>;
-    const produtos = producaoVegetal?.produtos_primaria_vegetal as Record<string, unknown>[];
-
-    if (!Array.isArray(produtos) || produtos.length === 0) {
-        return [];
-    }
-
-    return produtos
-        .filter(item => !isRowEmpty(item))
-        .map(item => ({
-            produto: String(item.produto || ''),
-            area_plantada: parseToFloatOrNull(item.area_plantada) ?? 0,
-            unidade_area: String(item.area_plantada_unidade || ''),
-            producao_estimada: parseToFloatOrNull(item.producao_esperada_ano) ?? 0,
-            unidade_producao: String(item.producao_unidade || ''),
-            data_plantio: null,
-            previsao_colheita: null
-        }));
-}
-
-/**
- * Extrai insumos de manejo da Seção 8 para a tabela relacional `pmo_manejo`.
- * 
- * @param formData - form_data completo do PMO
- * @param pmoId - ID do PMO (FK)
- * @returns Array de ManejoInsumo prontos para upsert
- */
-export function extractManejoInsumos(formData: PMOFormData): ManejoInsumo[] {
-    const secao8 = formData.secao_8_insumos_equipamentos as Record<string, unknown>;
-    const insumos = secao8?.insumos_melhorar_fertilidade as Record<string, unknown>[];
-
-    if (!Array.isArray(insumos) || insumos.length === 0) {
-        return [];
-    }
-
-    return insumos
-        .filter(item => !isRowEmpty(item))
-        .map(item => ({
-            id: (item.id || item._id) as string | undefined,
-            insumo: String(item.produto_ou_manejo || ''),
-            fonte: String(item.procedencia || ''),
-            quantidade: String(item.dosagem || ''),
-            metodo_aplicacao: String(item.quando || ''),
-            talhoes_aplicados: item.onde ? { local: String(item.onde) } : null,
-            data_aplicacao: null
-        }));
 }

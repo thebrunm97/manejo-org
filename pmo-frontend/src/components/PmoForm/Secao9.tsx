@@ -19,7 +19,8 @@ interface Secao9Props {
 const LISTAS = ['sementes_mudas_organicas', 'sementes_mudas_nao_organicas', 'sementes_mudas_nao_informadas'] as const;
 const listaDe = (organico?: boolean | null) => organico == null ? LISTAS[2] : organico ? LISTAS[0] : LISTAS[1];
 
-const genId = () => `item_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+const genId = () => crypto.randomUUID();
+const ehUuid = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 const iCls = "w-full border border-gray-300 rounded-md p-2.5 text-sm focus:ring-1 focus:ring-green-500 focus:border-green-500";
 const lCls = "text-xs font-medium text-gray-600 mb-1 block";
 const taCls = "w-full border border-gray-300 rounded-md p-3 text-sm focus:ring-1 focus:ring-green-500 focus:border-green-500 resize-y";
@@ -198,7 +199,8 @@ const Secao9: React.FC<Secao9Props> = ({ data, onSectionChange, pmoId }) => {
             } else {
                 const { data: newRow, error: insErr } = await supabase.rpc('create_propagacao_item', {
                     p_pmo_id: Number(pmoId),
-                    p_payload: rowTarget
+                    // O mesmo id a cada tentativa: repetir o envio não duplica.
+                    p_payload: ehUuid(ei._id) ? { ...rowTarget, id: ei._id } : rowTarget
                 });
                 if (insErr) throw insErr;
                 if (newRow) insertedId = (newRow as any).id;

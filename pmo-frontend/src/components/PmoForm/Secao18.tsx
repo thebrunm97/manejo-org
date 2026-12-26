@@ -21,11 +21,10 @@ const Secao18: React.FC<Secao18Props> = ({ data, onSectionChange }) => {
     const [docDescription, setDocDescription] = useState('');
 
     React.useEffect(() => {
-        if (currentAsset && !docName) {
-            const parts = currentAsset.name.split('.');
-            if (parts.length > 1) parts.pop();
-            setDocName(parts.join('.'));
-        }
+        if (!currentAsset) return;
+        const parts = currentAsset.name.split('.');
+        if (parts.length > 1) parts.pop();
+        setDocName(atual => atual || parts.join('.'));
     }, [currentAsset]);
 
     const handleConfirmUpload = async () => {

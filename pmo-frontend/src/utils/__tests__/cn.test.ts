@@ -7,7 +7,8 @@ describe('cn utility', () => {
     });
 
     it('should handle conditional class names', () => {
-        expect(cn('class1', true && 'class2', false && 'class3')).toBe('class1 class2');
+        const [ligada, desligada] = [true, false];
+        expect(cn('class1', ligada && 'class2', desligada && 'class3')).toBe('class1 class2');
     });
 
     it('should merge tailwind classes correctly using tailwind-merge', () => {

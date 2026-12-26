@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { CadernoCampoRecord, ActivityType } from '../types/CadernoTypes';
 import { cadernoService } from '../services/cadernoService';
 import { EVENTO_FILA_ENVIADA } from '../utils/filaOffline';
+import { campoDaData, diaDoCampo } from '../utils/datas';
 
 export interface FieldDiaryFilters {
     dataInicio: string;
@@ -126,11 +127,11 @@ export const useFieldDiary = (pmoId?: number | null, propriedadeId?: number): Us
 
             // 5. Date Range
             if (filters.dataInicio) {
-                const regYMD = new Date(reg.data_registro).toISOString().split('T')[0];
+                const regYMD = diaDoCampo(campoDaData(reg.data_registro));
                 if (regYMD < filters.dataInicio) return false;
             }
             if (filters.dataFim) {
-                const regYMD = new Date(reg.data_registro).toISOString().split('T')[0];
+                const regYMD = diaDoCampo(campoDaData(reg.data_registro));
                 if (regYMD > filters.dataFim) return false;
             }
 

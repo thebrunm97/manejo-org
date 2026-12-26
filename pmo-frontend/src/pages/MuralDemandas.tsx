@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../supabaseClient';
 import { CURRENCY_SYMBOL } from '../utils/currency';
 import { 
@@ -38,8 +38,9 @@ const MuralDemandas: React.FC = () => {
     const [confirmandoRetirada, setConfirmandoRetirada] = useState(false);
     const [retirando, setRetirando] = useState(false);
 
-    const fetchMural = async () => {
-        if (!currentPropriedade) {
+    const propriedadeId = currentPropriedade?.id;
+    const fetchMural = useCallback(async () => {
+        if (!propriedadeId) {
             setLoading(false);
             return;
         }
@@ -48,7 +49,7 @@ const MuralDemandas: React.FC = () => {
             const { data: vinculos, error: vError } = await supabase
                 .from('organizacao_membros')
                 .select('organizacao_id')
-                .eq('propriedade_id', currentPropriedade.id);
+                .eq('propriedade_id', propriedadeId);
 
             if (vError) throw vError;
 
@@ -69,17 +70,17 @@ const MuralDemandas: React.FC = () => {
 
             if (error) throw error;
             setDemandas(data || []);
-            setMinhasOfertas(await buscarMinhasOfertas(currentPropriedade.id));
+            setMinhasOfertas(await buscarMinhasOfertas(propriedadeId));
         } catch (error: any) {
             toast.error('Erro ao carregar mural: ' + error.message);
         } finally {
             setLoading(false);
         }
-    };
+    }, [propriedadeId]);
 
     useEffect(() => {
         fetchMural();
-    }, [currentPropriedade?.id]);
+    }, [fetchMural]);
 
     const fecharDetalhes = () => {
         setIsDetailModalOpen(false);

@@ -365,7 +365,7 @@ export const useRecordValidation = () => {
             errors: newErrors,
             organicWarning: warning
         };
-    }, [validatePlantio, validateManejo, validateColheita, validateOutro]);
+    }, [validatePlantio, validateManejo, validateColheita, validateOutro, validateLimpeza, validateCompostagem, validateCompras, validateVendas]);
 
     /**
      * Clears a specific error field.

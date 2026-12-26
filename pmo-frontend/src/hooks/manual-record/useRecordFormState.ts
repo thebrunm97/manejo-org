@@ -452,7 +452,6 @@ export const useRecordFormState = ({
             // Creation mode - RESET EVERYTHING to ensure no leakage
             resetAllDrafts();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, recordToEdit, resetAllDrafts]);
 
     return {
