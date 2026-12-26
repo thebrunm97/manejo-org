@@ -169,4 +169,26 @@ describe('Componente TabelaDinamica (Cards/Accordion)', () => {
     expect(screen.getByText('Nome do Produto')).toBeInTheDocument();
     expect(screen.getByText('Quantidade')).toBeInTheDocument();
   });
+
+  test('ao sair do campo, entrega na hora o que foi digitado', () => {
+    const mudou = vi.fn();
+    render(
+      <TabelaDinamica
+        columns={mockColumns}
+        data={[{ id: '1', produto: 'TOMATE', quantidade: '10' }]}
+        onDataChange={mudou}
+        itemName="Produto"
+      />
+    );
+    fireEvent.click(screen.getByTitle('Expandir'));
+    const campo = screen.getByDisplayValue('10');
+
+    fireEvent.blur(campo); // só passou pelo campo
+    expect(mudou).not.toHaveBeenCalled();
+
+    fireEvent.change(campo, { target: { value: '25' } });
+    fireEvent.blur(campo);
+    expect(mudou).toHaveBeenCalledTimes(1);
+    expect(mudou.mock.calls[0][0][0].quantidade).toBe('25');
+  });
 });
