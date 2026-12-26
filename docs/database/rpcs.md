@@ -213,6 +213,10 @@ Item de semente ou muda da seção 9 do plano. Com `id` (uuid) no payload, repet
 ### `toggle_bot_pause(p_phone text, p_paused boolean)` e `get_bot_pause_status(p_phone text)`
 Pausam o bot para um telefone (Monitor ao Vivo). Só a administração pausa e consulta; o bot consulta com a chave de serviço. Sem login, ninguém executa.
 
+### `salvar_plano(p_id bigint, p_dados jsonb, p_secoes jsonb, p_base jsonb)`
+Como o aplicativo salva um plano existente, pelo gateway Go. `p_dados` aceita `nome_identificador` e `status`; `p_secoes` são só as seções alteradas, e `p_base` as mesmas seções como foram lidas. Devolve `{"status":"salvo"}` ou, se alguma mudou no servidor desde a leitura, `{"status":"conflito","secoes":{...}}` com a versão do servidor, sem gravar nada. `update_pmo`, que regrava o plano inteiro, fica para versões antigas do aplicativo.
+- **Exemplo:** `SELECT public.salvar_plano(1, '{"status":"RASCUNHO"}', '{"secao_16_sac":{}}', '{}');`
+
 ### `plano_para_conversa(p_pmo_id bigint, p_pessoa uuid)`
 Só o bot (`service_role`), e só para a pessoa dona do plano. Devolve o que a conversa do plano de manejo precisa: `nome`, `secoes` (11, 12, 14, 15 e 16), `rascunho` e `caderno` (contagens do último ano e até 5 compradores, para sugerir respostas).
 

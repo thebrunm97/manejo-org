@@ -29,6 +29,7 @@ import {
 // Service Layer
 import {
     fetchPmoById,
+    salvarAlteracoes,
     updatePmo
 } from '../../services/pmoService';
 
@@ -46,7 +47,7 @@ import {
     tirarVersaoAntigaDaFila
 } from '../../utils/filaOffline';
 import { initialFormData } from '../../utils/formData';
-import { deepMerge } from '../../utils/deepMerge';
+import { abrirPlano, iguais, MSG_CONFLITO, secoesAlteradas, type Secoes } from '../../utils/planoPorSecao';
 
 // ==================================================================
 // ||                        TYPES                                 ||
@@ -91,6 +92,15 @@ export interface UsePmoFormLogicReturn {
     // ─────────────────────────────────────────────────────────────────
     saveDraft: () => Promise<SaveResult>;
     submitFinal: () => Promise<SaveResult>;
+    /** Seções mudadas aqui e também no servidor. A pessoa escolhe qual vale. */
+    conflito: ConflitoDoPlano | null;
+    resolverConflito: (escolhas: Record<string, 'daqui' | 'servidor'>) => Promise<SaveResult>;
+    adiarConflito: () => void;
+}
+
+export interface ConflitoDoPlano {
+    status: PmoStatus;
+    secoes: { chave: string; daqui: unknown; doServidor: unknown }[];
 }
 
 // ==================================================================
@@ -142,6 +152,14 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
     const [editablePmoId, setEditablePmoId] = useState<string | null>(null);
     /** Id local dado a um plano novo aberto nesta tela: o conteúdo já está aqui. */
     const idCriadoAqui = useRef<string | null>(null);
+    /**
+     * O plano como veio do servidor. É com ele que se sabe o que mudou aqui.
+     * null: veio da fila de uma versão antiga do app, que não o guardava.
+     */
+    const base = useRef<Secoes | null>({});
+    /** O último conteúdo posto na fila: se ele já subiu, não é mudança de outra pessoa. */
+    const postoNaFila = useRef<Secoes>({});
+    const [conflito, setConflito] = useState<ConflitoDoPlano | null>(null);
 
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -182,6 +200,8 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
             setEditablePmoId(pmoId);
         } else {
             idCriadoAqui.current = null;
+            base.current = {};
+            postoNaFila.current = {};
             setIsEditMode(false);
             setEditablePmoId(null);
             setFormData(initialFormData as PMOFormData);
@@ -201,7 +221,9 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
                 const naFila = await localDb.get(editablePmoId, SYNC_QUEUE_STORE);
                 const offlineData = naFila?.payload;
                 if (offlineData) {
-                    setFormData(deepMerge(initialFormData, offlineData.form_data));
+                    base.current = offlineData.base ?? null;
+                    postoNaFila.current = offlineData.form_data ?? {};
+                    setFormData(abrirPlano(offlineData.form_data));
                     setNomeIdentificadorState(offlineData.nome_identificador);
                 } else {
                     // Fetch from server
@@ -213,7 +235,9 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
                     }
 
                     if (result.data) {
-                        setFormData(deepMerge(initialFormData, result.data.form_data));
+                        base.current = (result.data.form_data ?? {}) as unknown as Secoes;
+                        postoNaFila.current = {};
+                        setFormData(abrirPlano(result.data.form_data));
                         setNomeIdentificadorState(result.data.nome_identificador);
                     }
                 }
@@ -263,7 +287,7 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
     // PERSISTENCE
     // ─────────────────────────────────────────────────────────────────
 
-    const saveInternal = useCallback(async (status: PmoStatus): Promise<SaveResult> => {
+    const saveInternal = useCallback(async (status: PmoStatus, conteudo: PMOFormData = formData): Promise<SaveResult> => {
         // Prevent multiple simultaneous saves
         if (isSaving) {
             console.warn('[usePmoFormLogic] Save already in progress, ignoring duplicate call');
@@ -282,7 +306,7 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
 
         const dados = {
             nome_identificador: nomeIdentificador,
-            form_data: cleanFormDataForSubmission(formData),
+            form_data: cleanFormDataForSubmission(conteudo),
             status
         };
         // Um plano novo recebe o id local UMA vez: é a chave com que o servidor
@@ -292,8 +316,21 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
         if (ehNovo && !editablePmoId) idCriadoAqui.current = pmoIdToSave;
 
         const guardarNoAparelho = async () => {
-            await enfileirar('PMODATA_SAVE', { ...dados, id: pmoIdToSave }, userId);
+            await enfileirar('PMODATA_SAVE', { ...dados, id: pmoIdToSave, ...(!ehNovo && base.current && { base: base.current }) }, userId);
+            postoNaFila.current = dados.form_data as unknown as Secoes;
             if (!editablePmoId) setEditablePmoId(pmoIdToSave);
+        };
+
+        const atualizar = async (id: string): Promise<SaveResult> => {
+            if (!base.current) return updatePmo(id, dados);
+            let result = await salvarAlteracoes(id, dados, base.current);
+            const deles = Object.entries(result.conflito ?? {});
+            if (deles.length && deles.every(([chave, valor]) => iguais(valor, postoNaFila.current[chave]))) {
+                // A versão anterior, daqui mesmo, subiu pela fila com o plano aberto.
+                base.current = { ...base.current, ...result.conflito };
+                result = await salvarAlteracoes(id, dados, base.current);
+            }
+            return result;
         };
 
         try {
@@ -315,12 +352,15 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
             // ── Com internet ─────────────────────────────────────────
             setSaveStatus('Salvando na nuvem...');
             try {
+                let mudouLa: Secoes | undefined;
                 const pmoIdSalvo = await comTrava(pmoIdToSave, async () => {
                     let id = pmoIdToSave;
                     if (ehNovo) {
                         id = await criarPlanoUmaVez(pmoIdToSave, dados);
                     } else {
-                        const result = await updatePmo(pmoIdToSave, dados);
+                        const result = await atualizar(pmoIdToSave);
+                        mudouLa = result.conflito;
+                        if (mudouLa) return id;
                         if (!result.success) {
                             throw Object.assign(new Error(result.error), {
                                 code: result.errorCode,
@@ -331,6 +371,24 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
                     await tirarVersaoAntigaDaFila(pmoIdToSave);
                     return id;
                 });
+
+                if (mudouLa) {
+                    // Fica no aparelho até a pessoa escolher, mesmo se ela sair.
+                    await guardarNoAparelho();
+                    setSaveStatus('');
+                    setConflito({
+                        status,
+                        secoes: Object.entries(mudouLa).map(([chave, doServidor]) => ({
+                            chave, doServidor, daqui: (dados.form_data as unknown as Secoes)[chave]
+                        }))
+                    });
+                    return { success: false, error: MSG_CONFLITO, conflito: mudouLa };
+                }
+                // As seções que não mudaram aqui continuam como foram lidas: se
+                // mudaram lá, um salvamento futuro precisa perceber.
+                if (base.current) {
+                    base.current = { ...base.current, ...secoesAlteradas(dados.form_data, base.current) };
+                }
 
                 if (ehNovo) {
                     navigate(`/pmo/${pmoIdSalvo}/editar`, { replace: true });
@@ -380,6 +438,26 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
     const saveDraft = useCallback(() => saveInternal('RASCUNHO'), [saveInternal]);
     const submitFinal = useCallback(() => saveInternal('CONCLUÍDO'), [saveInternal]);
 
+    const resolverConflito = useCallback(async (escolhas: Record<string, 'daqui' | 'servidor'>) => {
+        if (!conflito) return { success: false, error: MSG_CONFLITO };
+        const doServidor = Object.fromEntries(conflito.secoes.map(s => [s.chave, s.doServidor]));
+        const aberto = abrirPlano(doServidor) as unknown as Secoes;
+        const novo = { ...formData } as unknown as Secoes;
+        for (const { chave } of conflito.secoes) {
+            if (escolhas[chave] === 'servidor') novo[chave] = aberto[chave];
+        }
+        // A pessoa viu a versão do servidor: é dela que se parte agora.
+        base.current = { ...base.current, ...doServidor };
+        setFormData(novo as unknown as PMOFormData);
+        setConflito(null);
+        return saveInternal(conflito.status, novo as unknown as PMOFormData);
+    }, [conflito, formData, saveInternal]);
+
+    const adiarConflito = useCallback(() => {
+        setConflito(null);
+        setError('O plano ainda não foi para a nuvem: falta escolher qual versão vale. Nada se perdeu, ele está guardado neste aparelho. Toque em salvar para escolher.');
+    }, []);
+
     // ─────────────────────────────────────────────────────────────────
     // RETURN
     // ─────────────────────────────────────────────────────────────────
@@ -408,7 +486,10 @@ export function usePmoFormLogic(options: UsePmoFormLogicOptions = {}): UsePmoFor
 
         // Persistence
         saveDraft,
-        submitFinal
+        submitFinal,
+        conflito,
+        resolverConflito,
+        adiarConflito
     };
 }
 

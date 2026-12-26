@@ -31,6 +31,12 @@ export const changelogData: ChangelogEntry[] = [
                     "O que já está no seu caderno vira sugestão de resposta.",
                     "Cada parte só é salva depois do seu SIM. Dá para parar e continuar outro dia."
                 ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Salvar o plano no aplicativo não apaga mais o que mudou pelo WhatsApp ou em outro aparelho. Se a mesma parte mudou nos dois, você escolhe qual vale."
+                ]
             }
         ]
     },

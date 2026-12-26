@@ -12,6 +12,7 @@ import { ArrowLeft, Printer, X, Loader2 } from 'lucide-react';
 import { useIsMobile } from '../hooks/useIsMobile';
 
 // Hook with all business logic
+import EscolherVersaoDoPlano from '../components/PmoForm/EscolherVersaoDoPlano';
 import { usePmoFormLogic } from '../hooks/pmo/usePmoFormLogic';
 
 // Validation functions (still needed for section config)
@@ -89,7 +90,10 @@ const PmoFormPage: React.FC = () => {
         prevStep,
         clearError,
         saveDraft,
-        submitFinal
+        submitFinal,
+        conflito,
+        resolverConflito,
+        adiarConflito
     } = usePmoFormLogic();
 
     // ─────────────────────────────────────────────────────────────────
@@ -172,8 +176,9 @@ const PmoFormPage: React.FC = () => {
     const handleSubmitFinal = async () => { await depoisDeConfirmar('submitFinal'); };
 
     const handleSaveAndExit = async () => {
-        await depoisDeConfirmar('saveDraft');
+        const result = await depoisDeConfirmar('saveDraft');
         setConfirmExitOpen(false);
+        if (result.conflito) return; // falta escolher qual versão vale
         navigate('/dashboard');
     };
 
@@ -308,6 +313,8 @@ const PmoFormPage: React.FC = () => {
                     isPrevDisabled={isLoading || isSaving || currentStep === 1}
                 />
             )}
+
+            {conflito && <EscolherVersaoDoPlano conflito={conflito} onEscolher={resolverConflito} onDepois={adiarConflito} />}
 
             {/* Sections Modal */}
             <SectionsModal

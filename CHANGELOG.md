@@ -12,6 +12,9 @@ Agora o assistente preenche partes do plano com você, conversando.
 * O que já está no seu caderno vira sugestão de resposta.
 * Cada parte só é salva depois do seu SIM. Dá para parar e continuar outro dia.
 
+### 🐛 Correções
+* Salvar o plano no aplicativo não apaga mais o que mudou pelo WhatsApp ou em outro aparelho. Se a mesma parte mudou nos dois, você escolhe qual vale.
+
 ## [0.28.0] - 2026-12-26 - "Tutorial em todas as seções"
 
 O passo a passo que já existia no painel, no caderno e no mapa chegou às outras telas do menu.

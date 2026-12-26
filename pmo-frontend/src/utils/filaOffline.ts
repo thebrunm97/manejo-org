@@ -7,7 +7,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { localDb, SYNC_QUEUE_STORE, type SyncQueueItem, type TipoItemFila } from './db';
 import { cadernoService } from '../services/cadernoService';
-import { createPmo, updatePmo } from '../services/pmoService';
+import { createPmo, salvarAlteracoes, updatePmo } from '../services/pmoService';
 import type { PmoPayload, SaveResult } from '../domain/pmo/pmoTypes';
 
 const PREFIXO = 'offline_';
@@ -160,14 +160,17 @@ export async function criarPlanoUmaVez(idLocal: string, dados: Omit<PmoPayload, 
 
 /** Envia um item ao servidor. Lança o erro original quando não consegue. */
 export async function enviarItem(item: SyncQueueItem): Promise<void> {
-    // `synced` e `updated_at` são de uso local.
-    const { id, synced: _synced, updated_at: _updatedAt, ...payload } = item.payload;
+    // `synced`, `updated_at` e `base` (o plano como veio do servidor) são de uso local.
+    const { id, synced: _synced, updated_at: _updatedAt, base, ...payload } = item.payload;
 
     if (item.type === 'PMODATA_SAVE') {
         if (ehIdLocal(id)) {
             await criarPlanoUmaVez(id, payload as Omit<PmoPayload, 'id'>);
         } else {
-            const result = await updatePmo(id, payload as Partial<PmoPayload>);
+            // Sem `base`: item de versão antiga do app, que só sabia mandar o plano inteiro.
+            const result = base
+                ? await salvarAlteracoes(id, payload as Omit<PmoPayload, 'id'>, base)
+                : await updatePmo(id, payload as Partial<PmoPayload>);
             if (!result.success) throw erroDoSalvamento(result);
         }
         return;
