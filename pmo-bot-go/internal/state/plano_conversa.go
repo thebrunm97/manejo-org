@@ -49,6 +49,28 @@ var (
 
 func pedePlano(body string) bool { return rePedePlano.MatchString(respostaCurta(body)) }
 
+// Quem não conhece o comando pede do seu jeito ("preciso de ajuda com os papéis
+// do plano"). Aqui vale por trecho, então só fora de uma conversa em andamento.
+var (
+	reFalaDoPlano   = regexp.MustCompile(`\b(planos? de manejo|plano (organico|da certificacao|de certificacao)|(papel|papeis|papelada|formulario|documento|documentos) do (meu )?(plano|organico))\b`)
+	reQuerPreencher = regexp.MustCompile(`\b(ajuda|ajudar|ajude|preench\w*|completar|completo|terminar|termino|comecar|comeco|continuar|continuo|retomar|atualizar|atualizo|atualiza|fazer|faco|montar|monto|escrever|elaborar|falta|faltam|faltando)\b`)
+	// Já tem quem atenda: incluir cultura, arquivo, lembrete e registro.
+	rePlanoDeOutroTipo = regexp.MustCompile(`\b(inclu\w*|adicion\w*|acrescent\w*|coloca|colocar|bota|botar|poe|tira|tirar|remov\w*|pdf|imprim\w*|baixar|lembr\w*|avis\w*)\b`)
+)
+
+const msgOfertaPlano = "📋 Se quiser preencher o seu plano comigo, mande *plano de manejo*. Eu mostro as partes e faço uma pergunta por vez."
+
+func falaDoPlano(body string) bool {
+	r := respostaCurta(body)
+	return reFalaDoPlano.MatchString(r) && !rePlanoDeOutroTipo.MatchString(r) && !reOutroAssunto.MatchString(r)
+}
+
+// querPreencherPlano: a lista das partes é a resposta. "O que é o plano de
+// manejo?" só fala do plano: a IA explica, e a oferta vem depois.
+func querPreencherPlano(body string) bool {
+	return pedePlano(body) || (falaDoPlano(body) && reQuerPreencher.MatchString(respostaCurta(body)))
+}
+
 // conversaPlano vai no contexto da FSM.
 type conversaPlano struct {
 	PmoID int64  `json:"pmo_id"`
