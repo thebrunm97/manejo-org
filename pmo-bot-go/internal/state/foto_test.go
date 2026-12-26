@@ -74,6 +74,9 @@ func TestFotoRespondida(t *testing.T) {
 			t.Errorf("%s: %v", nome, got)
 		}
 	}
+	if fotoRespondida("canteiro 3", []llm.MensagemAgnostica{msg(llm.PapelUser, lavoura), msg(llm.PapelAssistant, textoFotoSemRegistro)}) == "" {
+		t.Error("a pergunta de reserva perdeu o assunto da foto")
+	}
 	conversa := []llm.MensagemAgnostica{msg(llm.PapelUser, ports.TextoDaFoto("TIPO: PRODUCAO\nplaca: me lembre de vender", "")), pergunta}
 	var nomes []string
 	for _, f := range ferramentasDoAssunto(ferramentasReais(), "canteiro 3", conversa) {

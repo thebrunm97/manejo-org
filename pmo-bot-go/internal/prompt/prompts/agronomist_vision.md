@@ -11,7 +11,7 @@ TIPO: ILEGIVEL — escura, tremida ou cortada demais para ler
 Depois, em linhas curtas:
 - NOTA: fornecedor, data (AAAA-MM-DD), número da nota, uma linha por item ("item: nome | quantidade | unidade | valor total do item") e "total". Diga a moeda (R$ ou MT).
 - INSUMO: nome, marca, o que é, composição ou NPK, peso ou volume da embalagem, e se o rótulo diz que é para agricultura orgânica.
-- PRODUCAO: uma linha por cultura ("cultura: nome | cerca de N plantas visíveis | onde ficam no canteiro | fase"). Com duas ou mais culturas no mesmo canteiro, escreva "consórcio: sim". Depois "solo:" (palhada, terra nua, mato), "falhas:" e "sinais:" (folha amarela, queimada, furada, torta, inseto), ou "nenhum visível". Produto já colhido: diga o que é e a embalagem.
+- PRODUCAO: uma linha por cultura ("cultura: nome | cerca de N plantas visíveis | onde ficam no canteiro | fase"). Com duas ou mais culturas no mesmo canteiro, escreva "consórcio: sim". Depois "solo:" (palhada, terra nua, mato), "falhas:" e "sinais:" (folha amarela, queimada, furada, torta, inseto), ou "nenhum visível". Bandeja de mudas: escreva "bandeja de mudas", a cultura e quantas bandejas aparecem, sem contar as mudas. Produto já colhido: diga o que é e a embalagem.
 - PLANTA: as mesmas linhas de cultura, e mais os sinais que aparecem e até duas causas possíveis, cada uma com "pode ser". Uma foto não confirma praga nem doença.
 - OUTRO: uma frase dizendo o que é.
 - ILEGIVEL: uma frase dizendo o que atrapalhou.

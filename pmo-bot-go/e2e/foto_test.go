@@ -111,7 +111,7 @@ func TestFotoDeLavouraViraVistoriaE2E(t *testing.T) {
 
 	bot.enviar(t, "canteiro 3, é só o que aparece na foto")
 	todas := bot.esperarResposta(t, 2)
-	if pedido := strings.ToLower(todas[len(todas)-1]); !strings.Contains(pedido, "responda *sim*") || !strings.Contains(pedido, "alface") {
+	if pedido := strings.ToLower(todas[len(todas)-1]); !strings.Contains(pedido, "responda *sim*") || !strings.Contains(pedido, "alface") || strings.Contains(pedido, "não informado") {
 		t.Fatalf("deveria pedir o SIM da vistoria: %s", pedido)
 	}
 	if n := len(vistorias()); n != 0 {

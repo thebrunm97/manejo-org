@@ -318,6 +318,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 					continue
 				}
 				finalTexto = textoNadaSalvo
+				if comFoto {
+					finalTexto = textoFotoSemRegistro
+				}
 				textoDoBot = true
 				if rascunho != "" {
 					finalTexto = rascunho
@@ -395,6 +398,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 		todasDiretas, todasPendentes := true, true
 		for _, tc := range resp.ToolCalls {
 			usedTools = append(usedTools, tc.Nome)
+			canteiroComoLocal(tc)
 			removerLocalInventado(tc.Args, history)
 			removerCertificacaoInventada(tc, history)
 			// Só o SIM do produtor confirma, e quem lê o SIM é o webhook. A IA
