@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ShieldCheck, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
+import { goApiUrl } from '../services/goApiClient';
 import { supabase } from '../supabaseClient';
 import { clsx } from 'clsx';
 
@@ -40,8 +41,7 @@ const AuthCallback: React.FC = () => {
 
         try {
             // Chamada ao backend para trocar o código opaco por uma sessão
-            const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
-            const response = await fetch(`${apiUrl}/api/v1/auth/exchange`, {
+            const response = await fetch(goApiUrl('/api/v1/auth/exchange'), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

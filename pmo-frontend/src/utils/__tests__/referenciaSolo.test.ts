@@ -1,0 +1,53 @@
+import { describe, it, expect } from 'vitest';
+import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, referenciaDaCultura } from '../referenciaSolo';
+
+describe('referenciaDaCultura', () => {
+    it.each([
+        ['Tomate Cereja', 'Tomate'], ['alface crespa', 'Alface'], ['Couve-flor', 'Couve'], ['Brócolis', 'Brócolis'],
+        ['Cebolinha', 'Folhas e temperos'], ['Cebola', 'Cebola e alho'], ['Morango', 'Morango'], ['Moranga', 'Abóbora e abobrinha'],
+        ['Milho verde', 'Milho-verde'], ['MILHO', 'Milho'], ['Feijão', 'Feijão'], ['feijão-vagem', 'Vagem e ervilha'],
+        ['Mandioca', 'Mandioca'], ['Mandioquinha-salsa', 'Batata, inhame e cará'], ['Batata-doce', 'Batata, inhame e cará'],
+        ['Café+Banana+Pupunha', 'Café'], ['Banana + café', 'Banana'], ['Manga', 'Abacate e manga'],
+    ])('%s → %s', (cultura, nome) => expect(referenciaDaCultura(cultura)?.nome).toBe(nome));
+
+    it.each(['', 'Não informada', 'Pupunha', undefined, null])('%s não tem referência', c =>
+        expect(referenciaDaCultura(c)).toBeNull());
+});
+
+describe('avaliarPh', () => {
+    it('o mesmo número muda de situação conforme o método do laudo', () => {
+        expect(avaliarPh('5,6', 'agua', 'Alface')).toMatchObject({ texto: 'Baixo', ideal: '6,0 a 6,5' });
+        expect(avaliarPh('5,6', 'cacl2', 'Alface')).toMatchObject({ texto: 'Ideal', ideal: '5,4 a 5,9' });
+    });
+    it('no morango bate com a tabela da Embrapa nos dois métodos', () => {
+        expect(avaliarPh('', 'agua', 'Morango').ideal).toBe('5,0 a 6,0');
+        expect(avaliarPh('', 'cacl2', 'Morango').ideal).toBe('4,4 a 5,4');
+    });
+    it('avisa quando passa do ideal', () => expect(avaliarPh('7', 'agua', 'Morango').texto).toBe('Alto'));
+    it('sem método, não julga', () => expect(avaliarPh('6', null, 'Alface')).toEqual({ texto: 'Falta o método', tom: 'neutro' }));
+    it('sem cultura, não julga', () => {
+        expect(avaliarPh('5', 'cacl2', 'Não informada').texto).toBe('Sem cultura');
+        expect(avaliarPh('5', 'cacl2', 'Pupunha').texto).toBe('Sem referência');
+        expect(avaliarPh('', null, '').texto).toBe('Sem dado');
+    });
+});
+
+describe('avaliarV', () => {
+    it('60% serve para feijão e é pouco para alface', () => {
+        expect(avaliarV('60', 'Feijão').texto).toBe('Ideal');
+        expect(avaliarV('60', 'Alface').texto).toBe('Baixo');
+    });
+    it('acima de 60% já é demais para grãos', () => expect(avaliarV('70', 'Soja').texto).toBe('Alto'));
+});
+
+describe('avaliarFosforo', () => {
+    it.each([['65', 32], ['60', 48], ['35', 48], ['34,9', 80], ['15', 80], ['14', 120]])('argila %s: hortaliça acima de %i', (argila, critico) => {
+        expect(avaliarFosforo(String(critico), argila, 'Tomate').texto).toBe('Baixo');
+        expect(avaliarFosforo(String(critico + 1), argila, 'Tomate').texto).toBe('Ideal');
+    });
+    it('lavoura exige um quarto', () => expect(avaliarFosforo('13', '40', 'Milho')).toMatchObject({ texto: 'Ideal', ideal: 'acima de 12' }));
+    it('sem argila, pede a argila', () => expect(avaliarFosforo('50', '', 'Alface').texto).toBe('Falta argila'));
+});
+
+it('matéria orgânica segue as classes gerais de Minas', () =>
+    expect(['', '2', '4', '4,1'].map(v => avaliarMateriaOrganica(v).texto)).toEqual(['Sem dado', 'Baixo', 'Médio', 'Ideal']));

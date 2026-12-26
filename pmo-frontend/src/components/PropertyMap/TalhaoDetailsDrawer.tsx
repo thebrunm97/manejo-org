@@ -7,8 +7,9 @@ import {
     Pencil, Droplets, TreePine, Loader2, Map, Plus
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { situacaoDoSolo } from '../../utils/soilLogic';
+import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, referenciaDaCultura, type MetodoPh } from '../../utils/referenciaSolo';
 import { cn } from '../../utils/cn';
+import { areaDoTalhao, formatArea } from '../../utils/areaDoTalhao';
 
 interface Canteiro {
     id: string | number;
@@ -24,7 +25,10 @@ interface Talhao {
     area_ha?: number;
     fill_color?: string;
     border_color?: string;
-    ph_solo?: string | number;
+    /** pH em água. */
+    ph_agua?: string | number | null;
+    /** pH em CaCl2. */
+    ph_solo?: string | number | null;
     v_percent?: string | number;
     materia_organica?: string | number;
     fosforo?: string | number;
@@ -71,8 +75,10 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
     const [editingCanteiroId, setEditingCanteiroId] = useState<string | number | null>(null);
     const [canteiroEditData, setCanteiroEditData] = useState({ nome: '', largura: '', comprimento: '' });
     const [formData, setFormData] = useState({
-        ph_solo: '', v_percent: '', materia_organica: '', fosforo: '', potassio: '', teor_argila: '', silte: '', areia: ''
+        ph: '', v_percent: '', materia_organica: '', fosforo: '', potassio: '', teor_argila: '', silte: '', areia: ''
     });
+    const [metodoPh, setMetodoPh] = useState<MetodoPh | null>(null);
+    const [faltaMetodoPh, setFaltaMetodoPh] = useState(false);
     const [unitMode] = useState<'percent' | 'g_kg'>('percent');
     const [batchData, setBatchData] = useState({
         type: 'canteiro', baseName: '', width: '', length: '', quantity: 1, isBatch: false, startNumber: 1, depth: '', volume: '', isManualVolume: false
@@ -84,13 +90,15 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
     useEffect(() => {
         if (talhao) {
+            setMetodoPh(talhao.ph_agua ? 'agua' : talhao.ph_solo ? 'cacl2' : null);
+            setFaltaMetodoPh(false);
             setFormData({
-                ph_solo: String(talhao.ph_solo ?? ''), v_percent: String(talhao.v_percent ?? ''), materia_organica: String(talhao.materia_organica ?? ''),
+                ph: String(talhao.ph_agua || talhao.ph_solo || ''), v_percent: String(talhao.v_percent ?? ''), materia_organica: String(talhao.materia_organica ?? ''),
                 fosforo: String(talhao.fosforo ?? ''), potassio: String(talhao.potassio ?? ''), teor_argila: String(talhao.teor_argila ?? ''),
                 silte: String(talhao.silte ?? ''), areia: String(talhao.areia ?? '')
             });
             setTalhaoEditData({
-                nome: talhao.nome || '', cultura: talhao.cultura || '',
+                nome: talhao.nome || '', cultura: talhao.cultura === 'Não informada' ? '' : talhao.cultura || '',
                 fillColor: talhao.fill_color || '#10B981',
                 borderColor: talhao.border_color || '#059669'
             });
@@ -146,11 +154,17 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
     const handleSave = async () => {
         if (!onUpdateTalhao || !talhao) return;
+        const ph = parseFloat(formData.ph.replace(',', '.')) || null;
+        // As duas escalas dão números diferentes: sem o método, o pH não quer dizer nada.
+        if (ph && !metodoPh) {
+            setFaltaMetodoPh(true);
+            return;
+        }
         setSaving(true);
         try {
             const d = {
-                ...formData,
-                ph_solo: parseFloat(String(formData.ph_solo).replace(',', '.')) || null,
+                ph_agua: metodoPh === 'agua' ? ph : null,
+                ph_solo: metodoPh === 'cacl2' ? ph : null,
                 v_percent: parseFloat(String(formData.v_percent).replace(',', '.')) || null,
                 materia_organica: parseFloat(String(formData.materia_organica).replace(',', '.')) || null,
                 fosforo: parseFloat(String(formData.fosforo).replace(',', '.')) || null,
@@ -235,7 +249,8 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
         }
     };
 
-    const areaFormatada = talhao?.area_ha?.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '--';
+    // Mesma conta do croqui e da etiqueta do mapa: as três telas mostram o mesmo número.
+    const [areaNumero, areaUnidade] = formatArea(talhao ? areaDoTalhao(talhao) : 0).split(' ');
     const argila = parseFloat(String(formData.teor_argila).replace(',', '.')) || 0;
     const silte = parseFloat(String(formData.silte).replace(',', '.')) || 0;
     const areia = parseFloat(String(formData.areia).replace(',', '.')) || 0;
@@ -258,6 +273,8 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
     };
 
     if (!talhao) return null;
+
+    const referencia = referenciaDaCultura(talhao.cultura);
 
     return (
         <div className="talhao-details-container font-sans text-slate-900">
@@ -300,7 +317,10 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                             </div>
                             <div className="flex-1 overflow-hidden min-w-0">
                                 {isEditingTalhao ? (
-                                    <input autoFocus value={talhaoEditData.nome} onChange={e=>setTalhaoEditData({...talhaoEditData, nome: e.target.value})} className="w-full font-outfit text-xl font-black bg-white/50 border-b-2 border-emerald-500 outline-none px-1 py-0.5" />
+                                    <div className="space-y-2">
+                                        <input autoFocus aria-label="Nome do talhão" value={talhaoEditData.nome} onChange={e=>setTalhaoEditData({...talhaoEditData, nome: e.target.value})} className="w-full font-outfit text-xl font-black bg-white/50 border-b-2 border-emerald-500 outline-none px-1 py-0.5" />
+                                        <input aria-label="Cultura do talhão" placeholder="Cultura (ex.: alface)" value={talhaoEditData.cultura} onChange={e=>setTalhaoEditData({...talhaoEditData, cultura: e.target.value})} className="w-full text-base font-semibold bg-white/50 border-b-2 border-emerald-500 outline-none px-1 py-0.5" />
+                                    </div>
                                 ) : (
                                     <>
                                         <h3 className="font-outfit text-[19px] font-extrabold text-slate-900 leading-tight line-clamp-2 break-words tracking-tight">{talhao.nome || "Talhão"}</h3>
@@ -368,7 +388,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                         <div className="grid grid-cols-3 gap-2">
                             <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
                                 <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
-                                    {areaFormatada}<span className="text-xs font-bold text-slate-400 ml-1">ha</span>
+                                    {areaNumero}<span className="text-xs font-bold text-slate-400 ml-1">{areaUnidade}</span>
                                 </span>
                                 <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">Área</span>
                             </div>
@@ -395,7 +415,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                             ) : (
                                 <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
                                     <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
-                                        {talhao.ph_solo ? String(talhao.ph_solo) : '—'}
+                                        {String(talhao.ph_agua || talhao.ph_solo || '—').replace('.', ',')}
                                     </span>
                                     <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">pH solo</span>
                                 </div>
@@ -561,10 +581,10 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                 {/* CHEMICAL METRICS - BENTO GRID REFACTORED */}
                                 <div className="grid grid-cols-2 gap-2 md:gap-4 md:pb-2">
                                     {[
-                                        { l: 'pH Solo', v: formData.ph_solo, u: 'CaCl2', i: <FlaskConical size={16} />, c: 'emerald', s: situacaoDoSolo(formData.ph_solo, n => n >= 6 && n <= 7, 'Corrigir') },
-                                        { l: 'V % Sat.', v: formData.v_percent, u: '%', i: <Droplets size={16} />, c: 'sky', s: situacaoDoSolo(formData.v_percent, n => n >= 60, 'Baixo') },
-                                        { l: 'Mat. Org.', v: formData.materia_organica, u: '%', i: <Layers size={16} />, c: 'amber', s: situacaoDoSolo(formData.materia_organica, n => n >= 2.5, 'Baixo') },
-                                        { l: 'Fósforo', v: formData.fosforo, u: 'mg/dm³', i: <Sprout size={16} />, c: 'emerald', s: situacaoDoSolo(formData.fosforo, n => n >= 20, 'Baixo') }
+                                        { l: 'pH Solo', v: formData.ph, u: metodoPh === 'agua' ? 'em água' : metodoPh === 'cacl2' ? 'CaCl₂' : '', i: <FlaskConical size={16} />, c: 'emerald', s: avaliarPh(formData.ph, metodoPh, talhao.cultura) },
+                                        { l: 'V % Sat.', v: formData.v_percent, u: '%', i: <Droplets size={16} />, c: 'sky', s: avaliarV(formData.v_percent, talhao.cultura) },
+                                        { l: 'Mat. Org.', v: formData.materia_organica, u: '%', i: <Layers size={16} />, c: 'amber', s: avaliarMateriaOrganica(formData.materia_organica) },
+                                        { l: 'Fósforo', v: formData.fosforo, u: 'mg/dm³', i: <Sprout size={16} />, c: 'emerald', s: avaliarFosforo(formData.fosforo, formData.teor_argila, talhao.cultura) }
                                     ].map((m, i) => (
                                         <div key={i} className="group relative bg-white border border-slate-200/60 p-3 rounded-2xl md:p-6 md:rounded-[26px] transition-all duration-300 hover:shadow-[0_20px_40px_-16px_rgba(0,0,0,0.08)] hover:-translate-y-1 overflow-hidden">
                                             <div className="absolute -top-4 -right-4 w-16 h-16 bg-slate-50 rounded-full group-hover:scale-150 transition-transform duration-500 opacity-20" />
@@ -578,22 +598,29 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                                                 </div>
                                                 <span className={cn(
                                                     "text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full",
-                                                    m.s === 'Ideal' ? "bg-emerald-500/10 text-emerald-700" : m.s === 'Sem dado' ? "bg-slate-100 text-slate-600" : "bg-amber-500/10 text-amber-700"
-                                                )}>{m.s}</span>
+                                                    m.s.tom === 'bom' ? "bg-emerald-500/10 text-emerald-700" : m.s.tom === 'neutro' ? "bg-slate-100 text-slate-600" : "bg-amber-500/10 text-amber-700"
+                                                )}>{m.s.texto}</span>
                                             </div>
                                             
                                             <div className="relative z-10">
                                                 <h5 className="font-outfit text-xl md:text-[28px] font-extrabold text-slate-900 tracking-tight">
-                                                    {m.v || '--'}
+                                                    {m.v ? m.v.replace('.', ',') : '--'}
                                                 </h5>
                                                 <div className="flex items-center gap-1.5 mt-1">
                                                     <span className="font-sans text-[10px] font-black text-slate-400/80 uppercase tracking-widest">{m.l}</span>
-                                                    <span className="font-sans text-[9px] font-bold text-slate-300">({m.u})</span>
+                                                    {m.u && <span className="font-sans text-[10px] font-bold text-slate-500">({m.u})</span>}
                                                 </div>
+                                                {m.s.ideal && <p className="mt-1 text-xs font-semibold text-slate-600">Ideal: {m.s.ideal}</p>}
                                             </div>
                                         </div>
                                     ))}
                                 </div>
+
+                                <p className="px-1 text-xs leading-relaxed text-slate-600">
+                                    {referencia
+                                        ? <>Faixas para <strong>{referencia.nome}</strong>. Fonte: manual de Minas Gerais (5ª Aproximação); pH: {referencia.fontePh}. Fósforo pelo método Mehlich-1. Matéria orgânica: classe geral, igual para todas as culturas.</>
+                                        : <>Para comparar com o ideal, toque em Editar e informe a cultura do talhão. {talhao.cultura && 'Ainda não temos referência para todas as culturas.'}</>}
+                                </p>
 
                                 <button onClick={()=>setIsEditing(true)} className="w-full min-h-12 bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm rounded-xl transition-all border border-slate-200 flex items-center justify-center gap-2 group">
                                     <Pencil size={14} className="group-hover:rotate-12 transition-transform" />
@@ -615,15 +642,37 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                         <h3 className="text-lg font-black text-slate-900 mb-3">Análise de Solo</h3>
                         <div className="space-y-3">
                             <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1"><label className="text-xs font-bold text-slate-600">pH Solo</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="ph_solo" value={formData.ph_solo} onChange={handleChange} /></div>
+                                <div className="space-y-1"><label htmlFor="solo-ph" className="text-xs font-bold text-slate-600">pH do solo</label><input id="solo-ph" inputMode="decimal" className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="ph" value={formData.ph} onChange={handleChange} /></div>
                                 <div className="space-y-1"><label className="text-xs font-bold text-slate-600">V %</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="v_percent" value={formData.v_percent} onChange={handleChange} /></div>
                             </div>
+                            <fieldset className="space-y-1.5">
+                                <legend className="text-xs font-bold text-slate-600">Como o pH foi medido?</legend>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {([['agua', 'Em água (H₂O)'], ['cacl2', 'Em CaCl₂']] as const).map(([valor, rotulo]) => (
+                                        <button
+                                            key={valor}
+                                            type="button"
+                                            aria-pressed={metodoPh === valor}
+                                            onClick={() => { setMetodoPh(valor); setFaltaMetodoPh(false); }}
+                                            className={cn(
+                                                "min-h-12 rounded-xl border text-sm font-bold transition-colors",
+                                                metodoPh === valor ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-700"
+                                            )}
+                                        >
+                                            {rotulo}
+                                        </button>
+                                    ))}
+                                </div>
+                                <p role={faltaMetodoPh ? 'alert' : undefined} className={cn("text-xs", faltaMetodoPh ? "font-bold text-red-700" : "text-slate-600")}>
+                                    {faltaMetodoPh ? 'Escolha como o pH foi medido para salvar.' : 'Está escrito no laudo, ao lado do pH.'}
+                                </p>
+                            </fieldset>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1"><label htmlFor="solo-materia_organica" className="text-xs font-bold text-slate-600">Mat. orgânica (%)</label><input id="solo-materia_organica" inputMode="decimal" className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="materia_organica" value={formData.materia_organica} onChange={handleChange} /></div>
                                 <div className="space-y-1"><label htmlFor="solo-fosforo" className="text-xs font-bold text-slate-600">Fósforo (mg/dm³)</label><input id="solo-fosforo" inputMode="decimal" className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl outline-none focus:border-emerald-500" name="fosforo" value={formData.fosforo} onChange={handleChange} /></div>
                             </div>
                             <div className="grid grid-cols-3 gap-3 border-t border-slate-200 pt-3">
-                                <div className="space-y-1"><label className="text-xs font-bold text-emerald-700">Argila</label><input className="w-full px-3 py-2.5 text-base bg-emerald-50/50 border border-emerald-100 rounded-xl" name="teor_argila" value={formData.teor_argila} onChange={handleChange} /></div>
+                                <div className="space-y-1"><label className="text-xs font-bold text-emerald-700">Argila (%)</label><input className="w-full px-3 py-2.5 text-base bg-emerald-50/50 border border-emerald-100 rounded-xl" name="teor_argila" value={formData.teor_argila} onChange={handleChange} /></div>
                                 <div className="space-y-1"><label className="text-xs font-bold text-slate-600">Silte</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl" name="silte" value={formData.silte} onChange={handleChange} /></div>
                                 <div className="space-y-1"><label className="text-xs font-bold text-slate-600">Areia</label><input className="w-full px-3 py-2.5 text-base bg-slate-50 border rounded-xl" name="areia" value={formData.areia} onChange={handleChange} /></div>
                             </div>

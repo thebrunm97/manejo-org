@@ -23,15 +23,8 @@ import { locationService } from '../../services/locationService';
 import { Talhao } from '../../domain/geo/geoTypes';
 import { podeCriarTalhao } from '../../utils/limitesCultivo';
 import { useAuth } from '../../context/AuthContext';
+import { areaDoTalhao, formatArea } from '../../utils/areaDoTalhao';
 import { cn } from '../../utils/cn';
-
-const formatArea = (m2: number) => {
-    if (!m2) return '0 m²';
-    if (m2 >= 10000) {
-        return `${(m2 / 10000).toFixed(2)} ha`;
-    }
-    return `${Math.round(m2)} m²`;
-};
 
 interface PropertyMapProps {
     propriedadeId?: number | null;
@@ -312,13 +305,13 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
 
                 {/* MODO CROQUI (grid com scroll) */}
                 {viewMode === 'croqui' && (
-                    <div className="h-full overflow-y-auto px-4 md:px-8 pt-24 md:pt-28 pb-24">
+                    <div className="h-full overflow-y-auto px-4 md:px-8 pt-20 md:pt-28 pb-8">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                             {/* Botão de Adicionar */}
                             <button
                                 data-guia="mapa-novo"
                                 onClick={handleStartDrawing}
-                                className="group relative min-h-[220px] rounded-3xl border-2 border-dashed border-slate-200 bg-white flex flex-col items-center justify-center gap-4 transition-all hover:border-emerald-500 hover:bg-emerald-50/30 overflow-hidden"
+                                className="group relative min-h-32 py-5 md:min-h-[220px] rounded-3xl border-2 border-dashed border-slate-200 bg-white flex flex-col items-center justify-center gap-4 transition-all hover:border-emerald-500 hover:bg-emerald-50/30 overflow-hidden"
                             >
                                 <div className="absolute inset-0 bg-emerald-500/0 group-hover:bg-emerald-500/5 transition-colors opacity-0 group-hover:opacity-100" />
                                 <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-300 group-hover:text-emerald-500 group-hover:bg-emerald-100 transition-all">
@@ -350,7 +343,7 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                                             <div className="flex justify-between items-start mb-4">
                                                 <div>
                                                     <h3 className="text-lg font-black text-slate-900 tracking-tight leading-tight">{talhao.nome}</h3>
-                                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">{formatArea(talhao.area_total_m2 || 0)}</p>
+                                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">{formatArea(areaDoTalhao(talhao))}</p>
                                                 </div>
                                                 <div className={cn(
                                                     "px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider border",

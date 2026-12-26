@@ -30,7 +30,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
     };
 
     return (
-        <div className="flex h-screen w-full bg-slate-100 overflow-hidden relative">
+        <div className="flex h-dvh w-full bg-slate-100 overflow-hidden relative">
             {/* Sidebar with Z-Index Shield */}
             <div className="z-[100] relative md:flex shrink-0">
                 <Sidebar
