@@ -24,17 +24,17 @@ const JobDetailsDialog: React.FC<JobDetailsDialogProps> = ({ open, onClose, job 
 
   return (
     <div className={cn(
-      "fixed inset-0 z-[100] flex items-center justify-center p-4 transition-all duration-300",
+      "fixed inset-0 z-[100] flex items-center justify-center p-2 md:p-4 transition-all duration-300",
       open ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
     )}>
       <div className="absolute inset-0 bg-agro-floresta/40 backdrop-blur-md" onClick={onClose} />
 
       <div className={cn(
-        "relative bg-agro-creme w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)] overflow-hidden flex flex-col transition-all duration-500 transform border border-white/20",
+        "relative bg-agro-creme w-full max-w-4xl max-h-[92dvh] rounded-2xl md:rounded-[2.5rem] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)] overflow-hidden flex flex-col transition-all duration-500 transform border border-white/20",
         open ? "scale-100 translate-y-0" : "scale-95 translate-y-8"
       )}>
         {/* Header */}
-        <div className="flex items-center justify-between p-8 border-b border-agro-ouro/10 bg-white/40 sticky top-0 z-10 backdrop-blur-sm">
+        <div className="flex items-center justify-between p-4 md:p-8 border-b border-agro-ouro/10 bg-white/40 sticky top-0 z-10 backdrop-blur-sm">
           <div className="flex items-center gap-4">
             <div className="p-3 bg-agro-floresta text-agro-ouro rounded-2xl shadow-inner">
               <Database size={24} />
@@ -60,10 +60,10 @@ const JobDetailsDialog: React.FC<JobDetailsDialogProps> = ({ open, onClose, job 
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-8 space-y-10 scrollbar-premium">
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-10 scrollbar-premium">
           {/* Error Message Section */}
           {job.error_msg && (
-            <div className="bg-rose-50 border border-rose-100 rounded-[2rem] p-8 shadow-sm animate-in zoom-in-95 duration-500">
+            <div className="bg-rose-50 border border-rose-100 rounded-[2rem] p-4 md:p-8 shadow-sm animate-in zoom-in-95 duration-500">
               <div className="flex items-center gap-3 mb-4 text-rose-600">
                 <AlertCircle size={20} />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em]">Registro de Incidente</span>
@@ -84,7 +84,7 @@ const JobDetailsDialog: React.FC<JobDetailsDialogProps> = ({ open, onClose, job 
             </div>
             
             <div className="relative group/json rounded-[2rem] overflow-hidden border border-agro-floresta shadow-2xl">
-                <div className="bg-[#0A100F] text-emerald-100/80 p-8 font-mono text-[11px] leading-relaxed">
+                <div className="bg-[#0A100F] text-emerald-100/80 p-4 md:p-8 font-mono text-[11px] leading-relaxed">
                     <div className="flex justify-between items-center mb-6 border-b border-white/5 pb-4">
                         <span className="text-[9px] font-black uppercase tracking-[0.2em] text-agro-ouro/30">Raw Ingestion Object</span>
                         <button
@@ -105,7 +105,7 @@ const JobDetailsDialog: React.FC<JobDetailsDialogProps> = ({ open, onClose, job 
 
           {/* Operational Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-            <div className="bg-white/60 p-6 rounded-3xl border border-agro-ouro/10 shadow-sm flex flex-col justify-between">
+            <div className="bg-white/60 p-4 md:p-6 rounded-3xl border border-agro-ouro/10 shadow-sm flex flex-col justify-between">
               <span className="block text-[9px] text-agro-floresta/40 font-black uppercase tracking-[0.2em] mb-4">Canal de Origem</span>
               <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-emerald-500/10 rounded-full flex items-center justify-center">
@@ -115,7 +115,7 @@ const JobDetailsDialog: React.FC<JobDetailsDialogProps> = ({ open, onClose, job 
               </div>
             </div>
             
-            <div className="bg-white/60 p-6 rounded-3xl border border-agro-ouro/10 shadow-sm flex flex-col justify-between">
+            <div className="bg-white/60 p-4 md:p-6 rounded-3xl border border-agro-ouro/10 shadow-sm flex flex-col justify-between">
               <span className="block text-[9px] text-agro-floresta/40 font-black uppercase tracking-[0.2em] mb-4">Esforço de Orquestração</span>
               <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-agro-ouro/10 rounded-full flex items-center justify-center">
@@ -132,7 +132,7 @@ const JobDetailsDialog: React.FC<JobDetailsDialogProps> = ({ open, onClose, job 
         </div>
 
         {/* Footer */}
-        <div className="p-8 border-t border-agro-ouro/10 bg-white/40 flex justify-end">
+        <div className="p-4 md:p-8 border-t border-agro-ouro/10 bg-white/40 flex justify-end">
           <button
             onClick={onClose}
             className="group relative px-10 py-4 bg-agro-floresta text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-2xl transition-all hover:scale-105 active:scale-95 overflow-hidden"

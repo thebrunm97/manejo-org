@@ -35,7 +35,7 @@ export const changelogData: ChangelogEntry[] = [
             {
                 type: "Improvements",
                 items: [
-                    "Telas do celular: diário de campo, plano de manejo, cooperativa e troca de propriedade refeitos para telas pequenas.",
+                    "Telas do celular: diário de campo, plano de manejo, cooperativa, cadastro e troca de propriedade refeitos para telas pequenas.",
                     "Colheita no painel: caixas e quilos não se misturam mais na soma.",
                     "Respostas mais curtas e diretas no WhatsApp."
                 ]
