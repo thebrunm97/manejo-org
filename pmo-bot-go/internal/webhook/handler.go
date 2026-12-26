@@ -487,6 +487,12 @@ func (h *Handler) executarConfirmado(ctx context.Context, phone string, rec *gua
 	}
 	toolArgs["confirmed"] = true
 
+	// O banco lê a chave do contexto, não dos argumentos. Sem ela, dois registros
+	// da mesma mensagem parecem o mesmo e só o primeiro é gravado (DT-176).
+	if chave, _ := toolArgs["idempotency_key"].(string); chave != "" {
+		toolCtx = context.WithValue(toolCtx, "idempotency_key", chave)
+	}
+
 	result, toolErr := h.cfg.MCPServer.CallToolWithGuard(toolCtx, mcp.NewLoopGuard(3), toolName, toolArgs, profile)
 	if toolErr != nil {
 		log.Printf("❌ [HITL] Execução da ferramenta %s falhou: %v", toolName, toolErr)
