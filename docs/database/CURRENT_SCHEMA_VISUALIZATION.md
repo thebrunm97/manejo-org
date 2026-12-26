@@ -27,7 +27,7 @@ erDiagram
     CADERNO_CAMPO }o--o{ CANTEIROS : "N:M (via junction)"
 
     RAW_PAYLOADS ||--o| CADERNO_CAMPO : "raw_payload_id (1:N)"
-    RAW_PAYLOADS ||--o| TRANSACOES_FINANCEIRAS : "raw_payload_id (1:1)"
+    RAW_PAYLOADS ||--o{ TRANSACOES_FINANCEIRAS : "raw_payload_id (1:N)"
 
     PROPRIEDADES {
         bigint id
