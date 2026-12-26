@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Home, MapPin, FileText, Calendar, Layers, Save, ArrowLeft, Info, Landmark, Shield, CheckCircle2, ChevronRight, Users, Building2, Trash2, CloudDownload, Loader2 as Spinner } from 'lucide-react';
+import { Home, MapPin, FileText, Calendar, Layers, Save, ArrowLeft, Info, Landmark, Shield, CheckCircle2, ChevronRight, Users, Building2, Trash2, CloudDownload, Bot, Loader2 as Spinner, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../supabaseClient';
 import { fetchPropriedade, updatePropriedade, getPropriedadeMetrics, deletePropriedade } from '../services/propriedadeService';
@@ -37,6 +37,19 @@ const PropertyProfileSkeleton = () => (
 
 import { ModalidadeProducao } from '../domain/pmo/pmoTypes';
 
+type AbaPropriedade = 'geral' | 'documentacao' | 'localizacao' | 'pessoas' | 'organizacoes' | 'danger' | 'seguranca';
+
+const ABAS: { id: AbaPropriedade; rotulo: string; Icone: LucideIcon; soDono?: boolean }[] = [
+    { id: 'geral', rotulo: 'Geral', Icone: Home },
+    { id: 'documentacao', rotulo: 'Documentos', Icone: FileText },
+    { id: 'localizacao', rotulo: 'Localização', Icone: MapPin },
+    // Só o dono: para os outros a lista vem vazia do banco.
+    { id: 'pessoas', rotulo: 'Pessoas', Icone: Users, soDono: true },
+    { id: 'organizacoes', rotulo: 'Cooperativas', Icone: Building2 },
+    { id: 'seguranca', rotulo: 'Assistente', Icone: Bot },
+    { id: 'danger', rotulo: 'Backup e exclusão', Icone: Trash2 },
+];
+
 const PropertyProfilePage: React.FC = () => {
     const { currentPropriedade, refreshProfile, role, pmoAtivoId, user } = useAuth();
     const { navigateTo } = useAppNavigation();
@@ -46,7 +59,7 @@ const PropertyProfilePage: React.FC = () => {
     const [deleting, setDeleting] = useState(false);
     const [backingUp, setBackingUp] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const [activeTab, setActiveTab] = useState<'geral' | 'documentacao' | 'localizacao' | 'pessoas' | 'organizacoes' | 'danger' | 'seguranca'>('geral');
+    const [activeTab, setActiveTab] = useState<AbaPropriedade>('geral');
     const [metrics, setMetrics] = useState<{ area_total_ha: number; total_talhoes: number } | null>(null);
     const [orgs, setOrgs] = useState<OrganizacaoMembro[]>([]);
 
@@ -268,20 +281,24 @@ const PropertyProfilePage: React.FC = () => {
         );
     }
 
+    const ehDono = !!user && currentPropriedade.user_id === user.id;
+    const abas = ABAS.filter(aba => !aba.soDono || ehDono);
+
     return (
-        <div className="max-w-5xl mx-auto pb-24 md:pb-16 px-4">
+        <div className="max-w-5xl mx-auto pb-24 md:pb-16 px-1 sm:px-4">
             {/* Header section */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 mt-2">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6 mb-5 md:mb-8 mt-2">
                 <div className="flex items-center gap-4">
                     <button
                         onClick={() => navigateTo(SCREENS.HOME)}
+                        aria-label="Voltar para o painel"
                         className="p-3 hover:bg-white bg-slate-50 border border-slate-200 rounded-2xl transition-all text-slate-600 hover:shadow-md active:scale-95"
                     >
                         <ArrowLeft size={20} />
                     </button>
                     <div>
-                        <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight italic leading-tight">Perfil da Propriedade</h1>
-                        <p className="text-slate-500 text-sm font-bold bg-slate-100 inline-block px-2 py-0.5 rounded-md mt-1 italic uppercase tracking-tighter">Dados Mestre & Compliance</p>
+                        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight leading-tight">Perfil da Propriedade</h1>
+                        <p className="text-slate-500 text-sm mt-0.5">Cadastro, documentos e pessoas</p>
                     </div>
                 </div>
                 
@@ -293,17 +310,17 @@ const PropertyProfilePage: React.FC = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                {/* Metrics Sidebar */}
-                <div className="lg:col-span-4 space-y-6">
-                    <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm relative overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8">
+                {/* Atalhos: no celular vêm depois do formulário, que é o motivo da visita. */}
+                <div className="order-last lg:order-none lg:col-span-4 space-y-6">
+                    <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-slate-200 p-4 md:p-8 shadow-sm relative overflow-hidden">
                         <div className="absolute top-0 right-0 p-4 opacity-5">
                             <Home size={140} />
                         </div>
                         
                         <div className="relative z-10 space-y-8">
                             <div>
-                                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-8">Atalhos de Gestão</h3>
+                                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 md:mb-8">Atalhos</h3>
                                 
                                 <div className="space-y-4">
                                     <button 
@@ -339,104 +356,47 @@ const PropertyProfilePage: React.FC = () => {
                                     </button>
                                 </div>
                             </div>
-
-                            <div className="bg-slate-900 rounded-[2.2rem] p-6 text-white relative overflow-hidden group">
-                                <div className="absolute -bottom-6 -right-6 opacity-20 transform group-hover:scale-110 transition-transform duration-700">
-                                    <Shield size={100} />
-                                </div>
-                                <h4 className="text-sm font-black mb-1.5 tracking-tight flex items-center gap-2">
-                                    <Shield size={14} className="text-emerald-400" /> 
-                                    Compliance
-                                </h4>
-                                <p className="text-slate-400 text-[10px] leading-relaxed font-medium mb-0 italic">
-                                    Status de certificação orgânica e dados cadastrais protegidos.
-                                </p>
-                            </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Main Form Content with Tabs */}
-                <div className="lg:col-span-8 flex flex-col h-full">
-                    {/* Tab Selector */}
-                    <div className="flex flex-wrap max-w-full p-1.5 bg-slate-100/80 backdrop-blur-md rounded-2xl mb-6 self-start border border-slate-200/50">
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('geral')}
-                            className={cn(
-                                "px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all",
-                                activeTab === 'geral' ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                            )}
-                        >
-                            GERAL
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('documentacao')}
-                            className={cn(
-                                "px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all",
-                                activeTab === 'documentacao' ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                            )}
-                        >
-                            LEGAL
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('localizacao')}
-                            className={cn(
-                                "px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all",
-                                activeTab === 'localizacao' ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                            )}
-                        >
-                            LOCAL
-                        </button>
-                        {/* Só o dono: para os outros a lista vem vazia do banco. */}
-                        {user && currentPropriedade.user_id === user.id && (
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('pessoas')}
-                                className={cn(
-                                    "px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all",
-                                    activeTab === 'pessoas' ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                                )}
-                            >
-                                PESSOAS
-                            </button>
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('organizacoes')}
-                            className={cn(
-                                "px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all",
-                                activeTab === 'organizacoes' ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                            )}
-                        >
-                            ORGANIZAÇÕES
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('seguranca')}
-                            className={cn(
-                                "px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all",
-                                activeTab === 'seguranca' ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                            )}
-                        >
-                            LIMITES DO ASSISTENTE
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('danger')}
-                            className={cn(
-                                "px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all",
-                                activeTab === 'danger' ? "bg-red-600 text-white shadow-sm" : "text-red-500 hover:text-red-700 hover:bg-red-50"
-                            )}
-                        >
-                            DANGER ZONE
-                        </button>
+                <div className="min-w-0 lg:col-span-8 flex flex-col h-full">
+                    {/* Abas: no celular, quadro de 3 colunas com ícone; no computador, uma linha. */}
+                    <div
+                        role="tablist"
+                        aria-label="Partes do cadastro da propriedade"
+                        className="mb-4 grid grid-cols-3 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm md:mb-6 md:flex md:flex-wrap"
+                    >
+                        {abas.map(({ id, rotulo, Icone }) => {
+                            const ativa = activeTab === id;
+                            const perigo = id === 'danger';
+                            return (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={ativa}
+                                    onClick={() => setActiveTab(id)}
+                                    className={cn(
+                                        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-xs font-semibold leading-tight transition-colors md:min-h-11 md:flex-row md:gap-2 md:px-4 md:text-sm",
+                                        // Com 7 abas a última ficaria sozinha na linha: ocupa a largura toda.
+                                        perigo && abas.length % 3 === 1 && "col-span-3 min-h-11 flex-row gap-2",
+                                        ativa && !perigo && "bg-emerald-600 text-white",
+                                        ativa && perigo && "bg-red-600 text-white",
+                                        !ativa && !perigo && "text-slate-600 hover:bg-slate-100",
+                                        !ativa && perigo && "text-red-600 hover:bg-red-50"
+                                    )}
+                                >
+                                    <Icone size={18} className="shrink-0" aria-hidden="true" />
+                                    <span>{rotulo}</span>
+                                </button>
+                            );
+                        })}
                     </div>
 
-                    <form onSubmit={handleSave} className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-visible flex flex-col h-full border-b-[8px] border-b-emerald-600 mb-20 md:mb-0">
-                        <div className="p-8 md:p-10 space-y-10 flex-1">
+                    <form onSubmit={handleSave} className="bg-white rounded-2xl md:rounded-[2.5rem] border border-slate-200 shadow-sm overflow-visible flex flex-col h-full md:border-b-[8px] md:border-b-emerald-600">
+                        <div className="p-4 sm:p-8 md:p-10 space-y-10 flex-1">
                             {activeTab === 'geral' && (
                                 <div className="space-y-10 animate-in fade-in slide-in-from-bottom-2 duration-300">
                                     {/* Prop Name */}
@@ -494,7 +454,7 @@ const PropertyProfilePage: React.FC = () => {
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
                                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                                Gestão Multi-Modality
+                                                Tipos de produção na propriedade
                                             </label>
                                             {formData.tem_producao_paralela && (
                                                 <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md font-black">PRODUÇÃO PARALELA ATIVA</span>
@@ -882,19 +842,19 @@ const PropertyProfilePage: React.FC = () => {
 
                         {/* Sticky Footer for Mobile / Static for Desktop */}
                         <div className={cn(
-                            "p-6 md:p-8 bg-white md:bg-slate-50/80 backdrop-blur-md border-t border-slate-100 flex items-center justify-between",
-                            "fixed bottom-0 left-0 w-full z-50 md:relative md:w-auto md:z-auto shadow-[0_-8px_30px_rgb(0,0,0,0.08)] md:shadow-none transition-all duration-300",
+                            "p-3 md:p-8 bg-white md:bg-slate-50/80 border-t border-slate-200 flex items-center justify-between",
+                            "fixed bottom-0 left-0 w-full z-30 md:relative md:w-auto md:z-auto shadow-[0_-8px_30px_rgb(0,0,0,0.08)] md:shadow-none transition-all duration-300",
                             activeTab === 'danger' && "hidden md:flex", // Hide save button on mobile when in danger zone
-                            activeTab === 'pessoas' && "hidden md:hidden" // nada para salvar: remover vale na hora
+                            (activeTab === 'pessoas' || activeTab === 'organizacoes') && "hidden md:hidden" // nada para salvar
                         )}>
                             <div className="hidden md:flex items-center gap-2 text-slate-400 text-[10px] font-black uppercase tracking-widest italic">
-                                <Info size={14} /> Dados Mestre Protegidos
+                                <Info size={14} /> Cadastro da propriedade
                             </div>
                             <button
                                 type="submit"
                                 disabled={saving || (activeTab === 'seguranca' && !isAuthorized)}
                                 className={cn(
-                                    "w-full md:w-auto flex items-center justify-center gap-3 px-12 py-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[1.5rem] font-black tracking-tight transition-all hover:shadow-2xl hover:shadow-emerald-500/40 disabled:opacity-50 active:scale-[0.98] group",
+                                    "w-full md:w-auto flex items-center justify-center gap-3 px-12 py-3 md:py-5 min-h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl md:rounded-[1.5rem] font-bold tracking-tight transition-all hover:shadow-2xl hover:shadow-emerald-500/40 disabled:opacity-50 active:scale-[0.98] group",
                                     saving && "animate-pulse",
                                     (activeTab === 'danger' || (activeTab === 'seguranca' && !isAuthorized)) && "opacity-20 pointer-events-none" // Disable save if in danger zone or unauthorized
                                 )}
@@ -904,7 +864,7 @@ const PropertyProfilePage: React.FC = () => {
                                 ) : (
                                     <>
                                         <Save size={20} className="group-hover:scale-110 transition-transform" />
-                                        {activeTab === 'seguranca' ? 'Salvar Limites' : 'Salvar Dados Mestre'}
+                                        {activeTab === 'seguranca' ? 'Salvar limites' : 'Salvar cadastro'}
                                     </>
                                 )}
                             </button>

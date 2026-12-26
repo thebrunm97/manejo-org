@@ -38,20 +38,20 @@ const KpiCard = ({ title, value, icon, colorClass, subvalue }: any) => {
         ? String(value).replace(/[^0-9.,]/g, '').length
         : 0;
 
-    let fontSizeClass = 'text-4xl';
+    let fontSizeClass = 'text-2xl md:text-4xl';
     if (digitsCount >= 9) {
-        fontSizeClass = 'text-xl';
+        fontSizeClass = 'text-lg md:text-xl';
     } else if (digitsCount >= 6) {
-        fontSizeClass = 'text-2xl';
+        fontSizeClass = 'text-xl md:text-2xl';
     }
 
     return (
-        <div className="bg-white rounded-3xl p-6 border border-agro-ouro/10 shadow-sm flex flex-col justify-between h-full group hover:border-agro-ouro/30 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 active w-full">
+        <div className="bg-white rounded-2xl md:rounded-3xl p-4 md:p-6 border border-agro-ouro/10 shadow-sm flex flex-col justify-between h-full min-w-0 group hover:border-agro-ouro/30 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 active w-full">
             <div className="flex justify-between items-start mb-4">
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 group-hover:text-agro-floresta transition-colors font-sans truncate">
+                <span className="min-w-0 text-xs font-semibold text-slate-600 md:text-[10px] md:font-black md:uppercase md:tracking-[0.2em] group-hover:text-agro-floresta transition-colors font-sans">
                     {title}
                 </span>
-                <div className={cn("p-2.5 rounded-2xl transition-transform group-hover:scale-110 duration-500 shadow-sm flex-shrink-0", colorClass)}>
+                <div className={cn("hidden sm:block p-2.5 rounded-2xl transition-transform group-hover:scale-110 duration-500 shadow-sm flex-shrink-0", colorClass)}>
                     {React.cloneElement(icon, { size: 20 })}
                 </div>
             </div>
@@ -93,7 +93,7 @@ const MobileLogCard = ({ log, onOpen }: { log: any, onOpen: (l: any) => void }) 
             <button 
                 onClick={() => onOpen(log)}
                 aria-label="Ver detalhes do log"
-                className="p-2 text-agro-floresta bg-agro-floresta/5 rounded-lg active:scale-95 hover:bg-agro-floresta hover:text-white transition-all focus-visible:ring-2 focus-visible:ring-agro-ouro outline-none"
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-agro-floresta bg-agro-floresta/5 rounded-lg active:scale-95 hover:bg-agro-floresta hover:text-white transition-all focus-visible:ring-2 focus-visible:ring-agro-ouro outline-none"
             >
                 <Eye size={18} />
             </button>
@@ -220,7 +220,7 @@ const AdminDashboard = () => {
         { label: 'Visão Geral', slug: 'overview', icon: <Database size={18} /> },
         { label: 'Financeiro', slug: 'finance', icon: <DollarSign size={18} /> },
         { label: 'Treinamento', slug: 'training', icon: <Users size={18} /> },
-        { label: 'Knowledge', slug: 'knowledge', icon: <BookOpen size={18} /> },
+        { label: 'Conhecimento', slug: 'knowledge', icon: <BookOpen size={18} /> },
         { label: 'Fila', slug: 'queue', icon: <Timer size={18} /> },
         { label: 'Segurança', slug: 'security', icon: <Shield size={18} /> },
     ];
@@ -246,19 +246,19 @@ const AdminDashboard = () => {
     }, [trainingLogs, searchTerm]);
 
     return (
-        <div className="p-4 md:p-10 bg-agro-creme bg-grain min-h-screen font-sans">
+        <div className="-m-3 p-3 md:m-0 md:p-10 bg-agro-creme bg-grain min-h-screen font-sans">
             {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12 animate-in fade-in slide-in-from-top-4 duration-1000">
+            <div className="flex flex-col md:flex-row justify-between items-stretch md:items-end gap-4 md:gap-6 mb-5 md:mb-12 animate-in fade-in slide-in-from-top-4 duration-1000">
                 <div>
-                    <div className="flex items-center gap-3 mb-3">
+                    <div className="hidden md:flex items-center gap-3 mb-3">
                         <span className="px-3 py-1 rounded-full bg-agro-floresta text-white text-[9px] font-black uppercase tracking-[0.2em] shadow-sm">
                             Administração
                         </span>
                     </div>
-                    <h1 className="text-4xl md:text-5xl font-serif font-bold text-agro-floresta tracking-tighter uppercase">
+                    <h1 className="text-2xl md:text-5xl font-serif font-bold text-agro-floresta tracking-tighter uppercase">
                         Painel de Controle
                     </h1>
-                    <p className="text-agro-floresta/50 font-medium mt-2 max-w-md italic leading-relaxed text-sm md:text-base">
+                    <p className="hidden md:block text-agro-floresta/50 font-medium mt-2 max-w-md italic leading-relaxed text-sm md:text-base">
                         Interface editorial para gestão de consumo, custos e orquestração de inteligência agronômica.
                     </p>
                 </div>
@@ -266,7 +266,7 @@ const AdminDashboard = () => {
                     onClick={fetchData}
                     disabled={loading}
                     aria-label="Sincronizar dados do dashboard"
-                    className="group relative flex items-center gap-3 px-8 py-3.5 bg-agro-floresta hover:ring-2 hover:ring-agro-ouro hover:ring-offset-2 disabled:opacity-50 text-white font-bold rounded-2xl shadow-xl transition-all active:scale-95 overflow-hidden focus-visible:ring-2 focus-visible:ring-agro-ouro outline-none"
+                    className="group relative flex items-center justify-center gap-3 px-5 py-3 md:px-8 md:py-3.5 bg-agro-floresta hover:ring-2 hover:ring-agro-ouro hover:ring-offset-2 disabled:opacity-50 text-white font-bold rounded-2xl shadow-xl transition-all active:scale-95 overflow-hidden focus-visible:ring-2 focus-visible:ring-agro-ouro outline-none"
                 >
                     <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                     {loading ? <Loader2 size={18} className="animate-spin text-agro-ouro" /> : <RefreshCcw size={18} className="text-agro-ouro group-hover:rotate-180 transition-transform duration-700" />}
@@ -275,22 +275,24 @@ const AdminDashboard = () => {
             </div>
 
             {/* Premium Tabs (Floating Segmented Control) */}
-            <div className="flex justify-center md:justify-start mb-10 overflow-x-auto no-scrollbar py-2">
-                <nav className="bg-white/60 backdrop-blur-xl p-1.5 rounded-3xl border border-white/80 shadow-lg flex gap-1 items-center min-w-fit" aria-label="Abas do dashboard">
+            {/* No celular, quadro de 3 colunas: todas à vista, sem arrastar para o lado. */}
+            <div className="mb-5 md:mb-10 md:flex md:overflow-x-auto no-scrollbar md:py-2">
+                <nav className="bg-white md:bg-white/60 p-1.5 rounded-2xl md:rounded-3xl border border-agro-ouro/10 md:border-white/80 shadow-sm md:shadow-lg grid grid-cols-3 gap-1 md:flex md:items-center md:min-w-fit" aria-label="Abas do dashboard">
                     {tabs.map((tab) => (
                         <button
                             key={tab.slug}
                             onClick={() => handleTabChange(tab.slug)}
+                            aria-current={currentTab === tab.slug ? 'page' : undefined}
                             className={cn(
-                                "flex items-center gap-2.5 py-3 px-6 rounded-[1.25rem] text-xs font-black uppercase tracking-wider transition-all duration-500 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-agro-ouro",
+                                "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 rounded-xl text-xs font-semibold transition-colors outline-none md:min-h-0 md:flex-row md:gap-2.5 md:py-3 md:px-6 md:rounded-[1.25rem] md:font-black md:uppercase md:tracking-wider md:whitespace-nowrap focus-visible:ring-2 focus-visible:ring-agro-ouro",
                                 currentTab === tab.slug
-                                    ? "bg-agro-floresta text-white shadow-xl scale-105"
-                                    : "text-agro-floresta/40 hover:text-agro-floresta hover:bg-white/80"
+                                    ? "bg-agro-floresta text-white md:shadow-xl"
+                                    : "text-agro-floresta/70 hover:text-agro-floresta hover:bg-white/80"
                             )}
                         >
                             {React.cloneElement(tab.icon as React.ReactElement<any>, { 
                                 size: 16,
-                                className: currentTab === tab.slug ? "text-agro-ouro" : "text-agro-floresta/40"
+                                className: currentTab === tab.slug ? "text-agro-ouro" : "text-agro-floresta/60"
                             })}
                             <span>{tab.label}</span>
                         </button>
@@ -305,10 +307,10 @@ const AdminDashboard = () => {
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-agro-floresta/30 group-focus-within:text-agro-ouro transition-colors" size={18} />
                         <input
                             type="text"
-                            placeholder="Pesquisa inteligente instantânea…"
+                            placeholder="Buscar…"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-12 pr-4 py-3.5 bg-white border border-agro-ouro/10 rounded-2xl text-sm font-bold text-agro-floresta placeholder:text-agro-floresta/20 focus:outline-none focus:ring-2 focus:ring-agro-ouro/30 focus:border-agro-ouro/50 transition-all shadow-sm"
+                            className="w-full pl-12 pr-4 py-3.5 bg-white border border-agro-ouro/10 rounded-2xl text-sm font-bold text-agro-floresta placeholder:text-agro-floresta/50 focus:outline-none focus:ring-2 focus:ring-agro-ouro/30 focus:border-agro-ouro/50 transition-all shadow-sm"
                         />
                     </div>
                 </div>
@@ -324,7 +326,7 @@ const AdminDashboard = () => {
                     />
 
                     {/* KPI Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
                         <KpiCard
                             title="Usuários Ativos"
                             value={stats?.active_users_24h ?? '-'}
@@ -450,7 +452,36 @@ const AdminDashboard = () => {
             {/* TAB 3: TRAINING LOGS */}
             {tabValue === 2 && (
                 <div key="training" className="animate-in fade-in zoom-in-95 duration-500">
-                    <div className="bg-white rounded-[2.5rem] border border-agro-ouro/10 shadow-sm overflow-hidden">
+                    {/* Celular: um cartão por mensagem; toque para abrir. */}
+                    <ul className="space-y-3 md:hidden">
+                        {filteredTrainingLogs.length === 0 && (
+                            <li className="py-16 text-center text-sm text-slate-500">
+                                {searchTerm ? 'Nenhuma mensagem encontrada.' : 'Ainda não há mensagens.'}
+                            </li>
+                        )}
+                        {filteredTrainingLogs.map((log) => (
+                            <li key={log.id}>
+                                <button
+                                    type="button"
+                                    onClick={() => handleOpenModal(log)}
+                                    className="w-full rounded-2xl border border-agro-ouro/10 bg-white p-4 text-left shadow-sm active:bg-agro-creme/40"
+                                >
+                                    <span className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                                        {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(log.created_at))}
+                                        {log.json_corrigido && (
+                                            <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">Corrigido</span>
+                                        )}
+                                    </span>
+                                    <span className="mt-1.5 line-clamp-3 text-sm font-medium text-agro-floresta [overflow-wrap:anywhere]">{log.texto_usuario}</span>
+                                    <span className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                                        <Eye size={14} aria-hidden="true" /> Ver o que a IA entendeu
+                                    </span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+
+                    <div className="hidden md:block bg-white rounded-[2.5rem] border border-agro-ouro/10 shadow-sm overflow-hidden">
                         <div className="w-full overflow-x-auto">
                             <table className="w-full min-w-[800px] text-left border-collapse">
                                 <thead>

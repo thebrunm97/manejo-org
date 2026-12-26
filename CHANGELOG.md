@@ -13,7 +13,7 @@ Muita gente usa o ManejoOrg só pelo celular, às vezes sem sinal. Esta versão 
 * Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo.
 
 ### 🚀 Melhorias
-* Telas do celular: diário de campo, plano de manejo, cooperativa e troca de propriedade refeitos para telas pequenas.
+* Telas do celular: diário de campo, plano de manejo, cooperativa, cadastro e troca de propriedade refeitos para telas pequenas.
 * Colheita no painel: caixas e quilos não se misturam mais na soma.
 * Respostas mais curtas e diretas no WhatsApp.
 

@@ -180,10 +180,10 @@ export const DocumentsPanel: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header & Upload Action */}
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-3 md:flex-row md:justify-between md:items-center">
                 <div>
                     <h3 className="text-lg font-serif font-bold text-agro-floresta">Acervo de Documentos</h3>
-                    <p className="text-sm text-agro-floresta/60">Faça o upload de cartilhas (PDF) ou regras (Markdown) para a base do bot.</p>
+                    <p className="text-sm text-agro-floresta/60">Envie cartilhas (PDF) ou regras (Markdown) para a base do bot.</p>
                 </div>
                 
                 <div>
@@ -197,11 +197,11 @@ export const DocumentsPanel: React.FC = () => {
                     />
                     <label 
                         htmlFor="knowledge-upload" 
-                        className={`flex items-center gap-2 px-4 py-2 bg-agro-floresta text-agro-ouro rounded-xl shadow-md cursor-pointer hover:bg-agro-floresta/90 transition-colors ${uploading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        className={`flex min-h-11 items-center justify-center gap-2 px-4 py-2 bg-agro-floresta text-agro-ouro rounded-xl shadow-md cursor-pointer hover:bg-agro-floresta/90 transition-colors ${uploading ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                         {uploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
                         <span className="text-sm font-bold uppercase tracking-wider">
-                            {uploading ? 'Enviando...' : 'Upload Documento'}
+                            {uploading ? 'Enviando...' : 'Enviar documento'}
                         </span>
                     </label>
                 </div>
@@ -216,7 +216,7 @@ export const DocumentsPanel: React.FC = () => {
 
             {/* Documents Table */}
             <div className="bg-white rounded-2xl border border-agro-ouro/20 shadow-sm overflow-hidden">
-                <table className="w-full text-left border-collapse">
+                <table className="tabela-empilhada w-full text-left border-collapse">
                     <thead>
                         <tr className="bg-agro-floresta/5 border-b border-agro-ouro/10">
                             <th className="p-4 text-xs font-black text-agro-floresta/40 uppercase tracking-widest">Documento</th>
@@ -251,27 +251,27 @@ export const DocumentsPanel: React.FC = () => {
                                             <div className="p-2 bg-agro-floresta/10 text-agro-floresta rounded-lg">
                                                 <FileText size={16} />
                                             </div>
-                                            <span className="font-medium text-agro-floresta text-sm truncate max-w-[200px]" title={doc.title}>
+                                            <span className="font-medium text-agro-floresta text-sm md:truncate md:max-w-[200px] [overflow-wrap:anywhere]" title={doc.title}>
                                                 {doc.title}
                                             </span>
                                         </div>
                                     </td>
-                                    <td className="p-4">
+                                    <td data-rotulo="Tipo" className="p-4">
                                         <span className="text-xs font-bold text-agro-floresta/60 bg-gray-100 px-2 py-1 rounded-md">
                                             {doc.source_type}
                                         </span>
                                     </td>
-                                    <td className="p-4 text-sm text-agro-floresta/60">
+                                    <td data-rotulo="Enviado em" className="p-4 text-sm text-agro-floresta/60">
                                         {(() => {
                                             if (!doc.created_at) return '-';
                                             const date = new Date(doc.created_at);
                                             return date.getFullYear() > 2000 ? date.toLocaleDateString('pt-BR') : '-';
                                         })()}
                                     </td>
-                                    <td className="p-4">
+                                    <td data-rotulo="Situação" className="p-4">
                                         {renderJobStatus(doc.ingestion_job)}
                                     </td>
-                                    <td className="p-4">
+                                    <td data-rotulo="Versão ativa" className="p-4">
                                         {doc.current_live_version_id ? (
                                             <span className="px-2 py-1 rounded-full text-[10px] font-bold bg-green-100 text-green-700">
                                                 LIVE
@@ -282,10 +282,11 @@ export const DocumentsPanel: React.FC = () => {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="p-4 text-right">
+                                    <td data-rotulo="Apagar documento" className="p-4 text-right">
                                         <button 
                                             onClick={() => setDocToDelete(doc.id)}
-                                            className="p-2 text-red-500/70 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                            aria-label={`Apagar ${doc.title}`}
+                                            className="inline-flex h-11 w-11 items-center justify-center text-red-500/70 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                                             title="Apagar Documento"
                                         >
                                             <Trash2 size={16} />

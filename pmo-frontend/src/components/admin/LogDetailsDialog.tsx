@@ -114,7 +114,7 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
 
     return (
         <div className={cn(
-            "fixed inset-0 z-[100] flex items-center justify-center p-4 transition-all duration-300",
+            "fixed inset-0 z-[100] flex items-center justify-center p-2 md:p-4 transition-all duration-300",
             open ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
         )}>
             {/* Backdrop */}
@@ -122,12 +122,12 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
 
             {/* Modal Container */}
             <div className={cn(
-                "relative bg-agro-creme w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)] overflow-hidden flex flex-col transition-all duration-500 transform border border-white/20",
+                "relative bg-agro-creme w-full max-w-4xl max-h-[92dvh] rounded-2xl md:rounded-[2.5rem] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.3)] overflow-hidden flex flex-col transition-all duration-500 transform border border-white/20",
                 open ? "scale-100 translate-y-0" : "scale-95 translate-y-8"
             )}>
 
                 {/* Header */}
-                <div className="flex items-center justify-between p-8 border-b border-agro-ouro/10 bg-white/40 sticky top-0 z-10 backdrop-blur-sm">
+                <div className="flex items-center justify-between p-4 md:p-8 border-b border-agro-ouro/10 bg-white/40 sticky top-0 z-10 backdrop-blur-sm">
                     <div className="flex items-center gap-4">
                         <div className="p-3 bg-agro-floresta text-agro-ouro rounded-2xl shadow-inner">
                             <Activity size={24} />
@@ -152,12 +152,12 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 overflow-y-auto p-8 scrollbar-premium">
+                <div className="flex-1 overflow-y-auto p-4 md:p-8 scrollbar-premium">
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
 
                         {/* 1. SEÇÃO DE USUÁRIO */}
                         <div className="col-span-12 animate-in fade-in slide-in-from-left-4 duration-500">
-                            <div className="bg-white/60 border border-agro-ouro/10 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
+                            <div className="bg-white/60 border border-agro-ouro/10 rounded-3xl p-4 md:p-6 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
                                 <div className="flex items-center gap-5">
                                     <div className="w-16 h-16 bg-agro-floresta/5 rounded-full border-2 border-white flex items-center justify-center text-agro-floresta shadow-md">
                                         <User size={32} />
@@ -238,7 +238,7 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
 
                             {hasJsonContent && (
                                     <div className="relative group/json mt-6 rounded-[2rem] overflow-hidden border border-agro-floresta shadow-2xl">
-                                        <div className="bg-[#0A100F] text-emerald-100/80 p-6 font-mono text-[11px] leading-relaxed">
+                                        <div className="bg-[#0A100F] text-emerald-100/80 p-4 md:p-6 font-mono text-[11px] leading-relaxed">
                                             <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-3">
                                                 <span className="text-[9px] font-black uppercase tracking-[0.2em] text-agro-ouro/50">Raw Dataset Output</span>
                                                 <button
@@ -269,7 +269,7 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
                                 </div>
 
                                 {audioUrl && (
-                                    <div className="bg-white/80 backdrop-blur-sm border border-agro-ouro/20 p-6 rounded-[2rem] space-y-4 shadow-xl">
+                                    <div className="bg-white/80 backdrop-blur-sm border border-agro-ouro/20 p-4 md:p-6 rounded-[2rem] space-y-4 shadow-xl">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3 text-agro-floresta">
                                                 <div className="w-10 h-10 bg-agro-ouro/10 rounded-full flex items-center justify-center animate-pulse">
@@ -290,7 +290,7 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
                                 )}
 
                                 {messageContent && (
-                                    <div className="bg-white border-l-4 border-agro-ouro p-8 rounded-3xl min-h-[150px] shadow-sm relative overflow-hidden group">
+                                    <div className="bg-white border-l-4 border-agro-ouro p-4 md:p-8 rounded-3xl min-h-[150px] shadow-sm relative overflow-hidden group">
                                         <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.07] transition-opacity">
                                             <MessageSquare size={120} />
                                         </div>
@@ -305,7 +305,7 @@ const LogDetailsDialog: React.FC<LogDetailsDialogProps> = ({ open, onClose, log 
                 </div>
 
                 {/* Footer Actions */}
-                <div className="p-8 border-t border-agro-ouro/10 bg-white/40 flex justify-end transition-all">
+                <div className="p-4 md:p-8 border-t border-agro-ouro/10 bg-white/40 flex justify-end transition-all">
                     <button
                         onClick={onClose}
                         className="group relative px-10 py-4 bg-agro-floresta text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-2xl transition-all hover:scale-105 active:scale-95 overflow-hidden"
