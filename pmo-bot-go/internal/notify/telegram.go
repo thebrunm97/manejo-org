@@ -8,9 +8,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -38,6 +40,15 @@ func NewTelegram(token, chatID string) *Telegram {
 	}
 }
 
+// semURL tira a URL do erro de rede do Go: ela leva o token, e o erro vai para o log.
+func semURL(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return ue.Err
+	}
+	return err
+}
+
 func (t *Telegram) Name() string { return "telegram" }
 
 func (t *Telegram) Notify(ctx context.Context, a ports.Alerta) error {
@@ -45,7 +56,7 @@ func (t *Telegram) Notify(ctx context.Context, a ports.Alerta) error {
 	if base == "" {
 		base = "https://api.telegram.org"
 	}
-	url := fmt.Sprintf("%s/bot%s/sendMessage", base, t.token)
+	endereco := fmt.Sprintf("%s/bot%s/sendMessage", base, t.token)
 
 	payload, err := json.Marshal(map[string]interface{}{
 		"chat_id": t.chatID,
@@ -60,15 +71,15 @@ func (t *Telegram) Notify(ctx context.Context, a ports.Alerta) error {
 		return fmt.Errorf("telegram: falha ao serializar payload: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endereco, bytes.NewReader(payload))
 	if err != nil {
-		return fmt.Errorf("telegram: falha ao criar requisição: %w", err)
+		return fmt.Errorf("telegram: falha ao criar requisição: %w", semURL(err))
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := t.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("telegram: requisição falhou: %w", err)
+		return fmt.Errorf("telegram: requisição falhou: %w", semURL(err))
 	}
 	defer resp.Body.Close()
 
