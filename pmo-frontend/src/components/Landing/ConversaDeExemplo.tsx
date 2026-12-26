@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Camera, CheckCheck, Mic, MoreVertical, Paperclip, Phone, Play, RotateCcw, Smile, Tractor, Video } from 'lucide-react';
+import { ArrowLeft, Camera, CheckCheck, Mic, MoreVertical, Paperclip, Phone, Play, RotateCcw, Smile, Video } from 'lucide-react';
+import Simbolo from './Simbolo';
 
 // As falas seguem as do bot de verdade (pmo-bot-go/internal/state). Mudou lá,
 // muda aqui: a home não pode prometer uma conversa que não acontece.
@@ -18,7 +19,7 @@ const FALAS: Fala[] = [
             <>
                 <span className="flex items-center gap-2 w-52">
                     <Play size={20} className="shrink-0 fill-slate-500 text-slate-500" />
-                    <span className="flex items-center gap-[3px] h-6">
+                    <span className="flex-1 flex items-center justify-between h-6">
                         {ONDA.map((altura, i) => <span key={i} className="w-[3px] rounded-full bg-slate-400" style={{ height: altura }} />)}
                     </span>
                     <Mic size={16} className="shrink-0 text-sky-500" />
@@ -109,7 +110,7 @@ const ConversaDeExemplo: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 px-2.5 py-2">
                         <ArrowLeft size={20} />
-                        <span className="w-9 h-9 rounded-full bg-white text-emerald-700 flex items-center justify-center"><Tractor size={20} /></span>
+                        <Simbolo className="w-9 h-9" />
                         <span className="flex-1 min-w-0">
                             <span className="block font-semibold text-base leading-tight">ManejoORG</span>
                             <span className="block text-xs text-white/85">{botDigita ? 'digitando…' : 'online'}</span>
@@ -119,7 +120,7 @@ const ConversaDeExemplo: React.FC = () => {
                 </div>
 
                 {/* Altura fixa: a página não pula, e as falas sobem como no WhatsApp. */}
-                <div className="h-[500px] overflow-hidden bg-[#efeae2] px-3.5 py-3 flex flex-col justify-end gap-2" data-testid="conversa">
+                <div className="h-[520px] overflow-hidden bg-[#efeae2] px-3.5 py-3 flex flex-col justify-end gap-2" data-testid="conversa">
                     {FALAS.slice(0, visiveis).map((fala, i) => <Balao key={`${rodada}-${i}`} fala={fala} />)}
                     {botDigita && <Digitando />}
                 </div>

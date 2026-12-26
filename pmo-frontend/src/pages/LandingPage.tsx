@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CloudSun, Map as MapIcon, NotebookPen, Printer, Tractor, Wallet } from 'lucide-react';
+import { ArrowRight, CloudSun, Map as MapIcon, NotebookPen, Printer, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ConversaDeExemplo from '../components/Landing/ConversaDeExemplo';
+import Simbolo from '../components/Landing/Simbolo';
 
 // Tudo o que esta página promete precisa existir no app ou no bot.
 
@@ -36,7 +37,7 @@ const LandingPage: React.FC = () => {
             <header className="border-b border-agro-floresta/10">
                 <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
                     <Link to="/home" className="flex items-center gap-2 min-h-[44px] text-xl font-serif font-bold">
-                        <Tractor size={24} aria-hidden /> ManejoORG
+                        <Simbolo className="w-9 h-9" /> ManejoORG
                     </Link>
                     <Link to={user ? '/dashboard' : '/login'} className="inline-flex items-center min-h-[44px] px-3 font-semibold hover:underline">
                         {user ? 'Painel' : 'Entrar'}
