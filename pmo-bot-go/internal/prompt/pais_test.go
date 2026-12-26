@@ -35,3 +35,13 @@ func TestForIntentPaisPreencheOPais(t *testing.T) {
 		t.Error("prompt do Brasil deveria trazer País do produtor: BR")
 	}
 }
+
+// Os prompts especialistas também falam o português do produtor.
+func TestEspecialistasConhecemMocambique(t *testing.T) {
+	for _, intent := range []llm.Intent{llm.IntentRAG, llm.IntentDatabase} {
+		mz, br := ForIntentPais(intent, "ORGANICO", false, "258841234567"), ForIntentPais(intent, "ORGANICO", false, "5534999990000")
+		if !strings.Contains(mz, "*distrito e província*") || strings.Contains(br, "PRODUTOR DE MOÇAMBIQUE") {
+			t.Errorf("%s: a regra de Moçambique vai só para Moçambique", intent)
+		}
+	}
+}

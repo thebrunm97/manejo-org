@@ -23,7 +23,7 @@ func respostaAoAjudante(profile *supabase.Profile, phone, body string, hist *his
 	}
 	// Cadastro começado antes de virar ajudante não continua.
 	if hist != nil {
-		if st, _, _ := hist.GetFSMState(phone); ehEstadoSitioBR(st) || st == StateAguardandoMachambaMZ || st == StateAguardandoFazenda {
+		if st, _, _ := hist.GetFSMState(phone); ehEstadoSitioBR(st) || st == StateEscolhendoFormato || st == StateAguardandoMachambaMZ || st == StateAguardandoFazenda {
 			hist.ClearFSMState(phone)
 		}
 	}

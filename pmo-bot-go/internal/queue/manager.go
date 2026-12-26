@@ -306,6 +306,7 @@ var (
 	respostasInteiras = map[string]bool{
 		"sim": true, "s": true, "nao": true, "n": true, "ok": true, "confirmo": true, "pode": true, "pode sim": true,
 		"isso": true, "correto": true, "certo": true, "errado": true, "corrigir": true, "depois": true, "cancelar": true, "cancela": true,
+		"texto": true, "audio": true, "por texto": true, "por audio": true,
 	}
 	reOpcaoOuTelefone = regexp.MustCompile(`^(\d{1,2}|\+?\d[\d\s().-]{8,18})$`)
 )
