@@ -6,7 +6,6 @@ export interface WeatherData {
         humidity: number;
         windKph: number;
         conditionText: string;
-        conditionIcon: string;
     };
     forecast: any[]; // JSONB content from WeatherAPI mapped closely
 }
@@ -37,7 +36,6 @@ export async function getCurrentWeather(pmoId: string): Promise<WeatherData | nu
                 humidity: Number(data.umidade) || 0,
                 windKph: Number(data.vento_kph) || 0,
                 conditionText: data.condicao_texto || "Desconhecido",
-                conditionIcon: data.condicao_icone ? `https:${data.condicao_icone}` : "",
             },
             forecast: data.previsao_dias || []
         };

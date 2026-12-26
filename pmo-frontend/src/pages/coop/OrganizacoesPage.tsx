@@ -79,7 +79,7 @@ const OrganizacoesPage: React.FC = () => {
     }
 
     return (
-        <div className="p-4 md:p-8 max-w-7xl mx-auto animate-in fade-in duration-500">
+        <div className="py-2 md:p-8 max-w-7xl mx-auto animate-in fade-in duration-500">
             {/* Header Area */}
             <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
                 <div>

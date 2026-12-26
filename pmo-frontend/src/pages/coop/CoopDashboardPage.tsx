@@ -31,6 +31,7 @@ import { useCoopDashboard } from '../../hooks/coop/useCoopDashboard';
 import { useAppNavigation } from '../../hooks/navigation/useAppNavigation';
 import { getOrganizacaoBySlug } from '../../services/organizacaoService';
 import { cn } from '../../utils/cn';
+import { siglaUnidade } from '../../utils/colheitas';
 import { formatDateBR } from '../../utils/formatters';
 import { useTranslation } from 'react-i18next';
 
@@ -111,13 +112,14 @@ const CoopDashboardPage: React.FC = () => {
     }));
 
     return (
-        <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+        <div className="py-2 md:p-8 max-w-7xl mx-auto space-y-5 md:space-y-8 animate-in fade-in duration-500">
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex items-center gap-4">
                     <button 
                         onClick={goBack}
-                        className="p-2 hover:bg-slate-100 rounded-xl transition-colors text-slate-500"
+                        aria-label="Voltar"
+                        className="shrink-0 inline-flex items-center justify-center w-11 h-11 hover:bg-slate-100 rounded-xl transition-colors text-slate-600"
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
@@ -290,7 +292,7 @@ const CoopDashboardPage: React.FC = () => {
                 
                 <div className="overflow-x-auto">
                     {stats.producao_recente.length > 0 ? (
-                        <table className="w-full text-left border-collapse">
+                        <table className="tabela-empilhada w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-50/50">
                                     <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Produtor / Fazenda</th>
@@ -310,19 +312,20 @@ const CoopDashboardPage: React.FC = () => {
                                                 <span className="font-bold text-slate-700">{item.propriedade_nome}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td className="px-6 py-4" data-rotulo="Produto">
                                             <div className="flex items-center justify-center">
                                                 <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
                                                     {item.produto}
                                                 </span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <span className="font-mono font-black text-slate-800">{item.quantidade_valor}</span>
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase ml-1">{item.quantidade_unidade}</span>
+                                        <td className="px-6 py-4 text-center" data-rotulo="Volume">
+                                            <span className="font-black text-slate-800">
+                                                {Number(item.quantidade_valor).toLocaleString('pt-BR')} <span className="text-xs text-slate-600 uppercase">{siglaUnidade(item.quantidade_unidade)}</span>
+                                            </span>
                                         </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <span className="text-slate-400 text-xs font-bold font-mono">
+                                        <td className="px-6 py-4 text-right" data-rotulo="Data">
+                                            <span className="text-slate-600 text-sm font-bold font-mono">
                                                 {formatDateBR(item.data_registro, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                             </span>
                                         </td>

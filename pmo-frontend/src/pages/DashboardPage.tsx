@@ -8,6 +8,7 @@ import ProfileIncompleteAlert from "../components/Common/ProfileIncompleteAlert"
 import { useAuth } from "../context/AuthContext";
 
 import HarvestDashboard from "../components/Dashboard/HarvestDashboard";
+import IconeClima from "../components/Dashboard/IconeClima";
 import PlanoAtualCard from "../components/Dashboard/PlanoAtualCard";
 import ManualRecordDialog from "../components/Dashboard/ManualRecordDialog";
 import WhatsappConnectDialog from "../components/Dashboard/WhatsappConnectDialog";
@@ -54,7 +55,6 @@ const WeatherWidget: React.FC<{
   const { current, forecast } = weather;
   const temp = Math.round(current.temperature);
   const humidity = current.humidity;
-  const conditionIconUrl = current.conditionIcon;
   
   const hojeLocal = diaLocal();
   const RAIN_CHANCE_THRESHOLD = 5;
@@ -72,7 +72,7 @@ const WeatherWidget: React.FC<{
     
     const dayStr = offset === 0 ? "Hoje" : offset === 1 ? "Amanhã" : diasSemana[d.getDay()];
 
-    if (!f) return { day: dayStr, min: null, max: null, rain: null, iconUrl: null };
+    if (!f) return { day: dayStr, min: null, max: null, rain: null, condicao: null };
 
     const chance = f.day.daily_chance_of_rain;
     return {
@@ -80,7 +80,7 @@ const WeatherWidget: React.FC<{
       min: Math.round(f.day.mintemp_c),
       max: Math.round(f.day.maxtemp_c),
       rain: (chance >= RAIN_CHANCE_THRESHOLD) ? `${chance}%` : null,
-      iconUrl: f.day.condition.icon.startsWith('http') ? f.day.condition.icon : `https:${f.day.condition.icon}`
+      condicao: f.day.condition?.text as string | undefined
     };
   });
 
@@ -100,10 +100,13 @@ const WeatherWidget: React.FC<{
               <h3 className="text-5xl font-black text-cyan-900 tracking-tighter">{temp}°C</h3>
               <div className="flex items-center gap-1.5 mt-2 text-cyan-700 font-semibold bg-cyan-100/50 w-fit px-2.5 py-1 rounded-lg">
                 <MapPin size={14} />
-                <span className="text-[10px] font-black uppercase tracking-wider">LOCAL ATUAL</span>
+                <span className="text-[10px] font-black uppercase tracking-wider">Na propriedade</span>
               </div>
             </div>
-            {conditionIconUrl && <img src={conditionIconUrl} alt="Clima" className="w-16 h-16 object-contain" />}
+            <div className="flex flex-col items-end text-right text-sm font-semibold text-cyan-900">
+              <IconeClima condicao={current.conditionText} className="w-14 h-14" />
+              <span aria-hidden>{current.conditionText}</span>
+            </div>
           </div>
           <div className="flex items-center justify-between">
             <div>
@@ -118,9 +121,11 @@ const WeatherWidget: React.FC<{
             {forecastList.map((f, i) => (
               <div key={i} className="text-center p-2 rounded-2xl hover:bg-white/60 transition-colors">
                 <span className="block text-[10px] font-black uppercase text-cyan-800 mb-1">{f.day}</span>
-                {f.iconUrl && <img src={f.iconUrl} alt={f.day} className="w-8 h-8 mx-auto mb-1" />}
-                <div className="text-xs font-black text-cyan-950">{f.max}°<span className="text-cyan-800/60">{f.min}°</span></div>
-                {f.rain && <span className="text-[10px] font-black text-blue-700">{f.rain}</span>}
+                {f.max === null ? <div className="text-xs text-cyan-800">sem previsão</div> : <>
+                  <IconeClima condicao={f.condicao} className="w-8 h-8 mx-auto mb-1" />
+                  <div className="text-sm font-black text-cyan-950">{f.max}° <span className="font-bold text-cyan-800">{f.min}°</span></div>
+                </>}
+                {f.rain && <span className="text-xs font-bold text-blue-700">{f.rain} de chuva</span>}
               </div>
             ))}
           </div>
@@ -154,7 +159,7 @@ const DashboardPage: React.FC = () => {
   const hoje = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <div className="p-4 lg:p-8 max-w-[1600px] mx-auto min-h-screen bg-[#F8FAFC]">
+    <div className="py-2 sm:p-4 lg:p-8 max-w-[1600px] mx-auto min-h-screen bg-[#F8FAFC]">
       <ProfileIncompleteAlert show={!userProfile?.telefone} />
       <ProductTour ready={!isLoading} />
       

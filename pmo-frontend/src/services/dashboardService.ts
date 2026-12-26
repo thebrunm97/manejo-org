@@ -1,3 +1,4 @@
+import { resumirColheitas } from '../utils/colheitas';
 import { supabase } from '../supabaseClient';
 import { goApiRpc } from './goApiClient';
 export { supabase }; // Export standard instance for Realtime use
@@ -53,23 +54,7 @@ export const dashboardService = {
 
             if (error) throw error;
 
-            // Lógica de Agregação (Reduce) movida da View para cá
-            const summary = (data || []).reduce<HarvestSummary>((acc, item) => {
-                const prod = item.produto || 'NÃO IDENTIFICADO';
-                const qtd = parseFloat(String(item.quantidade_valor || 0));
-
-                if (!acc[prod]) {
-                    acc[prod] = {
-                        produto: prod,
-                        total: 0,
-                        unidade: item.quantidade_unidade
-                    };
-                }
-                acc[prod].total += qtd;
-                return acc;
-            }, {});
-
-            return summary;
+            return resumirColheitas(data || []);
 
         } catch (error) {
             console.error('Erro ao buscar resumo de colheita:', error);

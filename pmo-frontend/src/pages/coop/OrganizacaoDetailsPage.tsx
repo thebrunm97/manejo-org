@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
-import { Building, Users, UserPlus, Trash2, ArrowLeft, Loader2, Search, MapPin, Scale, TrendingUp, Plus, ClipboardList } from 'lucide-react';
+import { Building, Users, UserPlus, Trash2, ArrowLeft, Loader2, Search, MapPin, TrendingUp, Plus, ClipboardList } from 'lucide-react';
 import { getMembros, addMembro, removeMembro, getOrganizacaoBySlug } from '../../services/organizacaoService';
 import { fetchAllPropriedades } from '../../services/propriedadeService'; // Reaproveitando busca global
 import { Organizacao } from '../../domain/organizacao/orgTypes';
@@ -138,34 +138,35 @@ const OrganizacaoDetailsPage: React.FC = () => {
     }
 
     return (
-        <div className="p-4 md:p-8 max-w-7xl mx-auto animate-in fade-in duration-500">
+        <div className="py-2 md:p-8 max-w-7xl mx-auto animate-in fade-in duration-500">
             {/* Header Section */}
             <div className="mb-8">
                 <button 
                     onClick={goBack}
-                    className="flex items-center gap-2 text-slate-500 hover:text-slate-800 transition-colors mb-4 font-medium"
+                    className="flex items-center gap-2 text-slate-500 hover:text-slate-800 transition-colors mb-2 min-h-[44px] font-medium"
                 >
                     <ArrowLeft className="w-4 h-4" />
                     Voltar para lista
                 </button>
                 
-                <div className="bg-white border border-slate-100 p-6 md:p-8 rounded-3xl shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                    <div className="flex items-center gap-5">
-                        <div className="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center">
-                            <Building className="w-8 h-8 text-emerald-600" />
+                <div className="bg-white border border-slate-100 p-4 md:p-8 rounded-3xl shadow-sm flex flex-col lg:flex-row justify-between lg:items-center gap-5">
+                    <div className="flex items-start gap-4 min-w-0">
+                        <div className="shrink-0 w-12 h-12 md:w-16 md:h-16 bg-emerald-50 rounded-2xl flex items-center justify-center">
+                            <Building className="w-6 h-6 md:w-8 md:h-8 text-emerald-600" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 mb-2">
                                 {organizacao.tipo}
                             </span>
-                            <h1 className="text-3xl font-bold text-slate-800">{organizacao.nome}</h1>
-                            <p className="text-slate-400 font-mono text-sm mt-1">{organizacao.cnpj || 'CNPJ não informado'}</p>
+                            <h1 className="text-xl md:text-3xl font-bold text-slate-800 break-words">{organizacao.nome}</h1>
+                            <p className="text-slate-600 text-sm mt-1">{organizacao.cnpj || 'CNPJ não informado'}</p>
                         </div>
                     </div>
                     
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 md:gap-3">
                         <button
                             onClick={() => slug && navigateTo(SCREENS.COOP_DASHBOARD, { slug })}
-                            className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 px-6 py-3 rounded-2xl font-bold transition-all group"
+                            className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 px-6 py-3 rounded-2xl font-bold transition-all group"
                         >
                             <TrendingUp className="w-5 h-5 text-emerald-600 group-hover:scale-110 transition-transform" />
                             Painel de Controle
@@ -173,7 +174,7 @@ const OrganizacaoDetailsPage: React.FC = () => {
 
                         <button
                             onClick={() => slug && navigateTo(SCREENS.COOP_DEMANDAS, { slug })}
-                            className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-2xl font-bold transition-all shadow-md group"
+                            className="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-2xl font-bold transition-all shadow-md group"
                         >
                             <ClipboardList className="w-5 h-5 text-emerald-400 group-hover:scale-110 transition-transform" />
                             Gerenciar Demandas
@@ -181,27 +182,28 @@ const OrganizacaoDetailsPage: React.FC = () => {
                         
                         <button
                             onClick={() => setIsLinkingModalOpen(true)}
-                            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-2xl font-bold transition-all shadow-md"
+                            className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-2xl font-bold transition-all shadow-md"
                         >
                             <UserPlus className="w-5 h-5" />
                             Vincular Propriedade
                         </button>
+                    </div>
                 </div>
             </div>
 
             {/* Members Section */}
             <div className="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden">
-                <div className="p-6 border-b border-slate-100 flex items-center gap-3">
+                <div className="p-4 md:p-6 border-b border-slate-100 flex items-center gap-3">
                     <Users className="w-6 h-6 text-emerald-600" />
-                    <h2 className="text-xl font-bold text-slate-800">Propriedades Associadas</h2>
-                    <span className="bg-slate-100 text-slate-500 px-3 py-1 rounded-full text-xs font-bold">
-                        {membros.length} propriedades
+                    <h2 className="text-lg md:text-xl font-bold text-slate-800">Propriedades associadas</h2>
+                    <span aria-label={`Total: ${membros.length}`} className="ml-auto bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-sm font-bold">
+                        {membros.length}
                     </span>
                 </div>
 
                 <div className="overflow-x-auto">
                     {membros.length > 0 ? (
-                        <table className="w-full text-left border-collapse">
+                        <table className="tabela-empilhada w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-50">
                                     <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Propriedade</th>
@@ -218,25 +220,23 @@ const OrganizacaoDetailsPage: React.FC = () => {
                                         <tr key={membro.propriedade_id} className="hover:bg-slate-50/50 transition-colors group">
                                             <td className="px-6 py-5">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-500 transition-colors">
+                                                    <div className="shrink-0 w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-500 transition-colors">
                                                         <MapPin className="w-5 h-5" />
                                                     </div>
                                                     <span className="font-bold text-slate-700">{prop?.nome || 'Sem Nome'}</span>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-5">
-                                                <span className="text-slate-500 font-medium">{profilesMap[prop?.user_id] || 'Não identificado'}</span>
+                                            <td className="px-6 py-5" data-rotulo="Dono">
+                                                <span className="text-slate-700 font-medium">{profilesMap[prop?.user_id] || 'Não identificado'}</span>
                                             </td>
-                                            <td className="px-6 py-5">
-                                                <div className="flex flex-col items-center">
-                                                    <span className="font-bold text-slate-700">{prop?.area_total_ha || 0} ha</span>
-                                                    <Scale className="w-3 h-3 text-emerald-200" />
-                                                </div>
+                                            <td className="px-6 py-5 text-center" data-rotulo="Área total">
+                                                <span className="font-bold text-slate-700">{(prop?.area_total_ha || 0).toLocaleString('pt-BR')} ha</span>
                                             </td>
-                                            <td className="px-6 py-5 text-right">
+                                            <td className="px-6 py-5 text-right" data-rotulo="Remover do grupo">
                                                 <button
                                                     onClick={() => confirmUnlink(membro.propriedade_id)}
-                                                    className="p-2.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                                                    aria-label={`Remover ${prop?.nome || 'propriedade'}`}
+                                                    className="inline-flex items-center justify-center w-11 h-11 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
                                                     title="Remover propriedade"
                                                 >
                                                     <Trash2 className="w-5 h-5" />
@@ -283,7 +283,7 @@ const OrganizacaoDetailsPage: React.FC = () => {
                                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                 <input
                                     type="text"
-                                    placeholder="Burcar por nome da propriedade..."
+                                    placeholder="Buscar por nome da propriedade..."
                                     value={propSearchTerm}
                                     onChange={(e) => setPropSearchTerm(e.target.value)}
                                     className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:ring-1 focus:ring-emerald-500"

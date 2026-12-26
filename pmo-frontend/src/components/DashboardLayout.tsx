@@ -50,12 +50,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
                         "flex-1 w-full relative scroll-smooth",
                         isMapView
                             ? "p-0 overflow-hidden"
-                            : "p-4 md:p-6 overflow-y-auto overflow-x-hidden"
+                            : "p-3 md:p-6 overflow-y-auto overflow-x-hidden"
                     )}
                 >
                     <div className={cn(
                         "w-full h-full box-border",
-                        isMapView ? "h-full w-full" : "max-w-7xl mx-auto px-2 sm:px-4"
+                        isMapView ? "h-full w-full" : "max-w-7xl mx-auto sm:px-4"
                     )}>
                         {children}
                     </div>

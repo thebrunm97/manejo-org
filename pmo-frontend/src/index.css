@@ -1,6 +1,31 @@
 @import "tailwindcss";
 
+/* O app não tem tema escuro. Sem isto, as classes dark: seguiam o celular em modo
+   escuro, e parte da tela ficava com letra branca sobre fundo branco. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
+  /* Estes nomes vinham do tailwind.config.js, que o Tailwind 4 não lê: as classes
+     existiam no código e não tinham cor nenhuma. */
+  --color-primary: #15803d;
+  --color-primary-main: #15803d;
+  --color-primary-light: #4ade80;
+  --color-primary-dark: #14532d;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f1f5f9;
+  --color-secondary-foreground: #0f172a;
+  --color-background: #ffffff;
+  --color-foreground: #0f172a;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0f172a;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #475569;
+  --color-border: #e2e8f0;
+  --color-input: #cbd5e1;
+  --color-ring: #15803d;
+  --color-destructive: #b91c1c;
+  --shadow-soft: 0 4px 20px -2px rgb(0 0 0 / 0.05);
+
   --color-agro-creme: #FDFCF0;
   --color-agro-floresta: #1A3C34;
   --color-agro-ouro: #C5A059;
@@ -19,6 +44,11 @@
     @apply font-sans font-bold;
   }
 
+  /* Ícone ao lado de texto comprido encolhia até sumir. */
+  svg.lucide {
+    flex-shrink: 0;
+  }
+
   input,
   textarea,
   select {
@@ -34,6 +64,7 @@
 /* A. CONFIGURAÇÕES GLOBAIS E TEMA    */
 /* ---------------------------------- */
 :root {
+  color-scheme: light;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   line-height: 1.5;
   font-weight: 400;
@@ -390,86 +421,46 @@ body {
 }
 
 /* ------------------------------------------- */
-/* D. ESTILOS PARA O MODO ESCURO (DARK MODE)   */
+/* D. TABELAS NO CELULAR                       */
 /* ------------------------------------------- */
-@media (prefers-color-scheme: dark) {
-
-  :root {
-    --pmo-dark-text-primary: rgba(255, 255, 255, 0.85);
-    --pmo-dark-text-secondary: rgba(255, 255, 255, 0.6);
-    --pmo-dark-border: rgba(255, 255, 255, 0.3);
-    --pmo-dark-bg-hover: rgba(255, 255, 255, 0.08);
-    --pmo-dark-active: #64b5f6;
-    --pmo-dark-in-progress: #64b5f6;
-    --pmo-dark-success: #81c784;
+/* Tabela larga não cabe no celular e escondia colunas e botões. Abaixo de 768px
+   cada linha vira um cartão: a célula com data-rotulo mostra o nome da coluna à
+   esquerda; a que não tem ocupa a linha inteira, como título. */
+@media (max-width: 767px) {
+  .tabela-empilhada,
+  .tabela-empilhada tbody,
+  .tabela-empilhada tr {
+    display: block;
   }
 
-  body {
-    background-color: #0f172a;
-    /* slate-900 */
-    color: var(--pmo-dark-text-primary);
+  .tabela-empilhada thead {
+    display: none;
   }
 
-  .stepper-arrow {
-    background-color: transparent;
-    border-color: var(--pmo-dark-border);
-    color: var(--pmo-dark-text-secondary);
+  .tabela-empilhada tr {
+    padding: 0.75rem 1rem;
   }
 
-  .stepper-arrow:hover {
-    background-color: var(--pmo-dark-bg-hover);
-    border-color: var(--pmo-dark-text-primary);
+  .tabela-empilhada td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+    padding: 0.375rem 0;
+    text-align: right;
   }
 
-  .step-counter {
-    background-color: transparent;
-    border-color: var(--pmo-dark-border);
-    color: var(--pmo-dark-text-secondary);
+  .tabela-empilhada td:not([data-rotulo]) {
+    display: block;
+    text-align: left;
   }
 
-  .step-item:not(:first-child)::before {
-    background-color: var(--pmo-dark-border);
-  }
-
-  .step-label-container,
-  .step-sub-label,
-  .stepper-completion-counter {
-    color: var(--pmo-dark-text-secondary);
-  }
-
-  /* --- Estados do Stepper (Modo Escuro) --- */
-  .step-item.active .step-counter {
-    border-color: var(--pmo-dark-active);
-    color: var(--pmo-dark-active);
-  }
-
-  .step-item.active .step-label-container,
-  .step-item.active .step-sub-label {
-    color: var(--pmo-dark-active);
-  }
-
-  .step-item.em-progresso .step-counter {
-    border-color: var(--pmo-dark-in-progress);
-    color: var(--pmo-dark-in-progress);
-  }
-
-  .step-item.em-progresso .step-label-container,
-  .step-item.em-progresso .step-sub-label {
-    color: var(--pmo-dark-in-progress);
-  }
-
-  .step-item.completo .step-counter {
-    background-color: var(--pmo-dark-success);
-    border-color: var(--pmo-dark-success);
-    color: #121212;
-  }
-
-  .step-item.completo .step-label-container {
-    color: var(--pmo-dark-text-primary);
-  }
-
-  .step-item.completo:not(:first-child)::before {
-    background-color: var(--pmo-dark-success);
+  .tabela-empilhada td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    flex-shrink: 0;
+    font-size: 0.875rem;
+    color: #475569;
   }
 }
 
