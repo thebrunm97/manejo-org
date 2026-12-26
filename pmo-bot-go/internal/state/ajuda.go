@@ -9,7 +9,7 @@ import (
 	"github.com/thebrunm97/pmo-bot-go/internal/supabase"
 )
 
-// Como quem já tem cadastro descobre o que o bot faz (DT-171): a saudação cita
+// Como quem já tem cadastro descobre o que o bot faz (DT-173): a saudação cita
 // a *ajuda*, a ajuda cita o *modo áudio*, e o aviso do áudio sai uma vez só.
 // Textos fixos: não gastam IA nem prometem o que o bot não faz.
 

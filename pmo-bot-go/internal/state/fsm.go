@@ -206,7 +206,7 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		}
 	}
 
-	// Ajuda (DT-171): texto fixo, sem IA. Não mexe no que estiver em andamento.
+	// Ajuda (DT-173): texto fixo, sem IA. Não mexe no que estiver em andamento.
 	if profileParaGuard != nil && !msg.IsImage && !convite.Pendente() && PedeAjuda(msg.Body) {
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, msgAjuda(phone, respondWithAudio, profileParaGuard.Ajudante), respondWithAudio)
 		return ProcessResult{Success: true, Reason: "ajuda"}
