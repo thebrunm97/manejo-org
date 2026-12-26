@@ -18,7 +18,7 @@ export const formatDate = (data: string) =>
 
 export const changelogData: ChangelogEntry[] = [
     {
-        version: "0.27.0",
+        version: "0.28.0",
         date: "2026-12-26",
         title: "Tutorial em todas as seções",
         description: "O passo a passo que já existia no painel, no caderno e no mapa chegou às outras telas do menu.",
@@ -40,6 +40,29 @@ export const changelogData: ChangelogEntry[] = [
                 items: [
                     "Canteiros: largura e comprimento não ficam mais um por cima do outro, e dá para editar e excluir pelo celular.",
                     "Talhão sem desenho: \"Demarcar área no mapa\" abre o mapa e guarda a área no próprio talhão, sem criar outro."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.27.0",
+        date: "2026-12-26",
+        title: "Descubra o que dá lucro",
+        description: "O financeiro agora responde de onde vem o seu dinheiro: de qual área e de qual cultura.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Filtros no financeiro: talhão, canteiro, cultura e tipo de produção, sozinhos ou combinados.",
+                    "Lucro por: compare áreas, canteiros, culturas e tipos de produção. Toque em um para ver só ele.",
+                    "Aviso de gastos que não dizem de qual cultura ou área são, para o lucro não parecer maior do que é."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Gráfico do financeiro: talhão com prejuízo não aparecia, e as cores podiam sair trocadas.",
+                    "Financeiro no celular: cartões e gráfico cabem melhor na tela."
                 ]
             }
         ]

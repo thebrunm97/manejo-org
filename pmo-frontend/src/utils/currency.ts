@@ -18,3 +18,9 @@ export function formatCurrency(value: number | null | undefined, decimals = 2): 
     if (value === null || value === undefined || Number.isNaN(value)) return '---';
     return `${CURRENCY_SYMBOL} ${value.toFixed(decimals)}`;
 }
+
+/** Valor no jeito que se escreve aqui: "R$ 1.234,56" ou "-R$ 40,00". */
+export const dinheiro = (valor: number): string => {
+    const texto = Math.abs(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `${valor <= -0.005 ? '-' : ''}${CURRENCY_SYMBOL} ${texto}`;
+};

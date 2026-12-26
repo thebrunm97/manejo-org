@@ -68,8 +68,9 @@ const PLANOS: PassoDoGuia[] = [
 const FINANCEIRO: PassoDoGuia[] = [
     { alvo: 'financeiro-nova', titulo: 'Anote dinheiro que entrou ou saiu', texto: 'Vendas e custos do caderno já entram sozinhos. Use este botão para o resto.' },
     { alvo: 'financeiro-ano', titulo: 'Escolha o ano', texto: 'O resumo e os gráficos mudam conforme o ano escolhido.' },
+    { alvo: 'financeiro-filtros', titulo: 'Veja só uma parte', texto: 'Escolha um talhão, canteiro, cultura ou tipo de produção, e as contas mudam junto.' },
     { alvo: 'financeiro-resumo', titulo: 'Resumo do ano', texto: 'Aqui começam os totais: receita, despesa, lucro e margem.' },
-    { alvo: 'financeiro-talhao', titulo: 'Lucro por talhão', texto: 'Mostra qual área deu mais retorno, quando a venda ou o custo tem o talhão anotado.' },
+    { alvo: 'financeiro-lucro', titulo: 'O que dá mais lucro', texto: 'Compare áreas, canteiros, culturas e tipos de produção.' },
 ];
 
 const PROPRIEDADE: PassoDoGuia[] = [
