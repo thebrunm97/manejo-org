@@ -57,6 +57,18 @@ Todas terminam com a mensagem principal: *"Seu manejo agroecológico, organizado
 Para criar uma versão nova: adicione uma entrada em `variants.json` (textos da tela em `props`,
 fala em `narration`), rode `npm run audio -- --only <id>` e depois `npm run render -- <id>`.
 
+## Tutoriais
+
+Vídeos que ensinam a fazer cada registro (`src/compositions/Tutorial.tsx`). Cada um sai em dois estilos,
+`foto` (usado no Brasil) e `desenho` (usado em Moçambique, com o id terminado em `-mz`).
+
+- Textos da tela e da voz: `src/tutoriais.json`. As falas do bot repetem as mensagens reais do `pmo-bot-go`:
+  se mudarem lá, mude aqui.
+- Voz, trilha e tempos: `python3 scripts/gen_audio_tutorial.py --only plantio`. Sai um arquivo por frase; para usar
+  a voz de uma pessoa, troque os `vo-N.mp3` e rode com `--manter-voz`, que reposiciona a animação.
+- Vídeo: `npx remotion render src/index.ts Tutorial-plantio-foto out/plantio.mp4`
+- As fotos de `public/horta` são da horta do dono do projeto, com autorização para divulgação.
+
 ## Estrutura
 
 - `src/components/` — peças reaproveitáveis (texto cinético, mockup de celular/WhatsApp, logo)

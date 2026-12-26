@@ -1,0 +1,426 @@
+{
+ "plantio": {
+  "planta": "couve",
+  "canteiro": [
+   0,
+   0.34,
+   0.67,
+   1,
+   1
+  ],
+  "fotos": {
+   "abertura": "consorcio-novo",
+   "fim": "consorcio-crescido"
+  },
+  "audio": [
+   [
+    "Plantei ",
+    0
+   ],
+   [
+    "100 mudas",
+    2
+   ],
+   [
+    " de ",
+    0
+   ],
+   [
+    "couve",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "canteiro 2",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registro de plantio?",
+  "campos": [
+   [
+    "Cultura",
+    "couve"
+   ],
+   [
+    "Quantidade",
+    "100 mudas"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "canteiro 2"
+   ]
+  ],
+  "sucesso": "Plantio de couve registrado com sucesso.",
+  "cenas": [
+   [
+    {
+     "tela": "Plantou hoje? Anote antes de lavar as mãos.",
+     "voz": "Plantou hoje? Então já deixa anotado, antes de lavar as mãos."
+    }
+   ],
+   [
+    {
+     "tela": "Abra a conversa e mande um áudio.",
+     "voz": "Abra a conversa com o Manejo Órg e mande um áudio."
+    },
+    {
+     "tela": "Diga o que plantou, quanto e onde.",
+     "voz": "Diga o que plantou, quanto e onde."
+    }
+   ],
+   [
+    {
+     "tela": "Ele mostra o que entendeu.",
+     "voz": "Ele mostra o que entendeu."
+    },
+    {
+     "tela": "Está certo? Responda sim.",
+     "voz": "Está certo? Responda sim."
+    },
+    {
+     "tela": "Se não, diga o que corrigir.",
+     "voz": "Se não, diga o que corrigir."
+    }
+   ],
+   [
+    {
+     "tela": "Seu plantio está no caderno de campo.",
+     "voz": "Pronto. Seu plantio está no caderno de campo."
+    }
+   ],
+   [
+    {
+     "tela": "Seu caderno de campo, pelo WhatsApp.",
+     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+    }
+   ]
+  ],
+  "idioma": "pt-br",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
+  ]
+ },
+ "colheita": {
+  "planta": "alface",
+  "canteiro": [
+   1,
+   1,
+   0.78,
+   0.45,
+   0.45
+  ],
+  "fotos": {
+   "abertura": "alface-ponto",
+   "fim": "alface-canteiros"
+  },
+  "audio": [
+   [
+    "Colhi ",
+    0
+   ],
+   [
+    "30 pés",
+    2
+   ],
+   [
+    " de ",
+    0
+   ],
+   [
+    "alface",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "canteiro 3",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registro de colheita?",
+  "campos": [
+   [
+    "Cultura",
+    "alface"
+   ],
+   [
+    "Quantidade",
+    "30 pés"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "canteiro 3"
+   ]
+  ],
+  "sucesso": "Colheita de 30 pés de alface registrada com sucesso (Lote: COL-20261226-ALF-482).",
+  "cenas": [
+   [
+    {
+     "tela": "De onde veio essa alface?",
+     "voz": "Se perguntarem de onde veio essa alface, você sabe responder?"
+    }
+   ],
+   [
+    {
+     "tela": "Colheu? Mande um áudio.",
+     "voz": "Colheu? Mande um áudio."
+    },
+    {
+     "tela": "Diga o que colheu, quanto e de onde.",
+     "voz": "Diga o que colheu, quanto e de onde."
+    }
+   ],
+   [
+    {
+     "tela": "Confira e responda sim.",
+     "voz": "Confira e responda sim."
+    }
+   ],
+   [
+    {
+     "tela": "A colheita já ganha um número de lote.",
+     "voz": "A colheita vai para o caderno e já ganha um número de lote."
+    }
+   ],
+   [
+    {
+     "tela": "Da horta à venda, tudo anotado.",
+     "voz": "Manejo Órg. Da horta à venda, tudo anotado."
+    }
+   ]
+  ],
+  "idioma": "pt-br",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
+  ]
+ },
+ "plantio-mz": {
+  "planta": "couve",
+  "canteiro": [
+   0,
+   0.34,
+   0.67,
+   1,
+   1
+  ],
+  "fotos": {
+   "abertura": "consorcio-novo",
+   "fim": "consorcio-crescido"
+  },
+  "audio": [
+   [
+    "Plantei ",
+    0
+   ],
+   [
+    "100 mudas",
+    2
+   ],
+   [
+    " de ",
+    0
+   ],
+   [
+    "couve",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "canteiro 2",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registo de plantio?",
+  "campos": [
+   [
+    "Cultura",
+    "couve"
+   ],
+   [
+    "Quantidade",
+    "100 mudas"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "canteiro 2"
+   ]
+  ],
+  "sucesso": "Plantio de couve registado com sucesso.",
+  "cenas": [
+   [
+    {
+     "tela": "Plantou hoje? Registe antes de lavar as mãos.",
+     "voz": "Plantou hoje? Então registe já, antes de lavar as mãos."
+    }
+   ],
+   [
+    {
+     "tela": "Abra a conversa e mande um áudio.",
+     "voz": "Abra a conversa com o Manejo Órg e mande um áudio."
+    },
+    {
+     "tela": "Diga o que plantou, quanto e onde.",
+     "voz": "Diga o que plantou, quanto e onde."
+    }
+   ],
+   [
+    {
+     "tela": "Ele mostra o que entendeu.",
+     "voz": "Ele mostra o que entendeu."
+    },
+    {
+     "tela": "Está certo? Responda sim.",
+     "voz": "Está certo? Responda sim."
+    },
+    {
+     "tela": "Se não, diga o que corrigir.",
+     "voz": "Se não, diga o que corrigir."
+    }
+   ],
+   [
+    {
+     "tela": "O plantio está no caderno de campo.",
+     "voz": "Pronto. O seu plantio está no caderno de campo."
+    }
+   ],
+   [
+    {
+     "tela": "O caderno de campo da sua machamba, no WhatsApp.",
+     "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."
+    }
+   ]
+  ],
+  "idioma": "pt",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para guardar, ou diga-me o que corrigir. Ainda não guardei nada."
+  ]
+ },
+ "colheita-mz": {
+  "planta": "alface",
+  "canteiro": [
+   1,
+   1,
+   0.78,
+   0.45,
+   0.45
+  ],
+  "fotos": {
+   "abertura": "alface-ponto",
+   "fim": "alface-canteiros"
+  },
+  "audio": [
+   [
+    "Colhi ",
+    0
+   ],
+   [
+    "30 pés",
+    2
+   ],
+   [
+    " de ",
+    0
+   ],
+   [
+    "alface",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "canteiro 3",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registo de colheita?",
+  "campos": [
+   [
+    "Cultura",
+    "alface"
+   ],
+   [
+    "Quantidade",
+    "30 pés"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "canteiro 3"
+   ]
+  ],
+  "sucesso": "Colheita de 30 pés de alface registada com sucesso (Lote: COL-20261226-ALF-482).",
+  "cenas": [
+   [
+    {
+     "tela": "De onde veio essa alface?",
+     "voz": "Se perguntarem de onde veio essa alface, você sabe responder?"
+    }
+   ],
+   [
+    {
+     "tela": "Colheu? Mande um áudio.",
+     "voz": "Colheu? Mande um áudio."
+    },
+    {
+     "tela": "Diga o que colheu, quanto e de onde.",
+     "voz": "Diga o que colheu, quanto e de onde."
+    }
+   ],
+   [
+    {
+     "tela": "Confira e responda sim.",
+     "voz": "Confira e responda sim."
+    }
+   ],
+   [
+    {
+     "tela": "A colheita já ganha um número de lote.",
+     "voz": "A colheita vai para o caderno e já ganha um número de lote."
+    }
+   ],
+   [
+    {
+     "tela": "Da machamba à venda, tudo registado.",
+     "voz": "Manejo Órg. Da machamba à venda, tudo registado."
+    }
+   ]
+  ],
+  "idioma": "pt",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para guardar, ou diga-me o que corrigir. Ainda não guardei nada."
+  ]
+ }
+}
