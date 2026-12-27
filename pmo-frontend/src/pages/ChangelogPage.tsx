@@ -1,21 +1,66 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { changelogData, formatDate } from '../data/changelog';
 import {
-    Tag,
-    Calendar,
-    CheckCircle,
     ArrowLeft,
-    Sparkles,
+    ChevronDown,
+    ChevronsDown,
+    ExternalLink,
     Rocket,
-    Wrench
+    Search,
+    Sparkles,
+    Tag,
+    Wrench,
+    CheckCircle2,
+    X,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { changelogData, formatDate, type ChangelogEntry } from '../data/changelog';
+import { cn } from '../utils/cn';
 
 const VERSOES_RECENTES = 5;
 
+type SectionType = ChangelogEntry['sections'][number]['type'];
+type FilterCategory = 'all' | SectionType;
+
+const CATEGORY_META: Record<
+    SectionType,
+    { label: string; icon: React.ComponentType<{ size?: number; className?: string }>; iconClass: string }
+> = {
+    New: { label: 'Novidades', icon: Sparkles, iconClass: 'text-emerald-700' },
+    Improvements: { label: 'Melhorias', icon: Rocket, iconClass: 'text-emerald-700' },
+    Fixes: { label: 'Correções', icon: CheckCircle2, iconClass: 'text-stone-600' },
+    Patches: { label: 'Ajustes', icon: Wrench, iconClass: 'text-stone-600' },
+};
+
+const FILTER_OPTIONS: { value: FilterCategory; label: string }[] = [
+    { value: 'all', label: 'Todas' },
+    { value: 'New', label: 'Novidades' },
+    { value: 'Improvements', label: 'Melhorias' },
+    { value: 'Fixes', label: 'Correções' },
+    { value: 'Patches', label: 'Ajustes' },
+];
+
+const sectionKey = (version: string, type: SectionType, idx: number) => `${version}::${type}::${idx}`;
+
+const normalizeText = (value: string) =>
+    value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
 const ChangelogPage: React.FC = () => {
     const [mostrarTodas, setMostrarTodas] = useState(false);
+    const [busca, setBusca] = useState('');
+    const [categoria, setCategoria] = useState<FilterCategory>('all');
+    const [secoesAbertas, setSecoesAbertas] = useState<Record<string, boolean>>(() => {
+        const primeira = changelogData[0];
+        if (!primeira) return {};
+        return Object.fromEntries(
+            primeira.sections.map((sec, idx) => [sectionKey(primeira.version, sec.type, idx), true])
+        );
+    });
+
+    const searchInputRef = useRef<HTMLInputElement>(null);
     const navigate = useNavigate();
     const { user } = useAuth();
 
@@ -23,164 +68,381 @@ const ChangelogPage: React.FC = () => {
         navigate(user ? '/dashboard' : '/');
     };
 
-    // Helper para ícones por tipo (usando ícones mais "premium")
-    const getTypeIcon = (type: string) => {
-        switch (type) {
-            case 'Improvements': return <Rocket size={14} className="text-emerald-600" />;
-            case 'Fixes': return <CheckCircle size={14} className="text-blue-600" />;
-            case 'Patches': return <Wrench size={14} className="text-slate-600" />;
-            case 'New': return <Sparkles size={14} className="text-amber-600" />;
-            default: return <Tag size={14} />;
-        }
+    // Atalho "/" para focar a busca, como na página de novidades da Google.
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.tagName === 'SELECT' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+            e.preventDefault();
+            searchInputRef.current?.focus();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
+    const latestVersion = changelogData[0]?.version || '1.0.0';
+    const termoNormalizado = normalizeText(busca.trim());
+    const filtroAtivo = termoNormalizado.length > 0 || categoria !== 'all';
+
+    const entradasFiltradas = useMemo(() => {
+        const base = filtroAtivo || mostrarTodas ? changelogData : changelogData.slice(0, VERSOES_RECENTES);
+
+        return base
+            .map((entry) => {
+                const sectionsByCategory =
+                    categoria === 'all'
+                        ? entry.sections
+                        : entry.sections.filter((sec) => sec.type === categoria);
+
+                if (sectionsByCategory.length === 0) return null;
+
+                if (!termoNormalizado) {
+                    return { ...entry, sections: sectionsByCategory };
+                }
+
+                const headerMatch =
+                    normalizeText(entry.version).includes(termoNormalizado) ||
+                    normalizeText(entry.title).includes(termoNormalizado) ||
+                    normalizeText(entry.description).includes(termoNormalizado) ||
+                    normalizeText(formatDate(entry.date)).includes(termoNormalizado);
+
+                const matchingSections = sectionsByCategory
+                    .map((sec) => {
+                        const filteredItems = sec.items.filter((item) =>
+                            normalizeText(item).includes(termoNormalizado)
+                        );
+                        if (filteredItems.length > 0) {
+                            return { ...sec, items: filteredItems };
+                        }
+                        return headerMatch ? sec : null;
+                    })
+                    .filter((sec): sec is ChangelogEntry['sections'][number] => sec !== null);
+
+                if (matchingSections.length === 0) return null;
+
+                return { ...entry, sections: matchingSections };
+            })
+            .filter((entry): entry is ChangelogEntry => entry !== null);
+    }, [categoria, filtroAtivo, mostrarTodas, termoNormalizado]);
+
+    const todasChavesVisiveis = useMemo(
+        () =>
+            entradasFiltradas.flatMap((entry) =>
+                entry.sections.map((sec, idx) => sectionKey(entry.version, sec.type, idx))
+            ),
+        [entradasFiltradas]
+    );
+
+    const todasExpandidas =
+        todasChavesVisiveis.length > 0 &&
+        todasChavesVisiveis.every((key) => filtroAtivo || Boolean(secoesAbertas[key]));
+
+    const handleToggleAll = () => {
+        if (todasChavesVisiveis.length === 0) return;
+        const proximoEstado = !todasExpandidas;
+        setSecoesAbertas((prev) => {
+            const next = { ...prev };
+            for (const key of todasChavesVisiveis) {
+                next[key] = proximoEstado;
+            }
+            return next;
+        });
     };
 
-    const getTypeStyles = (type: string) => {
-        switch (type) {
-            case 'Improvements': return 'bg-emerald-50 text-emerald-700 border-emerald-100/50';
-            case 'Fixes': return 'bg-blue-50 text-blue-700 border-blue-100/50';
-            case 'Patches': return 'bg-slate-50 text-slate-700 border-slate-100/50';
-            case 'New': return 'bg-amber-50 text-amber-700 border-amber-100/50';
-            default: return 'bg-slate-50 text-slate-700 border-slate-100/50';
-        }
+    const handleToggleSection = (key: string) => {
+        setSecoesAbertas((prev) => ({ ...prev, [key]: !prev[key] }));
     };
 
-    const latestVersion = changelogData[0]?.version || 'v1.0.0';
-
-    const visiveis = mostrarTodas ? changelogData : changelogData.slice(0, VERSOES_RECENTES);
+    const limparFiltros = () => {
+        setBusca('');
+        setCategoria('all');
+    };
 
     return (
-        <div className="min-h-screen bg-agro-creme font-sans selection:bg-agro-ouro/30 selection:text-agro-floresta relative overflow-hidden bg-grain">
-            {/* Header / Nav */}
-            <header className="fixed top-0 left-0 right-0 z-50 bg-agro-creme/80 backdrop-blur-xl border-b border-agro-floresta/5 transition-all duration-300">
-                <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
+        <div className="min-h-screen bg-slate-50 font-sans text-stone-900">
+            {/* Barra superior limpa */}
+            <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur-md">
+                <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 md:px-6">
                     <button
                         type="button"
                         onClick={handleBack}
                         aria-label="Voltar para a página anterior"
-                        className="group flex min-h-11 items-center gap-1 text-agro-floresta/80 hover:text-agro-floresta transition-colors outline-none focus-visible:ring-2 focus-visible:ring-agro-ouro rounded-lg"
+                        className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900 outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                     >
-                        <div className="p-2 rounded-full group-hover:bg-agro-floresta/5 transition-colors">
-                            <ArrowLeft size={18} />
-                        </div>
-                        <span className="text-sm font-bold tracking-tight">Voltar</span>
+                        <ArrowLeft size={18} />
+                        <span>Voltar</span>
                     </button>
-                    <div className="h-6 w-px bg-agro-floresta/10 mx-4 hidden sm:block" />
-                    <div className="flex-1 hidden sm:flex items-center">
-                        <span className="text-sm font-black uppercase tracking-[0.15em] text-agro-floresta/40">Novidades da Plataforma</span>
+
+                    <div className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-semibold text-stone-700">
+                        <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
+                        <span className="font-mono">v{latestVersion}</span>
                     </div>
                 </div>
             </header>
 
-            <main className="pt-24 pb-16 px-4 md:pt-32 md:pb-24 md:px-8">
-                {/* Hero Section */}
-                <section className="max-w-3xl mx-auto text-left mb-10 md:text-center md:mb-24 animate-pmo-reveal">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-agro-ouro/10 border border-agro-ouro/20 text-agro-ouro text-xs font-bold mb-4 md:mb-6">
-                        <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-agro-ouro opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-agro-ouro"></span>
-                        </span>
-                        Versão atual: {latestVersion}
-                    </div>
-                    <h1 className="text-3xl md:text-6xl font-black text-agro-floresta mb-3 md:mb-6 tracking-tight leading-tight text-wrap-balance">
-                        Novidades do Manejo<span className="text-agro-ouro">Org</span>
+            <main className="mx-auto max-w-4xl px-4 py-8 md:px-6 md:py-12">
+                {/* Cabeçalho */}
+                <section className="mb-6 md:mb-8">
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                        Novidades da Plataforma
+                    </p>
+                    <h1 className="mt-1.5 font-outfit text-3xl font-bold tracking-tight text-stone-900 md:text-4xl">
+                        Novidades do ManejoORG
                     </h1>
-                    <p className="text-base md:text-xl text-agro-floresta/80 leading-relaxed max-w-2xl mx-auto font-medium">
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-600 md:text-base">
                         Acompanhe cada melhoria, nova ferramenta e ajuste que criamos para simplificar sua vida no campo.
                     </p>
                 </section>
 
-                {/* Timeline Container */}
-                <div className="max-w-4xl mx-auto relative">
-                    {/* Vertical Line */}
-                    <div className="absolute left-[11px] md:left-1/2 md:-ml-[0.5px] top-4 bottom-0 w-[1px] bg-slate-200/80" />
-
-                    <div className="space-y-12 md:space-y-24">
-                        {visiveis.map((entry, index) => (
-                            <div 
-                                key={entry.version} 
-                                className="relative grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-24 items-start animate-pmo-reveal"
-                                style={{ animationDelay: `${Math.min(index, 3) * 100}ms` }}
-                            >
-                                {/* Dot Marker */}
-                                <div className="absolute left-0 md:left-1/2 md:-translate-x-1/2 top-2 z-10 flex items-center justify-center">
-                                    <div className="w-[23px] h-[23px] rounded-full bg-agro-creme border-2 border-agro-floresta/10 flex items-center justify-center group shadow-sm">
-                                        <div className="w-2.5 h-2.5 rounded-full bg-agro-ouro shadow-[0_0_10px_rgba(197,160,89,0.4)]" />
-                                    </div>
-                                </div>
-
-                                {/* Metadata (Versão & Data) */}
-                                <div className={`pl-8 md:pl-0 pt-1 flex flex-col ${index % 2 === 0 ? 'md:items-end md:text-right' : 'md:col-start-2'}`}>
-                                    <div className="flex items-center gap-1.5 text-agro-ouro font-black text-sm mb-1 tracking-widest uppercase">
-                                        {entry.version}
-                                    </div>
-                                    <div className={`flex items-center gap-2 text-agro-floresta/70 text-sm font-medium ${index % 2 === 0 ? 'md:flex-row-reverse' : ''}`}>
-                                        <Calendar size={14} className="text-agro-floresta/60" />
-                                        {formatDate(entry.date)}
-                                    </div>
-                                </div>
-
-                                {/* Content Card */}
-                                <div className={`pl-8 md:pl-0 ${index % 2 === 0 ? 'md:col-start-2' : 'md:row-start-1 md:col-start-1 md:text-right'}`}>
-                                    <h2 className="text-xl md:text-2xl font-black text-agro-floresta mb-2 md:mb-3 tracking-tight break-words">
-                                        {entry.title}
-                                    </h2>
-                                    <p className="text-agro-floresta/80 leading-relaxed mb-5 md:mb-8">
-                                        {entry.description}
-                                    </p>
-
-                                    <div className="space-y-6 md:space-y-8">
-                                        {entry.sections.map((section, sIndex) => (
-                                            <div key={sIndex} className={`space-y-4 ${index % 2 !== 0 ? 'md:flex md:flex-col md:items-end' : ''}`}>
-                                                {/* Section Header */}
-                                                <div className="flex items-center gap-2">
-                                                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold ${getTypeStyles(section.type).replace('emerald', 'agro-floresta').replace('blue', 'sky').replace('slate', 'stone').replace('amber', 'agro-ouro')}`}>
-                                                        {getTypeIcon(section.type).props.className.includes('emerald') ? <Rocket size={14} className="text-agro-floresta" /> : getTypeIcon(section.type)}
-                                                        {section.type === 'Improvements' ? 'Melhorias' :
-                                                            section.type === 'Fixes' ? 'Correções' :
-                                                            section.type === 'Patches' ? 'Ajustes' : 'Novidades'}
-                                                    </div>
-                                                </div>
-
-                                                {/* Items List */}
-                                                <ul className={`space-y-3 ${index % 2 !== 0 ? 'md:text-right' : ''}`}>
-                                                    {section.items.map((item, iIndex) => (
-                                                        <li key={iIndex} className={`flex gap-3 text-agro-floresta/90 text-[15px] leading-relaxed ${index % 2 !== 0 ? 'md:flex-row-reverse md:text-right' : ''}`}>
-                                                            <div className={`mt-2 w-1.5 h-1.5 rounded-full bg-agro-ouro/40 shrink-0 ${index % 2 !== 0 ? 'md:mt-2' : ''}`} />
-                                                            <span>{item}</span>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
+                {/* Barra de busca, filtros e expandir/recolher */}
+                <section
+                    aria-label="Filtros de versões"
+                    className="mb-6 rounded-2xl border border-stone-200 bg-white p-3 md:mb-8 md:p-4"
+                >
+                    <div className="flex items-center gap-2">
+                        <div className="relative flex min-h-11 flex-1 items-center rounded-full border border-stone-300 bg-white transition-colors focus-within:border-emerald-700 focus-within:ring-2 focus-within:ring-emerald-700/15">
+                            <Search
+                                size={16}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute left-3.5 text-stone-400"
+                            />
+                            <input
+                                ref={searchInputRef}
+                                type="search"
+                                value={busca}
+                                onChange={(e) => setBusca(e.target.value)}
+                                placeholder="Buscar versões, novidades ou correções..."
+                                aria-label="Buscar versões, novidades ou correções"
+                                className="w-full min-w-0 rounded-full border-none bg-transparent py-2 pl-10 pr-10 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-0"
+                            />
+                            <div className="absolute right-2.5 flex items-center gap-1">
+                                {busca ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setBusca('')}
+                                        aria-label="Limpar busca"
+                                        className="flex h-7 w-7 items-center justify-center rounded-full bg-stone-100 text-stone-600 transition-colors hover:bg-stone-200 hover:text-stone-900"
+                                    >
+                                        <X size={14} />
+                                    </button>
+                                ) : (
+                                    <kbd
+                                        aria-hidden="true"
+                                        title="Pressione / para buscar"
+                                        className="hidden h-6 min-w-6 items-center justify-center rounded-md border border-stone-200 bg-stone-50 px-1.5 font-mono text-[11px] font-medium text-stone-500 sm:inline-flex"
+                                    >
+                                        /
+                                    </kbd>
+                                )}
                             </div>
-                        ))}
-                    </div>
-                </div>
+                        </div>
 
-                {!mostrarTodas && (
-                    <button
-                        type="button"
-                        onClick={() => setMostrarTodas(true)}
-                        className="mx-auto mt-10 flex min-h-12 w-full max-w-sm items-center justify-center rounded-full border border-agro-floresta/20 px-6 text-sm font-semibold text-agro-floresta hover:bg-agro-floresta/5"
-                    >
-                        Ver versões anteriores
-                    </button>
+                        <button
+                            type="button"
+                            onClick={handleToggleAll}
+                            disabled={todasChavesVisiveis.length === 0 || filtroAtivo}
+                            aria-expanded={todasExpandidas}
+                            aria-label={todasExpandidas ? 'Recolher tudo' : 'Expandir tudo'}
+                            className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 text-xs font-semibold text-stone-800 transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:text-sm"
+                        >
+                            <ChevronsDown
+                                size={15}
+                                aria-hidden="true"
+                                className={cn('transition-transform duration-200', todasExpandidas && 'rotate-180')}
+                            />
+                            <span className="hidden sm:inline">
+                                {todasExpandidas ? 'Recolher tudo' : 'Expandir tudo'}
+                            </span>
+                        </button>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <div
+                            role="group"
+                            aria-label="Filtrar por tipo de atualização"
+                            className="flex flex-wrap items-center gap-1.5"
+                        >
+                            {FILTER_OPTIONS.map((opt) => {
+                                const ativo = categoria === opt.value;
+                                return (
+                                    <button
+                                        key={opt.value}
+                                        type="button"
+                                        onClick={() => setCategoria(opt.value)}
+                                        aria-pressed={ativo}
+                                        className={cn(
+                                            'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                                            ativo
+                                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                                : 'border-stone-200 bg-white text-stone-700 hover:border-stone-400 hover:bg-stone-50'
+                                        )}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {filtroAtivo && (
+                            <div className="flex items-center gap-2 text-xs text-stone-600">
+                                <span>
+                                    Mostrando {entradasFiltradas.length} de {changelogData.length} versões
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={limparFiltros}
+                                    className="font-semibold text-emerald-700 hover:underline"
+                                >
+                                    Limpar
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                {/* Lista de versões (2 colunas no desktop, card limpo à direita) */}
+                {entradasFiltradas.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-300 bg-white px-6 py-10 text-center">
+                        <Tag size={24} className="mb-2 text-stone-400" aria-hidden="true" />
+                        <p className="font-outfit text-base font-bold text-stone-900">
+                            Nenhuma atualização encontrada
+                        </p>
+                        <p className="mt-1 text-sm text-stone-600">
+                            Tente outro termo de busca ou volte para todas as categorias.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={limparFiltros}
+                            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100"
+                        >
+                            Limpar filtros
+                        </button>
+                    </div>
+                ) : (
+                    <div className="space-y-4 md:space-y-5">
+                        {entradasFiltradas.map((entry) => {
+                            const isLatest = entry.version === latestVersion;
+                            return (
+                                <article
+                                    key={entry.version}
+                                    className="grid grid-cols-1 items-start gap-2 md:grid-cols-[148px_1fr] md:gap-6"
+                                >
+                                    {/* Coluna de versão e data */}
+                                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 md:block md:pt-4">
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-mono text-[15px] font-bold text-stone-900">
+                                                v{entry.version}
+                                            </span>
+                                            {isLatest && (
+                                                <span className="rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                                                    Atual
+                                                </span>
+                                            )}
+                                        </div>
+                                        <time className="text-xs font-medium text-stone-500 md:mt-1 md:block">
+                                            {formatDate(entry.date)}
+                                        </time>
+                                    </div>
+
+                                    {/* Card da versão */}
+                                    <div className="rounded-2xl border border-stone-200 bg-white p-4 transition-colors hover:border-stone-400 md:p-5">
+                                        <h2 className="font-outfit text-lg font-bold leading-snug text-stone-900 break-words md:text-xl">
+                                            {entry.title}
+                                        </h2>
+                                        <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
+                                            {entry.description}
+                                        </p>
+
+                                        {/* Seções recolhíveis */}
+                                        <div className="mt-4 divide-y divide-stone-200 border-t border-stone-200">
+                                            {entry.sections.map((section, sIndex) => {
+                                                const key = sectionKey(entry.version, section.type, sIndex);
+                                                const aberta = filtroAtivo || Boolean(secoesAbertas[key]);
+                                                const meta = CATEGORY_META[section.type];
+                                                const Icon = meta.icon;
+
+                                                return (
+                                                    <div key={key}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleToggleSection(key)}
+                                                            aria-expanded={aberta}
+                                                            className="flex w-full items-center justify-between gap-3 py-3 text-left text-sm font-semibold text-stone-900 transition-colors hover:text-emerald-800"
+                                                        >
+                                                            <span className="inline-flex items-center gap-2">
+                                                                <Icon size={15} className={meta.iconClass} />
+                                                                <span>{meta.label}</span>
+                                                                <span className="text-xs font-normal text-stone-500">
+                                                                    ({section.items.length})
+                                                                </span>
+                                                            </span>
+                                                            <ChevronDown
+                                                                size={16}
+                                                                aria-hidden="true"
+                                                                className={cn(
+                                                                    'shrink-0 text-stone-400 transition-transform duration-200',
+                                                                    aberta && 'rotate-180'
+                                                                )}
+                                                            />
+                                                        </button>
+
+                                                        {aberta && (
+                                                            <ul className="list-disc space-y-2 pb-3.5 pl-5 text-sm leading-relaxed text-stone-700 marker:text-stone-400">
+                                                                {section.items.map((item, iIndex) => (
+                                                                    <li key={iIndex}>{item}</li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
                 )}
 
-                {/* Footer CTA */}
-                <section className="max-w-3xl mx-auto mt-16 md:mt-32 text-center p-6 md:p-12 rounded-3xl bg-agro-floresta text-agro-creme border border-white/5 shadow-2xl relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-agro-ouro/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-                    <h3 className="text-2xl font-black mb-4 tracking-tight">Dúvidas sobre as atualizações?</h3>
-                    <p className="text-agro-creme/80 mb-6 leading-relaxed max-w-md mx-auto">Siga nosso canal oficial e acompanhe as demonstrações técnicas e novidades em tempo real.</p>
-                    <a 
-                        href="https://instagram.com/manejo_org" 
-                        target="_blank" 
+                {!mostrarTodas && !filtroAtivo && changelogData.length > VERSOES_RECENTES && (
+                    <div className="mt-6 flex justify-center md:mt-8 md:pl-[172px]">
+                        <button
+                            type="button"
+                            onClick={() => setMostrarTodas(true)}
+                            className="flex min-h-11 w-full items-center justify-center rounded-lg border border-stone-300 bg-white px-5 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 sm:w-auto"
+                        >
+                            Ver versões anteriores
+                        </button>
+                    </div>
+                )}
+
+                {/* Rodapé discreto */}
+                <section className="mt-10 flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between md:mt-14 md:p-6">
+                    <div>
+                        <h3 className="font-outfit text-lg font-bold text-stone-900">
+                            Dúvidas sobre as atualizações?
+                        </h3>
+                        <p className="mt-1 text-sm text-stone-600">
+                            Acompanhe demonstrações técnicas e novidades no nosso canal oficial.
+                        </p>
+                    </div>
+                    <a
+                        href="https://instagram.com/manejo_org"
+                        target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-3 min-h-12 px-6 md:px-10 py-3 rounded-full bg-agro-ouro text-agro-floresta font-bold hover:shadow-xl hover:shadow-agro-ouro/20 transition-all active:scale-95 text-sm"
+                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800"
                     >
-                        Acessar Novidades @manejo<span className="opacity-50">org</span>
+                        <span>@manejo_org</span>
+                        <ExternalLink size={15} aria-hidden="true" />
                     </a>
                 </section>
             </main>
