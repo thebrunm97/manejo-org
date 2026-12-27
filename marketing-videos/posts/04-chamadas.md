@@ -1,7 +1,7 @@
 # Posts 04 a 08: reels com chamada animada
 
-Voz `pm_santa`. As mensagens do bot são as reais (`pmo-bot-go`), inclusive a confirmação com SIM.
-Para gerar de novo: `python3 scripts/gen_audio_tutorial.py --voice pm_santa --only chamada-cartaz` e
+Voz `portugal`. As mensagens do bot são as reais (`pmo-bot-go`), inclusive a confirmação com SIM.
+Para gerar de novo: `python3 scripts/gen_audio_tutorial.py --voice portugal --only chamada-cartaz` e
 `npx remotion render src/index.ts Reel-chamada-cartaz out/cartaz.mp4`.
 
 ## 04: Cartaz, "Plantou hoje?" (`Reel-chamada-cartaz`)

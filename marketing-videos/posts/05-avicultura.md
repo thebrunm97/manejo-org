@@ -1,6 +1,6 @@
 # Posts 09 a 13: avicultura (Brasil e Moçambique)
 
-Reels completos, voz `pm_santa`. As mensagens seguem o `pmo-bot-go`: só a chegada de aves pede SIM; ovos, vacina,
+Reels completos, voz `portugal`. As mensagens seguem o `pmo-bot-go`: só a chegada de aves pede SIM; ovos, vacina,
 peso e abate entram direto. Gerar: `scripts/entrega.sh chamada-ovos` (Moçambique: `chamada-ovos-mz`).
 
 ## 09: "Quantos ovos hoje?" (`chamada-ovos`, `chamada-ovos-mz`)

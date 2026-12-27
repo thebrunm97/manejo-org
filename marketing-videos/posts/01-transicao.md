@@ -3,7 +3,7 @@
 > A versão publicada em 08/12/2026 dizia "Pode! (...) Já anotei no seu caderno". Corrigido em 27/12/2026: a Portaria 52/2021 exige autorização do OAC ou da OCS e limita o cobre a 6 kg/ha/ano, e o bot anota a aplicação, não a dúvida.
 
 - **Vídeo:** `out/reel-transicao.mp4` (gerar com `npm run render -- transicao`)
-- **Voz:** `npm run audio -- --only transicao --voice pm_santa --speed 1.0`
+- **Voz:** `npm run audio -- --only transicao --voice portugal`
 - **Capa:** `out/capa-transicao.png` (no app: "Editar capa" → "Adicionar da galeria")
 - **Público:** quem quer começar no orgânico (em transição, convencional curioso, produtor novo)
 - **Objetivo:** conversas no WhatsApp do bot
