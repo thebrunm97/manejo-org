@@ -1,10 +1,25 @@
 name: E2E Tests
 
+# É o teste mais longo (perto de 7 min). Roda só no PR que muda algo que o
+# navegador exercita: o app, o banco, ou a parte do Go que serve o app
+# (gateway /api/v1). Não repete depois do merge. Para rodar na main: botão
+# "Run workflow".
 on:
-  push:
-    branches: [main, develop]
+  workflow_dispatch:
   pull_request:
     branches: [main, develop]
+    paths:
+      - 'pmo-frontend/**'
+      - '!pmo-frontend/**/*.md'
+      - 'supabase/migrations/**'
+      - 'pmo-bot-go/cmd/server/**'
+      - 'pmo-bot-go/internal/api/**'
+      - 'pmo-bot-go/internal/config/**'
+      - 'pmo-bot-go/internal/gateway/**'
+      - 'pmo-bot-go/internal/middleware/**'
+      - 'pmo-bot-go/go.mod'
+      - 'pmo-bot-go/go.sum'
+      - '.github/workflows/e2e-tests.yml'
 
 # As rodadas gravam no mesmo usuário e PMO do staging: duas ao mesmo tempo
 # apagam os registros uma da outra e falham. Uma espera a outra. O GitHub guarda
