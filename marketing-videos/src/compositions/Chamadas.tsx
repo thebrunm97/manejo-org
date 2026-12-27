@@ -2,6 +2,7 @@ import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame } f
 import { rampa } from "../components/Conversa";
 import { LogoIcon } from "../components/Logo";
 import { theme } from "../theme";
+import { Granulado } from "./Granulado";
 
 // Os modelos 2, 4 e 5 são animados no tempo da voz (src/compositions/ReelChamada.tsx).
 // Dez modelos de tela de abertura ("chamada"). Os textos vêm dos reels e dos
@@ -121,7 +122,7 @@ const Cartaz = () => {
   return (
     <AbsoluteFill style={{ background: "#f7c948" }}>
       <AbsoluteFill style={{ transform: `translateY(${tremor}px)` }}>
-        <div style={{ position: "absolute", left: 0, top: 1180, width: 1080, height: 740, overflow: "hidden" }}><Foto nome="consorcio-novo" pos="50% 100%" /><AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(8,20,10,0) 0%, rgba(8,20,10,.5) 34%, rgba(8,20,10,.1) 70%)" }} /></div>
+        <div style={{ position: "absolute", left: 0, top: 1180, width: 1080, height: 740, overflow: "hidden" }}><Foto nome="alface-nova" /><AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(8,20,10,0) 0%, rgba(8,20,10,.5) 34%, rgba(8,20,10,.1) 70%)" }} /></div>
         <div style={{ position: "absolute", left: ESQ - 6, top: 216, fontFamily: CARTAZ, fontSize: 330, lineHeight: 1.12, color: "#17301f", letterSpacing: "-0.01em" }}>
           <div style={{ fontSize: 280, ...bate(f, -3) }}>PLANTOU</div>
           <div style={{ fontSize: 368, marginTop: -34, ...bate(f, 17) }}>HOJE?</div>
@@ -298,4 +299,43 @@ const Mapa = () => (
   </AbsoluteFill>
 );
 
-export const CHAMADAS = { "01-foto": FotoCheia, "02-caderno": Caderno, "03-audio": Audio, "04-cartaz": Cartaz, "05-couve": Couve, "06-dividida": Dividida, "07-aviso": Aviso, "08-calendario": Calendario, "09-ficha": Ficha, "10-mapa": Mapa };
+// 12. Plaquinha de verdade: a chuva apaga a tinta --------------------------------
+export const FundoPlaca: React.FC = () => (
+  <AbsoluteFill>
+    <Foto nome="placa-fundo" />
+    <AbsoluteFill style={{ background: "rgba(8,22,30,.6)" }} />
+  </AbsoluteFill>
+);
+
+const Placa = () => {
+  const f = useCurrentFrame();
+  const zoom = 1.95 + 0.3 * interpolate(f, [0, 130], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.quad) });
+  const chuva = rampa(f, 0, 14) * (1 - rampa(f, 62, 84));
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ transform: `translateY(90px) scale(${zoom})`, transformOrigin: "542px 1086px" }}>
+        <Foto nome="placa" />
+        {/* a mesma placa, já sem a tinta; cobre só a madeira */}
+        <Img src={staticFile("horta/placa-apagada.jpg")} style={{ position: "absolute", left: 360, top: 990, width: 360, height: 190, clipPath: "polygon(7% 14%, 93% 12%, 93% 78%, 7% 82%)", opacity: rampa(f, 26, 62, Easing.inOut(Easing.quad)) }} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(8,22,30,.86) 0%, rgba(8,22,30,.72) 34%, rgba(8,22,30,0) 52%, rgba(8,22,30,0) 72%, rgba(8,22,30,.6) 84%)" }} />
+      <svg width={1080} height={1920} style={{ position: "absolute", opacity: chuva * 0.6 }}>
+        {Array.from({ length: 110 }, (_, i) => {
+          const y = ((i * 397 + f * (58 + (i % 5) * 9)) % 2160) - 180;
+          const x = ((i * 211) % 1240) - y * 0.12;
+          const c = 70 + (i % 4) * 26;
+          return <line key={i} x1={x} y1={y} x2={x - c * 0.12} y2={y + c} stroke="#dcebf2" strokeWidth={2 + (i % 3)} strokeLinecap="round" opacity={0.35 + (i % 4) * 0.15} />;
+        })}
+      </svg>
+      <div style={{ position: "absolute", left: ESQ, top: 236, width: 960, fontFamily: theme.font, fontWeight: 800, fontSize: 122, lineHeight: 1.06, letterSpacing: "-0.035em", color: theme.white }}>
+        <Linha em={-14}>A chuva apaga</Linha>
+        <Linha em={28}>a plaquinha.</Linha>
+        <div style={{ height: 26 }} />
+        <Linha em={66}><span style={{ color: "#ffd84d" }}>O caderno, não.</span></Linha>
+      </div>
+      <Marca top={1450} />
+    </AbsoluteFill>
+  );
+};
+
+export const CHAMADAS = { "01-foto": FotoCheia, "02-caderno": Caderno, "03-audio": Audio, "04-cartaz": Cartaz, "05-couve": Couve, "06-dividida": Dividida, "07-aviso": Aviso, "08-calendario": Calendario, "09-ficha": Ficha, "10-mapa": Mapa, "11-granulado": Granulado, "12-placa": Placa };

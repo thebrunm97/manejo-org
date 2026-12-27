@@ -703,5 +703,102 @@
    "SIM",
    " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
   ]
+ },
+ "chamada-placa": {
+  "chamada": "12-placa",
+  "antes0": 10,
+  "depois0": 30,
+  "audio": [
+   [
+    "Plantei ",
+    0
+   ],
+   [
+    "200 mudas",
+    2
+   ],
+   [
+    " de ",
+    0
+   ],
+   [
+    "alface",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "canteiro 4",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registro de plantio?",
+  "campos": [
+   [
+    "Cultura",
+    "alface"
+   ],
+   [
+    "Quantidade",
+    "200 mudas"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "canteiro 4"
+   ]
+  ],
+  "sucesso": "Plantio de alface registrado com sucesso.",
+  "cenas": [
+   [
+    {
+     "tela": "A chuva apaga a plaquinha.",
+     "voz": "A chuva apaga a plaquinha."
+    },
+    {
+     "tela": "O caderno, não.",
+     "voz": "O caderno, não."
+    }
+   ],
+   [
+    {
+     "tela": "Plantou? Mande um áudio.",
+     "voz": "Plantou? Mande um áudio."
+    },
+    {
+     "tela": "Diga o que plantou, quanto e onde.",
+     "voz": "Diga o que plantou, quanto e onde."
+    }
+   ],
+   [
+    {
+     "tela": "Confira e responda sim.",
+     "voz": "Confira e responda sim."
+    }
+   ],
+   [
+    {
+     "tela": "A data fica no caderno de campo.",
+     "voz": "Pronto. A data fica guardada no caderno de campo."
+    }
+   ],
+   [
+    {
+     "tela": "Seu caderno de campo, pelo WhatsApp.",
+     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+    }
+   ]
+  ],
+  "idioma": "pt-br",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
+  ]
  }
 }

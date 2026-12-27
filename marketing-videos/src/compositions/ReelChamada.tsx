@@ -4,12 +4,12 @@ import { LogoLockup } from "../components/Logo";
 import meta from "../generated/tutorial-meta.json";
 import { theme } from "../theme";
 import tutoriais from "../tutoriais.json";
-import { CHAMADAS, FundoCaderno, FundoHorta } from "./Chamadas";
+import { CHAMADAS, FundoCaderno, FundoHorta, FundoPlaca } from "./Chamadas";
 import { Som, Sons, tempos, Titulo } from "./Tutorial";
 
 // Reel completo: chamada animada, conversa real no WhatsApp e assinatura.
 // Voz e tempos: scripts/gen_audio_tutorial.py --voice pm_santa --only chamada-...
-export type ChamadaId = "chamada-cartaz" | "chamada-couve" | "chamada-caderno";
+export type ChamadaId = "chamada-cartaz" | "chamada-couve" | "chamada-caderno" | "chamada-placa";
 
 type Modelo = { fundo: React.FC; cor: string; logo?: string; sons: [number, string, number][] };
 const MODELOS: Record<ChamadaId, Modelo> = {
@@ -24,6 +24,12 @@ const MODELOS: Record<ChamadaId, Modelo> = {
     cor: theme.white,
     logo: theme.white,
     sons: [[0, "whoosh", 0.3], [46, "tick", 0.5], [60, "pop", 0.35]],
+  },
+  "chamada-placa": {
+    fundo: FundoPlaca,
+    cor: theme.white,
+    logo: theme.white,
+    sons: [[0, "whoosh", 0.35], [66, "pop", 0.35]],
   },
   "chamada-caderno": {
     fundo: FundoCaderno,

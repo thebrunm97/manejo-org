@@ -519,5 +519,82 @@
         ]
       }
     ]
+  },
+  "chamada-placa": {
+    "total": 742,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 136,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-placa/vo-0.mp3",
+            "tela": "A chuva apaga a plaquinha.",
+            "de": 10,
+            "dur": 48
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-placa/vo-1.mp3",
+            "tela": "O caderno, não.",
+            "de": 68,
+            "dur": 38
+          }
+        ]
+      },
+      {
+        "de": 136,
+        "dur": 159,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-placa/vo-2.mp3",
+            "tela": "Plantou? Mande um áudio.",
+            "de": 150,
+            "dur": 48
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-placa/vo-3.mp3",
+            "tela": "Diga o que plantou, quanto e onde.",
+            "de": 208,
+            "dur": 61
+          }
+        ]
+      },
+      {
+        "de": 295,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-placa/vo-4.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 329,
+            "dur": 47
+          }
+        ]
+      },
+      {
+        "de": 430,
+        "dur": 154,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-placa/vo-5.mp3",
+            "tela": "A data fica no caderno de campo.",
+            "de": 464,
+            "dur": 90
+          }
+        ]
+      },
+      {
+        "de": 584,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-placa/vo-6.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 606,
+            "dur": 88
+          }
+        ]
+      }
+    ]
   }
 }

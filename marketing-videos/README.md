@@ -71,9 +71,10 @@ Vídeos que ensinam a fazer cada registro (`src/compositions/Tutorial.tsx`). Cad
 
 ## Chamadas
 
-Dez modelos de tela de abertura em `src/compositions/Chamadas.tsx` (`Chamada-01-foto` a `Chamada-10-mapa`).
-Os modelos 2, 4 e 5 são animados e abrem reels completos (`src/compositions/ReelChamada.tsx`): `Reel-chamada-cartaz`,
-`Reel-chamada-couve` e `Reel-chamada-caderno`. Textos em `src/tutoriais.json`, legendas em `posts/04-chamadas.md`.
+Doze modelos de tela de abertura em `src/compositions/Chamadas.tsx` (`Chamada-01-foto` a `Chamada-12-placa`).
+Os modelos 2, 4, 5 e 12 são animados e abrem reels completos (`src/compositions/ReelChamada.tsx`): `Reel-chamada-cartaz`,
+`Reel-chamada-couve`, `Reel-chamada-caderno` e `Reel-chamada-placa`. Textos em `src/tutoriais.json`, legendas em `posts/04-chamadas.md`.
+O modelo 11 (`Granulado.tsx`) é uma ilustração com sombra em pontinhos, toda desenhada por código.
 
 ## Estrutura
 

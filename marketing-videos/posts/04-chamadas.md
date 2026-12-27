@@ -45,3 +45,17 @@ Texto alternativo: horta de couve com a pergunta "Quando plantei a couve?" e uma
 > #certificacaoorganica #agriculturaorganica #cadernodecampo #producaoorganica #agriculturafamiliar
 
 Texto alternativo: a pergunta "Auditoria chegando e o caderno de campo ainda no papel?" acima de uma ficha de aplicação em que faltam a data e a dose. Depois, uma conversa no WhatsApp registra uma aplicação de 20 litros no talhão 3.
+
+## 07: Plaquinha de verdade, "A chuva apaga" (`Reel-chamada-placa`)
+
+> A chuva apaga a plaquinha. O caderno, não. 🌧️
+>
+> Plantou? Mande um áudio no WhatsApp dizendo o que plantou, quanto e onde. O ManejoORG mostra o que entendeu, você responde SIM, e a data fica no seu caderno de campo. 📒
+>
+> 👉 Conheça: link na bio
+>
+> 💬 Você também anota na plaquinha? Mostra aqui 👇
+>
+> #horta #agroecologia #agriculturafamiliar #cadernodecampo #producaoorganica
+
+Texto alternativo: uma plaquinha de madeira no canteiro, com alface, salsa e couve anotadas à mão, perde a tinta na chuva. Depois, uma conversa no WhatsApp registra o plantio de 200 mudas de alface.
