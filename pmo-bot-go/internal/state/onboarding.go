@@ -465,9 +465,22 @@ func HandleOnboarding(
 		return ProcessResult{Success: true, Reason: "conta_vinculada_sms"}, true
 	}
 
+	// ── Chegou por link de rede social ──────────────────────────────────────
+	// Vale também para quem toca no link de novo no meio do cadastro.
+	rede, resto := redeDeChegada(body)
+	if rede != "" {
+		log.Printf("📣 [Onboarding] Chegada por rede social: %s", rede)
+		guardarChegada(phone, rede)
+	}
+	if rede != "" && !reApresentacao.MatchString(resto) {
+		historyManager.SetFSMState(phone, StateAguardandoCadastro, nil, nil)
+		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, boasVindasRede(phone, rede, body, resto, respondWithAudio), respondWithAudio)
+		return ProcessResult{Success: true, Reason: "onboarding_rede_social"}, true
+	}
+
 	// ── Pergunta Conta Existente ────────────────────────────────────────────
-	if estado == StatePerguntaContaExistente {
-		if ehConfirmacao(body) {
+	if estado == StatePerguntaContaExistente || (estado == StateAguardandoCadastro && ehJaTemConta(body)) {
+		if ehConfirmacao(body) || ehJaTemConta(body) {
 			if smsOTPEnabled() {
 				historyManager.SetFSMState(phone, StateEscolhendoCanalVinculo, nil, nil)
 				sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, msgEscolhaCanalVinculo, respondWithAudio)
@@ -639,10 +652,7 @@ func finalizarCadastro(
 	ttsClient ports.Synthesizer,
 	historyManager *history.Manager,
 ) ProcessResult {
-	usuario, err := sbClient.CreateAuthUserByPhone(phone, map[string]interface{}{
-		"nome":   dados.Nome,
-		"origem": "whatsapp_onboarding",
-	})
+	usuario, err := sbClient.CreateAuthUserByPhone(phone, origemDoCadastro(phone, dados.Nome))
 	if err != nil {
 		log.Printf("❌ [Onboarding] Falha ao criar usuário para %s: %v", phone, err)
 		sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From,
