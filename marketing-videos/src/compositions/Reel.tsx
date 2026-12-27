@@ -100,7 +100,7 @@ const Hook: React.FC<ReelProps> = (p) => {
     <DarkBg>
       <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "center", padding: 90 }}>
         <KineticText text={p.hook} size={112} highlight={p.hookHighlight} stagger={5} />
-        <div style={{ marginTop: 70, position: "relative", fontSize: 180 }}>
+        <div style={{ marginTop: 70, position: "relative", fontSize: 180, fontFamily: theme.font }}>
           <span style={{ opacity: interpolate(f, [30, 45], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>{p.hookEmoji}</span>
           {p.hookStrike && <div
             style={{
@@ -380,6 +380,7 @@ const Benefit: React.FC<ReelProps> = (p) => {
                   style={{
                     width: 70,
                     height: 70,
+                    flexShrink: 0,
                     borderRadius: 35,
                     background: theme.primary,
                     display: "flex",
