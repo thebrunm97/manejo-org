@@ -2,6 +2,14 @@ name: Tests & Coverage
 
 # Tem de rodar em TODO push na main, sem filtro de pasta: o deploy automático da
 # VPS (deploy/scripts/auto-deploy.sh) só publica o commit com este teste verde.
+#
+# É um job só, de propósito: num repositório privado o GitHub cobra cada job
+# arredondado para cima, em minutos inteiros. Num PR, o Go e o app só rodam se
+# algo que eles leem mudou; na main roda tudo.
+#
+# A varredura de segredos olha APENAS os commits novos: os vazamentos antigos
+# (DT-01, DT-45) continuam na história e deixariam o teste vermelho para sempre.
+# Para a história inteira, localmente: gitleaks git . --config .gitleaks.toml --redact
 on:
   push:
     branches: [ main, develop, feature/* ]
@@ -14,46 +22,120 @@ concurrency:
   group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 jobs:
-  frontend:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: pmo-frontend
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: pmo-frontend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Type check
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
-      # Endereço fictício: o supabaseClient exige as variáveis, e os testes não acessam a rede.
-      - name: Run unit tests
-        run: npx vitest run
-        env:
-          VITE_SUPABASE_URL: http://localhost:9
-          VITE_SUPABASE_ANON_KEY: x
-
   test:
-    runs-on: ubuntu-latest
-    
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      
+        with:
+          # Necessário para comparar base e head localmente.
+          fetch-depth: 0
+
+      # ---------- Segredos ----------
+      - name: Instalar gitleaks
+        env:
+          # Versao fixa de proposito: um `latest` faz o gate mudar de
+          # comportamento sozinho, e regra nova quebrando build alheio e a
+          # forma mais rapida de a equipe desativar o scan.
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          set -euo pipefail
+          curl -sSfL \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Determinar range de commits
+        id: range
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE='${{ github.event.pull_request.base.sha }}'
+            HEAD='${{ github.event.pull_request.head.sha }}'
+            LOG_OPTS="--no-merges ${BASE}...${HEAD}"
+          else
+            BEFORE='${{ github.event.before }}'
+            # Branch novo (ou push forcado) vem com before = 000...0.
+            if [ -z "${BEFORE//0/}" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              LOG_OPTS="--no-merges -1 ${{ github.sha }}"
+            else
+              LOG_OPTS="--no-merges ${BEFORE}..${{ github.sha }}"
+            fi
+          fi
+          echo "log_opts=${LOG_OPTS}" >> "$GITHUB_OUTPUT"
+          echo "Escaneando: git log ${LOG_OPTS}"
+
+      - name: Rodar gitleaks
+        id: gitleaks
+        run: |
+          set -euo pipefail
+          # --redact e obrigatorio aqui: este repositorio e PUBLICO e os logs
+          # do Actions sao legiveis por qualquer pessoa. Sem isso, um segredo
+          # detectado seria reimpresso em um lugar ainda mais visivel que o
+          # commit que o trouxe.
+          gitleaks git . \
+            --config .gitleaks.toml \
+            --log-opts "${{ steps.range.outputs.log_opts }}" \
+            --redact \
+            --no-banner \
+            --platform github \
+            --exit-code 1
+
+      - name: Orientacao em caso de falha
+        if: failure() && steps.gitleaks.outcome == 'failure'
+        run: |
+          cat <<'MSG'
+          ============================================================
+          Segredo detectado nos commits deste PR/push.
+
+          Os valores acima estao redigidos de proposito -- os logs deste
+          repositorio publico sao legiveis por qualquer pessoa.
+
+          1. Trate a credencial como JA COMPROMETIDA e rotacione-a.
+             Apagar a linha nao basta: o valor fica no reflog, em forks,
+             em clones e em caches de terceiros.
+          2. Remova o valor do codigo e leia de variavel de ambiente.
+          3. Falso positivo? Ajuste .gitleaks.toml ([[allowlists]]) para
+             padroes recorrentes, ou .gitleaksignore para casos unicos.
+             Sempre com uma justificativa escrita ao lado.
+
+          Detalhes e racional: docs/security/secret-scanning.md
+          ============================================================
+          MSG
+
+      # ---------- O que mudou ----------
+      - name: Ver o que mudou
+        id: mudou
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            printf 'go=true\napp=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          arquivos="$(git -c core.quotePath=false diff --name-only --no-renames "$BASE...$HEAD" -- . ':(exclude)pmo-bot-go/docs')"
+          tem() { grep -qE "$1" <<<"$arquivos" && echo true || echo false; }
+          # Os testes do Go também leem as migrations, deploy/zarc e arquivos do
+          # app (categorias_test.go, store_test.go, termos_test.go,
+          # plano_conversa_test.go).
+          # Teste novo que leia outra pasta: acrescente aqui.
+          go="$(tem '^(pmo-bot-go/|supabase/migrations/|deploy/zarc/|pmo-frontend/src/(pages/legal/|utils/formData|components/PmoForm/)|\.github/workflows/test\.yml)')"
+          app="$(tem '^(pmo-frontend/|\.github/workflows/test\.yml)')"
+          echo "go=$go app=$app"
+          printf 'go=%s\napp=%s\n' "$go" "$app" >> "$GITHUB_OUTPUT"
+
+      # ---------- Bot (Go) ----------
       - name: Set up Go
+        if: ${{ !cancelled() && steps.mudou.outputs.go == 'true' }}
         uses: actions/setup-go@v5
         with:
           go-version-file: pmo-bot-go/go.mod
@@ -61,16 +143,55 @@ jobs:
 
       # -count=1: alguns testes leem arquivos de fora do módulo (migrations e
       # app), que o cache de resultados do Go não acompanha.
-      - name: Run tests (with coverage)
-        run: cd pmo-bot-go && go test -count=1 ./internal/... -v -cover -coverprofile=coverage.out
+      - name: Testes do bot
+        id: go
+        if: ${{ !cancelled() && steps.mudou.outputs.go == 'true' }}
+        working-directory: pmo-bot-go
+        run: go test -count=1 ./internal/... -v -cover -coverprofile=coverage.out
 
       - name: Report coverage
+        if: ${{ !cancelled() && steps.go.outcome == 'success' }}
+        working-directory: pmo-bot-go
         run: |
-          cd pmo-bot-go
           coverage=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
           echo "Coverage: $coverage%"
 
       - name: Upload coverage to Codecov (opcional)
+        if: ${{ !cancelled() && steps.go.outcome == 'success' }}
         uses: codecov/codecov-action@v3
         with:
           files: ./pmo-bot-go/coverage.out
+
+      # ---------- App ----------
+      - name: Set up Node.js
+        if: ${{ !cancelled() && steps.mudou.outputs.app == 'true' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: pmo-frontend/package-lock.json
+
+      - name: Install dependencies
+        id: npm
+        if: ${{ !cancelled() && steps.mudou.outputs.app == 'true' }}
+        working-directory: pmo-frontend
+        run: npm ci
+
+      - name: Type check
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        working-directory: pmo-frontend
+        run: npm run typecheck
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        working-directory: pmo-frontend
+        run: npm run lint
+
+      # Endereço fictício: o supabaseClient exige as variáveis, e os testes não acessam a rede.
+      - name: Testes do app
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        working-directory: pmo-frontend
+        run: npx vitest run
+        env:
+          VITE_SUPABASE_URL: http://localhost:9
+          VITE_SUPABASE_ANON_KEY: x
