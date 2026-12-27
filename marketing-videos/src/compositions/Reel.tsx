@@ -98,9 +98,9 @@ const Hook: React.FC<ReelProps> = (p) => {
   const strike = interpolate(f, [55, 75], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
   return (
     <DarkBg>
-      <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "center", padding: 90 }}>
-        <KineticText text={p.hook} size={112} highlight={p.hookHighlight} stagger={5} />
-        <div style={{ marginTop: 70, position: "relative", fontSize: 180 }}>
+      <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "flex-start", padding: 90 }}>
+        <KineticText text={p.hook} size={112} highlight={p.hookHighlight} stagger={5} align="left" />
+        <div style={{ marginTop: 70, position: "relative", fontSize: 180, fontFamily: theme.font }}>
           <span style={{ opacity: interpolate(f, [30, 45], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>{p.hookEmoji}</span>
           {p.hookStrike && <div
             style={{
@@ -354,8 +354,8 @@ const Benefit: React.FC<ReelProps> = (p) => {
   const opacity = useSceneFade(S.benefit.dur);
   return (
     <DarkBg>
-      <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "center", padding: 90, gap: 80 }}>
-        <KineticText text={p.benefitTitle} size={120} highlight={p.benefitHighlight} />
+      <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "flex-start", padding: 90, gap: 80 }}>
+        <KineticText text={p.benefitTitle} size={120} highlight={p.benefitHighlight} align="left" />
         <div style={{ display: "flex", flexDirection: "column", gap: 34, width: "100%" }}>
           {p.checklist.map((item, i) => {
             const s = spring({ frame: f - 20 - i * 12, fps, config: { damping: 13 } });
@@ -380,6 +380,7 @@ const Benefit: React.FC<ReelProps> = (p) => {
                   style={{
                     width: 70,
                     height: 70,
+                    flexShrink: 0,
                     borderRadius: 35,
                     background: theme.primary,
                     display: "flex",
@@ -393,7 +394,7 @@ const Benefit: React.FC<ReelProps> = (p) => {
                 >
                   ✓
                 </div>
-                <span style={{ color: theme.white, fontSize: 50, fontWeight: 700 }}>{item}</span>
+                <span style={{ color: theme.white, fontSize: 50, fontWeight: 700, textWrap: "balance" }}>{item}</span>
               </div>
             );
           })}
