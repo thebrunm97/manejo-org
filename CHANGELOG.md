@@ -2,6 +2,13 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.32.1] - 2026-12-27 - "Atualização suave do aplicativo"
+
+O aplicativo agora se atualiza sozinho quando uma nova versão entra no ar.
+
+### 🐛 Correções
+* Depois de uma atualização do site, abrir uma tela nova recarrega o aplicativo automaticamente em vez de mostrar a tela de erro.
+
 ## [0.32.0] - 2026-12-26 - "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp"
 
 Telas que cabem no celular, registros que não se perdem sem internet e um financeiro que mostra de onde vem o dinheiro.

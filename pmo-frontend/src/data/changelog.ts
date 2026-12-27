@@ -20,6 +20,20 @@ export const formatDate = (data: string) =>
 // Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.32.1",
+        date: "2026-12-27",
+        title: "Atualização suave do aplicativo",
+        description: "O aplicativo agora se atualiza sozinho quando uma nova versão entra no ar.",
+        sections: [
+            {
+                type: "Fixes",
+                items: [
+                    "Depois de uma atualização do site, abrir uma tela nova recarrega o aplicativo automaticamente em vez de mostrar a tela de erro."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.32.0",
         date: "2026-12-26",
         title: "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp",
