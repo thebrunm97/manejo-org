@@ -52,27 +52,27 @@ const LoginPage: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-agro-creme flex">
+        <div className="min-h-screen bg-slate-50 flex">
             {/* Lado Esquerdo - Imagem Decorativa */}
-            <div className="hidden lg:flex lg:w-[45%] relative bg-slate-900 overflow-hidden">
+            <div className="hidden lg:flex lg:w-[45%] relative bg-emerald-950 overflow-hidden">
                 <img
                     src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?q=80&w=2561&auto=format&fit=crop"
                     alt="Manejo Orgânico"
-                    className="absolute inset-0 w-full h-full object-cover opacity-80 mix-blend-overlay"
+                    className="absolute inset-0 w-full h-full object-cover opacity-75 mix-blend-overlay"
                 />
-                <div className="absolute inset-0 bg-agro-floresta/80 mix-blend-multiply" />
-                <div className="absolute inset-0 bg-gradient-to-t from-agro-floresta via-agro-floresta/50 to-transparent" />
+                <div className="absolute inset-0 bg-emerald-950/75 mix-blend-multiply" />
+                <div className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-950/50 to-transparent" />
                 
                 <div className="relative z-10 flex flex-col justify-between p-12 h-full text-white">
-                    <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center text-agro-floresta font-serif font-bold text-2xl shadow-xl">
+                    <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-emerald-800 font-outfit font-bold text-xl">
                         MO
                     </div>
                     
                     <div className="mb-12">
-                        <h2 className="font-serif text-5xl font-bold mb-6 tracking-tight leading-tight">
+                        <h2 className="font-outfit text-4xl xl:text-5xl font-bold mb-5 tracking-tight leading-tight">
                             A sabedoria da terra<br/>na palma da mão.
                         </h2>
-                        <p className="text-lg text-white/90 max-w-md font-medium">
+                        <p className="text-base text-white/85 max-w-md font-medium leading-relaxed">
                             Gerencie sua certificação, safras e equipe em um único ambiente digital focado em agricultura orgânica.
                         </p>
                     </div>
@@ -82,29 +82,29 @@ const LoginPage: React.FC = () => {
             {/* Lado Direito - Formulário */}
             <div className="w-full lg:w-[55%] flex flex-col justify-center items-center p-6 sm:p-12 relative overflow-y-auto">
                 {/* Mobile Header / Logo */}
-                <div className="lg:hidden absolute top-8 left-8">
-                    <div className="w-12 h-12 bg-agro-floresta rounded-xl flex items-center justify-center text-white font-serif font-bold text-xl shadow-lg">
+                <div className="lg:hidden absolute top-6 left-6">
+                    <div className="w-11 h-11 bg-emerald-700 rounded-xl flex items-center justify-center text-white font-outfit font-bold text-lg">
                         MO
                     </div>
                 </div>
 
                 {/* Top Controls */}
-                <div className="absolute top-8 right-8 flex items-center gap-4">
+                <div className="absolute top-6 right-6 flex items-center gap-4">
                     <LanguageSwitcher />
                 </div>
 
-                <div className="w-full max-w-[400px] mt-16 lg:mt-0">
-                    <div className="mb-10 text-center lg:text-left">
-                        <h1 className="font-serif text-4xl font-bold text-agro-floresta tracking-tight mb-3">{t('login.title')}</h1>
-                        <p className="text-slate-500 font-medium">Acesse sua gestão agrícola inteligente</p>
+                <div className="w-full max-w-[420px] mt-14 lg:mt-0 bg-white rounded-2xl border border-stone-200 p-6 sm:p-8">
+                    <div className="mb-7 text-center lg:text-left">
+                        <h1 className="font-outfit text-3xl font-bold text-stone-900 tracking-tight mb-2">{t('login.title')}</h1>
+                        <p className="text-sm text-stone-600">Acesse sua gestão agrícola inteligente</p>
                     </div>
 
-                    <form onSubmit={handleLogin} className="space-y-5">
+                    <form onSubmit={handleLogin} className="space-y-4">
                         {/* Email Field */}
                         <div className="space-y-1.5">
-                            <label className="text-sm font-bold text-slate-700 ml-1">E-mail</label>
+                            <label className="text-sm font-semibold text-stone-700">E-mail</label>
                             <div className="relative group">
-                                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-agro-floresta transition-colors">
+                                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 group-focus-within:text-emerald-700 transition-colors">
                                     <Mail size={18} />
                                 </div>
                                 <input
@@ -116,16 +116,16 @@ const LoginPage: React.FC = () => {
                                     autoComplete="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="block w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-agro-floresta/20 focus:border-agro-floresta transition-all text-sm shadow-sm"
+                                    className="block w-full min-h-11 pl-10 pr-4 py-2.5 bg-white border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition-colors text-sm"
                                 />
                             </div>
                         </div>
 
                         {/* Password Field */}
                         <div className="space-y-1.5">
-                            <label className="text-sm font-bold text-slate-700 ml-1">{t('login.passwordLabel')}</label>
+                            <label className="text-sm font-semibold text-stone-700">{t('login.passwordLabel')}</label>
                             <div className="relative group">
-                                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-agro-floresta transition-colors">
+                                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 group-focus-within:text-emerald-700 transition-colors">
                                     <Lock size={18} />
                                 </div>
                                 <input
@@ -137,14 +137,14 @@ const LoginPage: React.FC = () => {
                                     autoComplete="current-password"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    className="block w-full pl-10 pr-12 py-3 bg-white border border-slate-200 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-agro-floresta/20 focus:border-agro-floresta transition-all text-sm shadow-sm"
+                                    className="block w-full min-h-11 pl-10 pr-12 py-2.5 bg-white border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition-colors text-sm"
                                 />
                                 <button
                                     type="button"
                                     aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                                     title={showPassword ? "Ocultar senha" : "Mostrar senha"}
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-700 transition-colors"
                                 >
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
@@ -152,28 +152,28 @@ const LoginPage: React.FC = () => {
                         </div>
 
                         {/* Options Row */}
-                        <div className="flex items-center justify-between mt-2 mb-6">
+                        <div className="flex items-center justify-between pt-1 pb-2">
                             <label className="flex items-center gap-2 cursor-pointer group">
                                 <div className="relative flex items-center">
                                     <input
                                         type="checkbox"
-                                        className="peer h-4 w-4 appearance-none rounded border border-slate-300 bg-white checked:bg-agro-floresta checked:border-agro-floresta focus:outline-none focus:ring-2 focus:ring-agro-floresta/20 transition-all cursor-pointer"
+                                        className="peer h-4 w-4 appearance-none rounded border border-stone-300 bg-white checked:bg-emerald-700 checked:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 transition-all cursor-pointer"
                                     />
                                     <CheckCircle className="absolute inset-0 h-4 w-4 text-white p-0.5 opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none" />
                                 </div>
-                                <span className="text-sm font-medium text-slate-600 group-hover:text-slate-800 transition-colors">Lembrar-me</span>
+                                <span className="text-sm font-medium text-stone-600 group-hover:text-stone-900 transition-colors">Lembrar-me</span>
                             </label>
                             <button 
                                 type="button" 
                                 onClick={() => toast.info('Caso tenha esquecido sua senha, contate o suporte da sua cooperativa.')}
-                                className="text-sm font-bold text-agro-floresta hover:text-emerald-700 transition-colors decoration-agro-floresta/30 underline-offset-4"
+                                className="text-sm font-semibold text-emerald-700 hover:text-emerald-800 transition-colors"
                             >
                                 Esqueceu a senha?
                             </button>
                         </div>
 
                         {error && (
-                            <div className="p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3 text-red-600 text-sm animate-shake shadow-sm">
+                            <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 text-red-700 text-sm">
                                 <AlertCircle size={18} className="shrink-0 mt-0.5" />
                                 <span className="font-medium">{error}</span>
                             </div>
@@ -182,45 +182,45 @@ const LoginPage: React.FC = () => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full flex items-center justify-center h-12 bg-agro-floresta hover:bg-emerald-900 disabled:opacity-70 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-lg shadow-agro-floresta/20 hover:shadow-agro-floresta/40 transition-all duration-300 active:scale-[0.98]"
+                            className="w-full flex items-center justify-center min-h-11 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-70 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors"
                         >
                             {loading ? <Loader2 className="animate-spin" size={20} /> : t('login.submit')}
                         </button>
 
-                        <div className="flex items-center gap-4 my-8 opacity-70">
-                            <div className="h-[1px] flex-1 bg-slate-200" />
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">ou continue com</span>
-                            <div className="h-[1px] flex-1 bg-slate-200" />
+                        <div className="flex items-center gap-3 my-5">
+                            <div className="h-[1px] flex-1 bg-stone-200" />
+                            <span className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider whitespace-nowrap">ou continue com</span>
+                            <div className="h-[1px] flex-1 bg-stone-200" />
                         </div>
 
                         {/* Social Login Buttons */}
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 gap-3">
                             <button
                                 type="button"
                                 onClick={() => handleSocialLogin('google')}
-                                className="flex items-center justify-center gap-2.5 h-11 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 shadow-sm hover:shadow transition-all active:scale-[0.98]"
+                                className="flex items-center justify-center gap-2 min-h-11 bg-white hover:bg-stone-100 border border-stone-300 rounded-lg text-sm font-semibold text-stone-800 transition-colors"
                             >
-                                <Chrome size={18} className="text-red-500" />
+                                <Chrome size={17} className="text-red-500" />
                                 Google
                             </button>
                             <button
                                 type="button"
                                 onClick={() => handleSocialLogin('facebook')}
-                                className="flex items-center justify-center gap-2.5 h-11 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 shadow-sm hover:shadow transition-all active:scale-[0.98]"
+                                className="flex items-center justify-center gap-2 min-h-11 bg-white hover:bg-stone-100 border border-stone-300 rounded-lg text-sm font-semibold text-stone-800 transition-colors"
                             >
-                                <Facebook size={18} className="text-blue-600" />
+                                <Facebook size={17} className="text-blue-600" />
                                 Facebook
                             </button>
                         </div>
 
                         {/* Registration Link */}
-                        <div className="mt-8 pt-6 text-center">
-                            <p className="text-sm font-medium text-slate-500">
+                        <div className="pt-4 text-center">
+                            <p className="text-sm text-stone-600">
                                 Não tem uma conta?{' '}
                                 <button
                                     type="button"
                                     onClick={goToSignUp}
-                                    className="text-agro-floresta font-bold hover:text-emerald-700 transition-colors underline underline-offset-4 decoration-agro-floresta/30"
+                                    className="text-emerald-700 font-semibold hover:text-emerald-800 transition-colors underline underline-offset-4"
                                 >
                                     Cadastre-se grátis
                                 </button>
@@ -230,8 +230,8 @@ const LoginPage: React.FC = () => {
                 </div>
 
                 {/* Footer */}
-                <footer className="absolute bottom-6 w-full text-center pointer-events-none">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
+                <footer className="mt-8 text-center">
+                    <p className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider">
                         {import.meta.env.VITE_APP_NAME} © {new Date().getFullYear()}
                     </p>
                 </footer>
@@ -241,9 +241,9 @@ const LoginPage: React.FC = () => {
                     <button
                         onClick={goToLab}
                         title="Design Lab"
-                        className="p-3 bg-white hover:bg-agro-creme text-slate-400 hover:text-agro-floresta border border-slate-200 rounded-full shadow-sm hover:shadow transition-all group"
+                        className="p-3 bg-white hover:bg-stone-100 text-stone-500 hover:text-emerald-700 border border-stone-200 rounded-full transition-colors"
                     >
-                        <FlaskConical size={20} className="group-hover:scale-110 transition-transform" />
+                        <FlaskConical size={20} />
                     </button>
                 </div>
             </div>

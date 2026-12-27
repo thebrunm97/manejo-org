@@ -11,6 +11,9 @@ A comparação do solo agora usa o manual da região da propriedade.
 * Resumo semanal no WhatsApp: mande "quero resumo semanal" e receba todo sábado, às 8h, o que você anotou na semana. Para parar, mande "parar resumo".
 * Solo ideal por estado: São Paulo, Paraná, Rio Grande do Sul, Santa Catarina e estados do Cerrado, além de Minas Gerais, no aplicativo e no WhatsApp. Quando a cultura não está no manual do estado, o app avisa e usa a de Minas.
 
+### 🚀 Melhorias
+* Telas de entrada (Login, Cadastro, Acesso Seguro), Central de Propriedades e Perfil alinhadas ao visual limpo da tela de talhões.
+
 ### 🐛 Correções
 * Dados da Propriedade: as alterações não eram salvas. Agora são.
 

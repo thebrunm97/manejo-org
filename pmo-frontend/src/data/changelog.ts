@@ -34,6 +34,12 @@ export const changelogData: ChangelogEntry[] = [
                 ]
             },
             {
+                type: "Improvements",
+                items: [
+                    "Telas de entrada (Login, Cadastro, Acesso Seguro), Central de Propriedades e Perfil alinhadas ao visual limpo da tela de talhões."
+                ]
+            },
+            {
                 type: "Fixes",
                 items: [
                     "Dados da Propriedade: as alterações não eram salvas. Agora são."

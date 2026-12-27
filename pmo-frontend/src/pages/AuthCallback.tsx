@@ -98,42 +98,42 @@ const AuthCallback: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-            <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
-                <div className="bg-emerald-600 p-6 text-center">
-                    <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
-                        <ShieldCheck className="w-8 h-8 text-white" />
+            <div className="max-w-md w-full bg-white rounded-2xl border border-stone-200 overflow-hidden">
+                <div className="bg-emerald-700 p-6 text-center">
+                    <div className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                        <ShieldCheck className="w-7 h-7 text-white" />
                     </div>
-                    <h1 className="text-2xl font-bold text-white">Acesso Seguro</h1>
-                    <p className="text-emerald-100 mt-2 text-sm">
+                    <h1 className="font-outfit text-2xl font-bold text-white">Acesso Seguro</h1>
+                    <p className="text-emerald-100 mt-1 text-sm">
                         Manejo Orgânico App
                     </p>
                 </div>
 
-                <div className="p-8 text-center">
+                <div className="p-6 sm:p-8 text-center">
                     {error ? (
                         <div className="flex flex-col items-center">
-                            <div className="w-12 h-12 rounded-full bg-rose-100 flex items-center justify-center mb-4">
-                                <AlertCircle className="w-6 h-6 text-rose-600" />
+                            <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center mb-4">
+                                <AlertCircle className="w-6 h-6 text-red-600" />
                             </div>
-                            <h2 className="text-lg font-bold text-slate-800 mb-2">Não foi possível entrar</h2>
-                            <p className="text-slate-600 mb-6">{error}</p>
+                            <h2 className="font-outfit text-lg font-bold text-stone-900 mb-2">Não foi possível entrar</h2>
+                            <p className="text-sm text-stone-600 mb-6">{error}</p>
                             
-                            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-700 w-full text-left">
-                                <p className="font-medium mb-1">Como resolver?</p>
+                            <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 text-sm text-stone-700 w-full text-left">
+                                <p className="font-semibold text-stone-900 mb-1">Como resolver?</p>
                                 <p>Cada link funciona uma vez só, por 10 minutos. Para receber outro, mande <strong>"quero o link do mapa"</strong> para o bot no WhatsApp.</p>
                             </div>
                             
                             <button 
                                 onClick={() => navigate('/login')}
-                                className="mt-6 text-emerald-600 font-medium hover:text-emerald-700 transition-colors"
+                                className="mt-5 min-h-11 px-4 text-sm text-emerald-700 font-semibold hover:text-emerald-800 transition-colors"
                             >
                                 Voltar para o início
                             </button>
                         </div>
                     ) : (
                         <div className="flex flex-col items-center">
-                            <h2 className="text-xl font-bold text-slate-800 mb-2">Quase lá!</h2>
-                            <p className="text-slate-600 mb-8">
+                            <h2 className="font-outfit text-xl font-bold text-stone-900 mb-2">Quase lá!</h2>
+                            <p className="text-sm text-stone-600 mb-6">
                                 Clique no botão abaixo para confirmar seu acesso. Isso garante que você está navegando de forma segura.
                             </p>
                             
@@ -141,10 +141,10 @@ const AuthCallback: React.FC = () => {
                                 onClick={handleLogin}
                                 disabled={isLoading || !code}
                                 className={clsx(
-                                    "w-full py-4 px-6 rounded-xl font-bold text-white flex items-center justify-center gap-2 transition-all shadow-md",
+                                    "w-full min-h-12 px-6 rounded-lg text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors",
                                     isLoading || !code
-                                        ? "bg-slate-400 cursor-not-allowed shadow-none"
-                                        : "bg-emerald-600 hover:bg-emerald-700 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
+                                        ? "bg-stone-400 cursor-not-allowed"
+                                        : "bg-emerald-700 hover:bg-emerald-800"
                                 )}
                             >
                                 {isLoading ? (
