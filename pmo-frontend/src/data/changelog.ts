@@ -34,6 +34,12 @@ export const changelogData: ChangelogEntry[] = [
                 ]
             },
             {
+                type: "Improvements",
+                items: [
+                    "Painel administrativo e Monitor de Atendimento alinhados ao visual limpo da tela de talhões."
+                ]
+            },
+            {
                 type: "Fixes",
                 items: [
                     "Dados da Propriedade: as alterações não eram salvas. Agora são."
