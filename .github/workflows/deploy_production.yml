@@ -1,9 +1,21 @@
 name: Deploy to Production
 
+# Só aplica migrations; o app e o bot são publicados pela VPS. Por isso roda só
+# quando uma migration muda. Se falhar, use "Re-run" ou o botão "Run workflow"
+# (na main): o próximo merge sem migration não tenta de novo.
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/workflows/deploy_production.yml'
+
+# Duas migrations nunca são aplicadas ao mesmo tempo.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 env:
   # Project ref não é segredo (aparece na própria URL do dashboard) — só o
@@ -15,6 +27,8 @@ env:
 jobs:
   verify_schema_parity:
     name: Verify Schema Parity
+    # O botão "Run workflow" deixa escolher outro branch: aqui só vale a main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
