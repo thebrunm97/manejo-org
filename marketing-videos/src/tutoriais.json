@@ -422,5 +422,286 @@
    "SIM",
    " para guardar, ou diga-me o que corrigir. Ainda não guardei nada."
   ]
+ },
+ "chamada-cartaz": {
+  "chamada": "04-cartaz",
+  "depois0": 14,
+  "audio": [
+   [
+    "Plantei ",
+    0
+   ],
+   [
+    "50 mudas",
+    2
+   ],
+   [
+    " de ",
+    0
+   ],
+   [
+    "alface",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "canteiro 1",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registro de plantio?",
+  "campos": [
+   [
+    "Cultura",
+    "alface"
+   ],
+   [
+    "Quantidade",
+    "50 mudas"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "canteiro 1"
+   ]
+  ],
+  "sucesso": "Plantio de alface registrado com sucesso.",
+  "cenas": [
+   [
+    {
+     "tela": "Plantou hoje? Anote antes de lavar as mãos.",
+     "voz": "Plantou hoje? Então, anote antes de lavar as mãos."
+    }
+   ],
+   [
+    {
+     "tela": "Abra a conversa e mande um áudio.",
+     "voz": "Abra a conversa e mande um áudio."
+    },
+    {
+     "tela": "Diga o que plantou, quanto e onde.",
+     "voz": "Diga o que plantou, quanto e onde."
+    }
+   ],
+   [
+    {
+     "tela": "Confira e responda sim.",
+     "voz": "Confira e responda sim."
+    }
+   ],
+   [
+    {
+     "tela": "Seu plantio está no caderno de campo.",
+     "voz": "Pronto. Seu plantio está no caderno de campo."
+    }
+   ],
+   [
+    {
+     "tela": "Seu caderno de campo, pelo WhatsApp.",
+     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+    }
+   ]
+  ],
+  "idioma": "pt-br",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
+  ]
+ },
+ "chamada-plaquinha": {
+  "chamada": "05-plaquinha",
+  "antes0": 16,
+  "depois0": 24,
+  "audio": [
+   [
+    "Plantei ",
+    0
+   ],
+   [
+    "100 mudas",
+    2
+   ],
+   [
+    " de ",
+    0
+   ],
+   [
+    "couve",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "canteiro 2",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registro de plantio?",
+  "campos": [
+   [
+    "Cultura",
+    "couve"
+   ],
+   [
+    "Quantidade",
+    "100 mudas"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "canteiro 2"
+   ]
+  ],
+  "sucesso": "Plantio de couve registrado com sucesso.",
+  "cenas": [
+   [
+    {
+     "tela": "Quando plantei a couve?",
+     "voz": "Quando plantei a couve?"
+    }
+   ],
+   [
+    {
+     "tela": "No dia do plantio, mande um áudio.",
+     "voz": "No dia do plantio, mande um áudio."
+    },
+    {
+     "tela": "Diga o que plantou, quanto e onde.",
+     "voz": "Diga o que plantou, quanto e onde."
+    }
+   ],
+   [
+    {
+     "tela": "Confira e responda sim.",
+     "voz": "Confira e responda sim."
+    }
+   ],
+   [
+    {
+     "tela": "A data fica no caderno de campo.",
+     "voz": "Pronto. A data fica guardada no caderno de campo."
+    }
+   ],
+   [
+    {
+     "tela": "Seu caderno de campo, pelo WhatsApp.",
+     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+    }
+   ]
+  ],
+  "idioma": "pt-br",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
+  ]
+ },
+ "chamada-caderno": {
+  "chamada": "02-caderno",
+  "depois0": 26,
+  "audio": [
+   [
+    "Apliquei ",
+    0
+   ],
+   [
+    "calda bordalesa",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "talhão 3",
+    2
+   ],
+   [
+    ", ",
+    0
+   ],
+   [
+    "20 litros",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registro de manejo?",
+  "campos": [
+   [
+    "Manejo",
+    "Pulverização"
+   ],
+   [
+    "Produto",
+    "Calda bordalesa"
+   ],
+   [
+    "Dose",
+    "20 litros"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "Talhão 3"
+   ]
+  ],
+  "sucesso": "Manejo gravado no caderno: Pulverização com Calda bordalesa.",
+  "cenas": [
+   [
+    {
+     "tela": "Auditoria chegando e o caderno de campo ainda no papel?",
+     "voz": "Auditoria chegando… e o caderno de campo ainda no papel?"
+    }
+   ],
+   [
+    {
+     "tela": "Aplicou? Mande um áudio.",
+     "voz": "Aplicou? Mande um áudio."
+    },
+    {
+     "tela": "Diga o produto, o talhão e a dose.",
+     "voz": "Diga o produto, o talhão e a dose."
+    }
+   ],
+   [
+    {
+     "tela": "Confira e responda sim.",
+     "voz": "Confira e responda sim."
+    }
+   ],
+   [
+    {
+     "tela": "Data, talhão e dose no caderno.",
+     "voz": "Pronto. Data, talhão e dose no caderno de campo."
+    }
+   ],
+   [
+    {
+     "tela": "Seu caderno de campo, pelo WhatsApp.",
+     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+    }
+   ]
+  ],
+  "idioma": "pt-br",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
+  ]
  }
 }

@@ -1,0 +1,47 @@
+# Posts 04 a 06: reels com chamada animada
+
+Voz `pm_santa`. As mensagens do bot são as reais (`pmo-bot-go`), inclusive a confirmação com SIM.
+Para gerar de novo: `python3 scripts/gen_audio_tutorial.py --voice pm_santa --only chamada-cartaz` e
+`npx remotion render src/index.ts Reel-chamada-cartaz out/cartaz.mp4`.
+
+## 04: Cartaz, "Plantou hoje?" (`Reel-chamada-cartaz`)
+
+> Plantou hoje? Anote antes de lavar as mãos. 🌱
+>
+> Mande um áudio no WhatsApp dizendo o que plantou, quanto e onde. O ManejoORG mostra o que entendeu, você confere e responde SIM. Pronto, está no seu caderno de campo. 📒
+>
+> 👉 Conheça: link na bio
+>
+> 💬 O que você plantou essa semana? Conta aqui 👇
+>
+> #agroecologia #agriculturaorganica #agriculturafamiliar #cadernodecampo #horta
+
+Texto alternativo: cartaz amarelo com a pergunta "Plantou hoje?". Depois, uma conversa no WhatsApp em que a pessoa registra por áudio o plantio de 50 mudas de alface e confirma com SIM.
+
+## 05: Plaquinha, "Quando plantei a couve?" (`Reel-chamada-plaquinha`)
+
+> Olhou pro canteiro e não lembra quando plantou? 🥬
+>
+> No dia do plantio, mande um áudio no WhatsApp. A data, a quantidade e o canteiro ficam no seu caderno de campo. 📒
+>
+> 👉 Conheça: link na bio
+>
+> 💬 Você anota ou confia na memória? 👇
+>
+> #horta #agroecologia #agriculturafamiliar #cadernodecampo #producaoorganica
+
+Texto alternativo: uma plaquinha de madeira é fincada num canteiro de verdade, e nela se escreve "Quando plantei a couve?". Depois, uma conversa no WhatsApp registra o plantio de 100 mudas de couve.
+
+## 06: Caderno, "Auditoria chegando" (`Reel-chamada-caderno`)
+
+> Auditoria chegando e o caderno de campo ainda no papel? 😬
+>
+> Aplicou? Mande um áudio no WhatsApp com o produto, o talhão e a dose. O ManejoORG mostra o que entendeu, você responde SIM, e o registro vai pro caderno com a data. 📒
+>
+> A calda bordalesa do exemplo só pode ser usada no orgânico com autorização da certificadora ou da OCS, e com limite de cobre.
+>
+> 👉 Conheça: link na bio
+>
+> #certificacaoorganica #agriculturaorganica #cadernodecampo #producaoorganica #agriculturafamiliar
+
+Texto alternativo: folha de caderno em que se escreve à mão "Auditoria chegando e o caderno de campo ainda no papel?". Depois, uma conversa no WhatsApp registra uma aplicação de 20 litros no talhão 3.

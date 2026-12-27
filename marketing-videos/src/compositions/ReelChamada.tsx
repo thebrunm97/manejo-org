@@ -1,0 +1,73 @@
+import { AbsoluteFill, Easing, useCurrentFrame } from "remotion";
+import { Conversa, rampa, type Dados } from "../components/Conversa";
+import { LogoLockup } from "../components/Logo";
+import meta from "../generated/tutorial-meta.json";
+import { theme } from "../theme";
+import tutoriais from "../tutoriais.json";
+import { CHAMADAS, FundoCaderno, FundoHorta } from "./Chamadas";
+import { Som, Sons, tempos, Titulo } from "./Tutorial";
+
+// Reel completo: chamada animada, conversa real no WhatsApp e assinatura.
+// Voz e tempos: scripts/gen_audio_tutorial.py --voice pm_santa --only chamada-...
+export type ChamadaId = "chamada-cartaz" | "chamada-plaquinha" | "chamada-caderno";
+
+type Modelo = { fundo: React.FC; cor: string; logo?: string; sons: [number, string, number][] };
+const MODELOS: Record<ChamadaId, Modelo> = {
+  "chamada-cartaz": {
+    fundo: () => <AbsoluteFill style={{ background: "#f7c948" }} />,
+    cor: "#17301f",
+    logo: "#17301f",
+    sons: [[0, "batida", 0.5], [18, "batida", 0.8], [34, "whoosh", 0.25]],
+  },
+  "chamada-plaquinha": {
+    fundo: () => <FundoHorta escuro={0.42} />,
+    cor: theme.white,
+    logo: theme.white,
+    sons: [[0, "whoosh", 0.4], [8, "batida", 0.95], [18, "lapis", 0.3]],
+  },
+  "chamada-caderno": {
+    fundo: FundoCaderno,
+    cor: "#1f3a68",
+    sons: [[2, "lapis", 0.45], [32, "lapis", 0.4], [62, "lapis", 0.4], [100, "scratch", 0.6]],
+  },
+};
+
+export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
+  const f = useCurrentFrame();
+  const v = tutoriais[video];
+  const m = meta[video];
+  const t = tempos(video);
+  const { fundo: Fundo, cor, logo, sons } = MODELOS[video];
+  const Abertura = CHAMADAS[v.chamada as keyof typeof CHAMADAS];
+  const [, , , pronto, fim] = m.cenas;
+  const legendas = m.cenas.slice(1, 4).flatMap((c) => c.falas);
+  const de = (i: number) => (legendas[i] === pronto.falas[0] ? t.sucesso : legendas[i].de - 4);
+  const chega = rampa(f, t.entra, t.entra + 16);
+  const sai = rampa(f, fim.de - 6, fim.de + 10, Easing.inOut(Easing.cubic));
+  const some = rampa(f, t.entra - 7, t.entra, Easing.linear);
+  return (
+    <AbsoluteFill>
+      <Fundo />
+      {some < 1 && <AbsoluteFill style={{ opacity: 1 - some }}><Abertura /></AbsoluteFill>}
+      {/* mesma área livre dos tutoriais: 110 px nas laterais, de 220 a 1510 */}
+      <div style={{ position: "absolute", top: 236, left: 110, width: 860 }}>
+        {legendas.map((x, i) => (
+          <Titulo key={x.arquivo} texto={x.tela} de={de(i)} ate={i + 1 < legendas.length ? de(i + 1) : fim.de} estilo="desenho" cor={cor} tamanho={86} />
+        ))}
+      </div>
+      {f >= t.entra && f < fim.de + 10 && (
+        <div style={{ position: "absolute", top: 470, left: 110, opacity: chega * (1 - sai), transform: `translateY(${(1 - chega) * 260 + sai * 160}px)` }}>
+          <Conversa d={v as unknown as Dados} t={t} />
+        </div>
+      )}
+      {f >= fim.de && (
+        <div style={{ position: "absolute", top: 330, left: 90, width: 900, display: "flex", flexDirection: "column", alignItems: "center", gap: 44 }}>
+          <LogoLockup size={360} draw delay={fim.de + 2} {...(logo ? { iconColor: logo, textColor: logo } : {})} />
+          <Titulo texto={fim.falas[0].tela} de={fim.de + 26} ate={m.total + 99} estilo="desenho" cor={logo ?? theme.primaryDark} tamanho={72} centro />
+        </div>
+      )}
+      <Sons video={video} t={t} />
+      {sons.map(([em, nome, volume]) => <Som key={`${em}-${nome}`} em={em} nome={nome} volume={volume} />)}
+    </AbsoluteFill>
+  );
+};

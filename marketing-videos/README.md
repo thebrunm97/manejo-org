@@ -69,6 +69,12 @@ Vídeos que ensinam a fazer cada registro (`src/compositions/Tutorial.tsx`). Cad
 - Vídeo: `npx remotion render src/index.ts Tutorial-plantio-foto out/plantio.mp4`
 - As fotos de `public/horta` são da horta do dono do projeto, com autorização para divulgação.
 
+## Chamadas
+
+Dez modelos de tela de abertura em `src/compositions/Chamadas.tsx` (`Chamada-01-foto` a `Chamada-10-mapa`).
+Os modelos 2, 4 e 5 são animados e abrem reels completos (`src/compositions/ReelChamada.tsx`): `Reel-chamada-cartaz`,
+`Reel-chamada-plaquinha` e `Reel-chamada-caderno`. Textos em `src/tutoriais.json`, legendas em `posts/04-chamadas.md`.
+
 ## Estrutura
 
 - `src/components/` — peças reaproveitáveis (texto cinético, mockup de celular/WhatsApp, logo)

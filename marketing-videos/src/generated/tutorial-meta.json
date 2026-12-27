@@ -306,5 +306,218 @@
         ]
       }
     ]
+  },
+  "chamada-cartaz": {
+    "total": 730,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 119,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-cartaz/vo-0.mp3",
+            "tela": "Plantou hoje? Anote antes de lavar as mãos.",
+            "de": 8,
+            "dur": 97
+          }
+        ]
+      },
+      {
+        "de": 119,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-cartaz/vo-1.mp3",
+            "tela": "Abra a conversa e mande um áudio.",
+            "de": 133,
+            "dur": 64
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-cartaz/vo-2.mp3",
+            "tela": "Diga o que plantou, quanto e onde.",
+            "de": 207,
+            "dur": 61
+          }
+        ]
+      },
+      {
+        "de": 294,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-cartaz/vo-3.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 328,
+            "dur": 47
+          }
+        ]
+      },
+      {
+        "de": 429,
+        "dur": 143,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-cartaz/vo-4.mp3",
+            "tela": "Seu plantio está no caderno de campo.",
+            "de": 463,
+            "dur": 79
+          }
+        ]
+      },
+      {
+        "de": 572,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-cartaz/vo-5.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 594,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-plaquinha": {
+    "total": 708,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 86,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-plaquinha/vo-0.mp3",
+            "tela": "Quando plantei a couve?",
+            "de": 16,
+            "dur": 46
+          }
+        ]
+      },
+      {
+        "de": 86,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-plaquinha/vo-1.mp3",
+            "tela": "No dia do plantio, mande um áudio.",
+            "de": 100,
+            "dur": 64
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-plaquinha/vo-2.mp3",
+            "tela": "Diga o que plantou, quanto e onde.",
+            "de": 174,
+            "dur": 61
+          }
+        ]
+      },
+      {
+        "de": 261,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-plaquinha/vo-3.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 295,
+            "dur": 47
+          }
+        ]
+      },
+      {
+        "de": 396,
+        "dur": 154,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-plaquinha/vo-4.mp3",
+            "tela": "A data fica no caderno de campo.",
+            "de": 430,
+            "dur": 90
+          }
+        ]
+      },
+      {
+        "de": 550,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-plaquinha/vo-5.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 572,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-caderno": {
+    "total": 749,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 136,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-caderno/vo-0.mp3",
+            "tela": "Auditoria chegando e o caderno de campo ainda no papel?",
+            "de": 8,
+            "dur": 102
+          }
+        ]
+      },
+      {
+        "de": 136,
+        "dur": 168,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-caderno/vo-1.mp3",
+            "tela": "Aplicou? Mande um áudio.",
+            "de": 150,
+            "dur": 50
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-caderno/vo-2.mp3",
+            "tela": "Diga o produto, o talhão e a dose.",
+            "de": 210,
+            "dur": 68
+          }
+        ]
+      },
+      {
+        "de": 304,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-caderno/vo-3.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 338,
+            "dur": 47
+          }
+        ]
+      },
+      {
+        "de": 439,
+        "dur": 152,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-caderno/vo-4.mp3",
+            "tela": "Data, talhão e dose no caderno.",
+            "de": 473,
+            "dur": 88
+          }
+        ]
+      },
+      {
+        "de": 591,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-caderno/vo-5.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 613,
+            "dur": 88
+          }
+        ]
+      }
+    ]
   }
 }

@@ -14,7 +14,7 @@ const suave = Easing.inOut(Easing.cubic);
 
 // Os tempos vêm da narração (scripts/gen_audio_tutorial.py): trocar a voz
 // reposiciona a animação sozinha.
-const tempos = (video: VideoId): Tempos => {
+export const tempos = (video: VideoId): Tempos => {
   const [, audio, confere, pronto] = meta[video].cenas;
   const [manda, diga] = audio.falas;
   const fimConfere = confere.de + confere.dur;
@@ -33,7 +33,7 @@ const tempos = (video: VideoId): Tempos => {
   };
 };
 
-const Titulo: React.FC<{ texto: string; de: number; ate: number; estilo: Estilo; tamanho: number; centro?: boolean }> = ({ texto, de, ate, estilo, tamanho, centro }) => {
+export const Titulo: React.FC<{ texto: string; de: number; ate: number; estilo: Estilo; tamanho: number; centro?: boolean; cor?: string }> = ({ texto, de, ate, estilo, tamanho, centro, cor }) => {
   const f = useCurrentFrame();
   if (f < de || f >= ate) return null;
   return (
@@ -46,7 +46,7 @@ const Titulo: React.FC<{ texto: string; de: number; ate: number; estilo: Estilo;
         letterSpacing: "-0.02em",
         textWrap: "balance",
         textAlign: centro ? "center" : "left",
-        color: estilo === "foto" ? "white" : theme.primaryDark,
+        color: cor ?? (estilo === "foto" ? "white" : theme.primaryDark),
         textShadow: estilo === "foto" ? "0 4px 30px rgba(0,0,0,0.55)" : undefined,
         opacity: 1 - rampa(f, ate - 5, ate, Easing.linear),
       }}
@@ -73,13 +73,13 @@ const Foto: React.FC<{ nome: string; veu: string; zoom: number; desfoque?: numbe
   </AbsoluteFill>
 );
 
-const Som: React.FC<{ em: number; nome: string; volume: number }> = ({ em, nome, volume }) => (
+export const Som: React.FC<{ em: number; nome: string; volume: number }> = ({ em, nome, volume }) => (
   <Sequence from={em} layout="none">
     <Audio src={staticFile(`audio/sfx-${nome}.wav`)} volume={volume} />
   </Sequence>
 );
 
-const Sons: React.FC<{ video: VideoId; t: Tempos }> = ({ video, t }) => {
+export const Sons: React.FC<{ video: VideoId; t: Tempos }> = ({ video, t }) => {
   const m = meta[video];
   const falas = m.cenas.flatMap((c) => c.falas);
   // a trilha fica baixa o tempo todo e baixa mais enquanto a voz fala
@@ -108,7 +108,7 @@ const Sons: React.FC<{ video: VideoId; t: Tempos }> = ({ video, t }) => {
 
 export const Tutorial: React.FC<TutorialProps> = ({ video, estilo }) => {
   const f = useCurrentFrame();
-  const v = tutoriais[video];
+  const v = tutoriais[video] as unknown as (typeof tutoriais)["plantio"];
   const m = meta[video];
   const t = tempos(video);
   const foto = estilo === "foto";
