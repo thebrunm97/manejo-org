@@ -85,7 +85,7 @@ func enviarVencidos(ctx context.Context, banco BancoLembretes, canal ports.Chann
 
 // TextoLembrete monta o aviso como o produtor o recebe em agora.
 func TextoLembrete(l supabase.Lembrete, agora time.Time) string {
-	if l.Tipo == "aviso" {
+	if l.Tipo == "aviso" || l.Tipo == "resumo" {
 		return l.Texto
 	}
 	atraso := ""

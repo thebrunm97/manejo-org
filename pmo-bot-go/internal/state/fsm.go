@@ -576,6 +576,14 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 	}
 	relembrarAviso(ctx, sbClient, historyManager, phone, profile.ID, body)
 
+	// 5.1 Ligar ou desligar o resumo de sábado, também sem IA.
+	if !msg.IsImage {
+		if resposta := responderPedidoResumo(ctx, sbClient, profile, phone, body); resposta != "" {
+			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, resposta, respondWithAudio)
+			return ProcessResult{Success: true, Reason: "resumo_semanal"}
+		}
+	}
+
 	// 5.2 Consultas sem IA (sem desconto de créditos): ver consulta_direta.go
 	if !msg.IsImage {
 		if resposta, ferramenta := responderConsulta(ctx, mcpServer, profile, historyManager, phone, body); resposta != "" {

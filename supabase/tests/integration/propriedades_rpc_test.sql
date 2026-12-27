@@ -45,6 +45,12 @@ BEGIN
     END IF;
     RAISE NOTICE '✅ Teste 2 (Sucesso Dono): PASSOU';
 
+    -- Cidade, estado e país; país desconhecido é ignorado
+    v_res := public.rpc_update_propriedade(v_prop_id, '{"cidade": "Uberlândia", "uf": "MG", "pais": "XX"}'::jsonb);
+    IF v_res->>'status' != 'success' OR (SELECT (cidade, uf, pais) FROM public.propriedades WHERE id = v_prop_id) IS DISTINCT FROM ('Uberlândia'::text, 'MG'::text, 'BR'::text) THEN
+        RAISE EXCEPTION '❌ Falha estado: %', v_res;
+    END IF;
+
     -- ==========================================
     -- TESTE 3: MASS ASSIGNMENT (IGNORAR CAMPOS NÃO PERMITIDOS)
     -- ==========================================

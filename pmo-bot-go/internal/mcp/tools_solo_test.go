@@ -26,6 +26,9 @@ func TestRespostaSolo(t *testing.T) {
 		{"mehlich sem argila", dadosSolo{cultura: "tomate", fosforo: 50, metodoP: "mehlich"}, []string{"FALTA SABER a argila"}, []string{"Ideal: acima"}},
 		{"mehlich de hortaliça", dadosSolo{cultura: "tomate", fosforo: 48, argila: 40, metodoP: "mehlich"}, []string{"BAIXO. Ideal: acima de 48"}, nil},
 		{"resina dispensa a argila", dadosSolo{cultura: "milho", fosforo: 50.9, metodoP: "resina"}, []string{"IDEAL. Ideal: acima de 40", "IAC"}, []string{"FALTA"}},
+		{"São Paulo usa a tabela do IAC", dadosSolo{cultura: "alface", v: 75, uf: "SP"}, []string{"V% de 75: BAIXO", "80% ou mais", "Boletim 200"}, []string{"Minas"}},
+		{"RS não tem teto de pH", dadosSolo{cultura: "milho", ph: 6.8, metodoPH: solo.Agua, uf: "RS"}, []string{"IDEAL", "6,0 ou mais", "RS e de SC"}, []string{"técnico da região"}},
+		{"estado sem tabela avisa", dadosSolo{cultura: "alface", uf: "BA"}, []string{"fica em BA", "70% ou mais"}, nil},
 		{"cultura sem referência", dadosSolo{cultura: "pupunha", v: 60}, []string{"não invente"}, []string{"IDEAL"}},
 		{"número que não é pH", dadosSolo{cultura: "alface", ph: 52, metodoPH: solo.Agua}, []string{"não é um pH"}, []string{"Conversão"}},
 	}

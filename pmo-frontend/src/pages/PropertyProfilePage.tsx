@@ -12,6 +12,8 @@ import { toast } from 'react-toastify';
 import { SCREENS } from '../routes/routeNames';
 import { cn } from '../utils/cn';
 import { exportarBackupPropriedade } from '../services/backupService';
+import { OpcoesDeEstado } from '../components/Propriedade/OpcoesDeEstado';
+import { paisDaUf } from '../utils/estados';
 import PessoasPropriedade from '../components/Propriedade/PessoasPropriedade';
 
 // --- SKELETON COMPONENT ---
@@ -76,6 +78,8 @@ const PropertyProfilePage: React.FC = () => {
         inscricao_estadual: '',
         matricula: '',
         endereco_cadastral: '',
+        cidade: '',
+        uf: '',
         modalidade_predominante: 'ORGANICO' as ModalidadeProducao,
         tem_producao_paralela: false
     });
@@ -101,6 +105,8 @@ const PropertyProfilePage: React.FC = () => {
                         inscricao_estadual: propResult.data.inscricao_estadual || '',
                         matricula: propResult.data.matricula || '',
                         endereco_cadastral: propResult.data.endereco_cadastral || '',
+                        cidade: propResult.data.cidade || '',
+                        uf: propResult.data.uf || '',
                         modalidade_predominante: (propResult.data.modalidade_predominante as ModalidadeProducao) || 'ORGANICO',
                         tem_producao_paralela: propResult.data.tem_producao_paralela || false
                     });
@@ -150,7 +156,7 @@ const PropertyProfilePage: React.FC = () => {
         loadData();
     }, [currentPropriedade?.id, pmoAtivoId]);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
@@ -204,6 +210,8 @@ const PropertyProfilePage: React.FC = () => {
                 inscricao_estadual: formData.inscricao_estadual,
                 matricula: formData.matricula,
                 endereco_cadastral: formData.endereco_cadastral,
+                cidade: formData.cidade.trim() || null,
+                ...(formData.uf && { uf: formData.uf, pais: paisDaUf(formData.uf) }),
                 modalidade_predominante: formData.modalidade_predominante,
                 tem_producao_paralela: formData.tem_producao_paralela
             });
@@ -569,6 +577,20 @@ const PropertyProfilePage: React.FC = () => {
 
                             {activeTab === 'localizacao' && (
                                 <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                    <div>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            <label className="min-w-0 text-sm font-semibold text-slate-800">Estado
+                                                <select name="uf" value={formData.uf} onChange={handleChange} className="mt-1 block min-h-12 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-emerald-600 focus:outline-2 focus:outline-emerald-600">
+                                                    <OpcoesDeEstado />
+                                                </select>
+                                            </label>
+                                            <label className="min-w-0 text-sm font-semibold text-slate-800">Cidade
+                                                <input type="text" name="cidade" value={formData.cidade} onChange={handleChange} className="mt-1 block min-h-12 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-emerald-600 focus:outline-2 focus:outline-emerald-600" />
+                                            </label>
+                                        </div>
+                                        <p className="mt-2 text-sm text-slate-700">O estado escolhe a tabela de solo certa para a sua região.</p>
+                                    </div>
+
                                     <div className="space-y-3">
                                         <label htmlFor="endereco_cadastral" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
                                             Endereço Completo / Sede

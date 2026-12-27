@@ -16,7 +16,7 @@ type Lembrete struct {
 	Telefone string    `json:"telefone"`
 	Texto    string    `json:"texto"`
 	Quando   time.Time `json:"quando"`
-	Tipo     string    `json:"tipo"` // "aviso" não foi pedido pelo produtor
+	Tipo     string    `json:"tipo"` // "aviso" e "resumo" vão como estão, sem a moldura de lembrete
 	// EnviadoEm só vem preenchido em UltimoLembreteEnviado.
 	EnviadoEm time.Time `json:"enviado_em"`
 }
