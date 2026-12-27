@@ -65,6 +65,9 @@
     },
     "transicao": {
       "title": "Quer começar no orgânico (transição, convencional curioso, produtor novo)",
+      "minFrames": {
+        "chat": 300
+      },
       "props": {
         "hook": "Pensando em produzir orgânico e não sabe por onde começar?",
         "hookHighlight": [
@@ -83,7 +86,7 @@
         "chatHighlight": "zap",
         "userMessage": "Posso usar calda bordalesa no tomate? 🍅",
         "userMessageIsAudio": false,
-        "botReply": "✅ Pode! A calda bordalesa é permitida na produção orgânica. Já anotei no seu caderno.",
+        "botReply": "✅ Pode, com autorização da certificadora ou OCS e limite de cobre. Quando aplicar, me avisa que eu anoto no seu caderno.",
         "cardTitle": "Consulta de insumo",
         "record": [
           {
@@ -96,15 +99,15 @@
           },
           {
             "label": "Situação",
-            "value": "Permitido ✓"
+            "value": "Só com autorização"
           },
           {
             "label": "Base",
-            "value": "Norma de orgânicos"
+            "value": "Portaria 52/2021"
           },
           {
             "label": "Caderno",
-            "value": "Registrado"
+            "value": "Quando você aplicar"
           }
         ],
         "benefitTitle": "Transição sem tropeço",

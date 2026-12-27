@@ -32,6 +32,7 @@ FPS = 30
 # Textos de narração vêm de src/variants.json (um conjunto por público).
 # "base" = duração mínima da cena em frames (a animação precisa desse tempo);
 # "delay" = frame em que a fala começa dentro da cena.
+# "minFrames" em variants.json alonga uma cena com muito texto para ler.
 SCENES = [
     {"id": "hook", "base": 110, "delay": 6},
     {"id": "problem", "base": 80, "delay": 4},
@@ -55,7 +56,7 @@ def norm(x, peak=0.9):
 
 
 # --------------------------------------------------------------------------- voz
-def gen_voice(k, narration: dict, outdir: Path, voice: str, speed: float):
+def gen_voice(k, narration: dict, outdir: Path, voice: str, speed: float, minimo: dict):
     out = {}
     for sc in SCENES:
         text = narration[sc["id"]]
@@ -67,7 +68,7 @@ def gen_voice(k, narration: dict, outdir: Path, voice: str, speed: float):
         samples = norm(samples, 0.95)
         to_mp3(samples, outdir / f"vo-{sc['id']}.mp3", sr)
         frames = math.ceil(len(samples) / sr * FPS)
-        dur = max(sc["base"], sc["delay"] + frames + TAIL)
+        dur = max(sc["base"], minimo.get(sc["id"], 0), sc["delay"] + frames + TAIL)
         out[sc["id"]] = {"voDelay": sc["delay"], "voFrames": frames, "duration": dur, "text": text}
         print(f"  vo-{sc['id']}: {frames / FPS:.2f}s → cena {dur} frames")
     return out
@@ -258,7 +259,7 @@ def main():
         outdir.mkdir(parents=True, exist_ok=True)
         narration = {**cfg["common"]["narration"], **v["narration"]}
         print(f"[{vid}] narração…")
-        scenes = gen_voice(k, narration, outdir, a.voice, a.speed)
+        scenes = gen_voice(k, narration, outdir, a.voice, a.speed, v.get("minFrames", {}))
         total = sum(s["duration"] for s in scenes.values())
         print(f"[{vid}] trilha ({total / FPS:.1f}s)…")
         gen_music(scenes, total / FPS, outdir)

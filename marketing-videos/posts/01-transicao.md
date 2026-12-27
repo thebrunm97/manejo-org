@@ -1,5 +1,7 @@
 # Post 01: Reel "Transição"
 
+> A versão publicada em 08/12/2026 dizia "Pode! (...) Já anotei no seu caderno". Corrigido em 27/12/2026: a Portaria 52/2021 exige autorização do OAC ou da OCS e limita o cobre a 6 kg/ha/ano, e o bot anota a aplicação, não a dúvida.
+
 - **Vídeo:** `out/reel-transicao.mp4` (gerar com `npm run render -- transicao`)
 - **Capa:** `out/capa-transicao.png` (no app: "Editar capa" → "Adicionar da galeria")
 - **Público:** quem quer começar no orgânico (em transição, convencional curioso, produtor novo)
@@ -34,7 +36,7 @@ Sem aplicativo complicado, sem planilha. É só mandar um zap.
 
 Configurações avançadas → Acessibilidade → Escrever texto alternativo:
 
-> Vídeo animado. Começa com a pergunta "Pensando em produzir orgânico e não sabe por onde começar?". Um produtor pergunta no WhatsApp "Posso usar calda bordalesa no tomate?" e o assistente ManejoORG responde que o insumo é permitido na produção orgânica e registra a consulta no caderno de campo. Termina com a logo do ManejoORG e a frase "Seu manejo agroecológico, organizado pelo WhatsApp".
+> Vídeo animado. Começa com a pergunta "Pensando em produzir orgânico e não sabe por onde começar?". Um produtor pergunta no WhatsApp "Posso usar calda bordalesa no tomate?" e o assistente ManejoORG responde que pode, com autorização da certificadora ou OCS e limite de cobre, e que anota no caderno quando a pessoa avisar da aplicação. Termina com a logo do ManejoORG e a frase "Seu manejo agroecológico, organizado pelo WhatsApp".
 
 ## Primeiro comentário (fixar)
 

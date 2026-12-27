@@ -39,7 +39,7 @@
     },
     "transicao": {
       "voice": "pf_dora",
-      "totalFrames": 861,
+      "totalFrames": 923,
       "scenes": {
         "hook": {
           "voDelay": 6,
@@ -56,19 +56,19 @@
         "chat": {
           "voDelay": 10,
           "voFrames": 208,
-          "duration": 240,
+          "duration": 300,
           "text": "Com o Manejo Órg, você pergunta no WhatsApp e confere o insumo com a norma. E cada registro já vai pro seu caderno de campo."
         },
         "benefit": {
           "voDelay": 4,
-          "voFrames": 210,
-          "duration": 224,
+          "voFrames": 211,
+          "duration": 225,
           "text": "Insumos conferidos, registros desde o primeiro dia e a produção paralela sob controle. Sua transição no caminho certo."
         },
         "cta": {
           "voDelay": 14,
-          "voFrames": 136,
-          "duration": 160,
+          "voFrames": 137,
+          "duration": 161,
           "text": "Manejo Órg. Seu manejo agroecológico, organizado pelo WhatsApp. Link na bio."
         }
       }
