@@ -32,15 +32,15 @@ const SectionContainer: React.FC<SectionContainerProps> = ({
                 <BotSuggestionsPanel sectionId={sectionId} onApply={onApplySuggestion} />
             )}
             {/* Header Padronizado */}
-            <div className="flex flex-row justify-between items-center mb-2">
-                <h6 className="text-base font-bold text-primary-main">
+            <div className="flex flex-row justify-between items-center gap-3 mb-2">
+                <h6 className="font-outfit text-base font-bold text-stone-900">
                     {title}
                 </h6>
 
                 {!isEmpty && onAdd && (
                     <button
                         type="button"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white bg-primary-main rounded-md hover:bg-primary-dark transition-colors"
+                        className="inline-flex min-h-11 items-center gap-1.5 px-4 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors"
                         onClick={onAdd}
                     >
                         <PlusCircle className="w-4 h-4" />
@@ -51,20 +51,20 @@ const SectionContainer: React.FC<SectionContainerProps> = ({
 
             {/* Conteúdo ou Empty State */}
             {isEmpty ? (
-                <div className="text-center py-8 px-4 bg-gray-50 rounded-lg border border-dashed border-gray-300 flex flex-col items-center gap-3">
-                    <div className="text-gray-400">
-                        {icon || <Leaf className="w-12 h-12" />}
+                <div className="text-center py-8 px-4 bg-white rounded-2xl border-2 border-dashed border-stone-300 flex flex-col items-center gap-3">
+                    <div className="text-stone-400">
+                        {icon || <Leaf className="w-10 h-10" />}
                     </div>
-                    <p className="text-base font-medium text-gray-500">
+                    <p className="text-sm font-medium text-stone-600">
                         {emptyMessage}
                     </p>
                     {onAdd && (
                         <button
                             type="button"
-                            className="inline-flex items-center gap-1.5 mt-2 px-4 py-2 text-sm font-medium text-primary-main border border-primary-main rounded-md hover:bg-primary-main/5 transition-colors"
+                            className="inline-flex min-h-11 items-center gap-1.5 mt-1 px-4 text-sm font-semibold text-stone-800 bg-white border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors"
                             onClick={onAdd}
                         >
-                            <PlusCircle className="w-4 h-4" />
+                            <PlusCircle className="w-4 h-4 text-emerald-700" />
                             {addButtonLabel}
                         </button>
                     )}

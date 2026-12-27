@@ -79,8 +79,8 @@ const OrganizacoesPage: React.FC = () => {
     return (
         <div className="mx-auto max-w-5xl py-2 md:p-8">
             <ProductTour tela="cooperativa" />
-            <h1 className="text-2xl font-bold tracking-tight text-agro-floresta md:text-[2rem]">Minhas organizações</h1>
-            <p className="mt-1 text-slate-700">Cooperativas, associações e grupos de que você cuida.</p>
+            <h1 className="font-outfit text-2xl font-bold tracking-tight text-stone-900 md:text-[2rem]">Minhas organizações</h1>
+            <p className="mt-1 text-sm text-stone-600">Cooperativas, associações e grupos de que você cuida.</p>
 
             <div className="mb-4 mt-6 flex flex-wrap items-end justify-between gap-3">
                 <div data-guia="cooperativa-busca" className="w-full sm:w-80">
@@ -91,22 +91,22 @@ const OrganizacoesPage: React.FC = () => {
             </div>
 
             {filteredOrgs.length > 0 ? (
-                <ul className="divide-y divide-slate-200 border-t-2 border-agro-floresta bg-white">
+                <ul className="divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white">
                     {filteredOrgs.map((org) => (
                         <li key={org.id}>
                             <button type="button" data-guia="cooperativa-cartao" onClick={() => goToCoopOrganizacaoDetails(org.slug || org.id.toString())}
-                                className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-agro-floresta md:px-5">
+                                className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left hover:bg-stone-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700 md:px-5 transition-colors">
                                 <span className="min-w-0">
-                                    <span className="block text-lg font-semibold text-slate-900 [overflow-wrap:anywhere]">{org.nome}</span>
-                                    <span className="text-sm text-slate-700">{nomeDoTipo[org.tipo] ?? 'Organização'}, {org.cnpj ? `CNPJ ${org.cnpj}` : 'sem CNPJ cadastrado'}</span>
+                                    <span className="block font-outfit text-lg font-bold text-stone-900 [overflow-wrap:anywhere]">{org.nome}</span>
+                                    <span className="text-sm text-stone-600">{nomeDoTipo[org.tipo] ?? 'Organização'}, {org.cnpj ? `CNPJ ${org.cnpj}` : 'sem CNPJ cadastrado'}</span>
                                 </span>
-                                <ChevronRight size={20} className="shrink-0 text-slate-500" aria-hidden />
+                                <ChevronRight size={20} className="shrink-0 text-stone-400" aria-hidden />
                             </button>
                         </li>
                     ))}
                 </ul>
             ) : (
-                <p data-guia="cooperativa-vazio" className="rounded-lg bg-white px-5 py-8 text-slate-700">
+                <p data-guia="cooperativa-vazio" className="rounded-2xl border-2 border-dashed border-stone-300 bg-white px-5 py-8 text-sm text-stone-600">
                     {searchTerm ? 'Nenhuma organização com esse nome ou CNPJ.' : 'Você ainda não tem nenhuma organização. Crie a primeira para juntar as propriedades do grupo.'}
                 </p>
             )}

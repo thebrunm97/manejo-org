@@ -145,34 +145,34 @@ const DiarioDeCampo: React.FC = () => {
 
       {/* DIALOG DE CONFIRMAÇÃO DE CANCELAMENTO */}
       {deleteDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-              <h3 className="text-lg font-bold text-gray-800">Cancelar Registro?</h3>
-              <button type="button" onClick={() => setDeleteDialogOpen(false)} className="p-1 hover:bg-gray-100 rounded"><X size={20} /></button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4">
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl w-full max-w-md overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200">
+              <h3 className="font-outfit text-lg font-bold text-stone-900">Cancelar Registro?</h3>
+              <button type="button" onClick={() => setDeleteDialogOpen(false)} className="flex h-9 w-9 items-center justify-center text-stone-500 hover:bg-stone-100 rounded-lg"><X size={20} /></button>
             </div>
             <div className="px-5 py-4">
-              <p className="text-sm text-gray-600 mb-3">
+              <p className="text-sm text-stone-600 mb-3">
                 Esta ação marcará o registro como CANCELADO. Ele continuará visível no histórico para fins de auditoria, mas não será mais contabilizado.
               </p>
-              <label className="text-xs font-medium text-gray-600 mb-1 block">Motivo do Cancelamento</label>
+              <label className="text-xs font-semibold text-stone-700 mb-1.5 block">Motivo do Cancelamento</label>
               <textarea
                 autoFocus
                 placeholder="Ex: Erro de digitação, registro duplicado..."
                 rows={3}
                 value={deleteReason}
                 onChange={(e) => setDeleteReason(e.target.value)}
-                className={`w-full border rounded-md p-2.5 text-sm focus:ring-1 focus:ring-green-500 focus:border-green-500 resize-y ${!deleteReason.trim() ? 'border-red-300' : 'border-gray-300'}`}
+                className={`w-full border rounded-xl p-3 text-sm focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 resize-y ${!deleteReason.trim() ? 'border-red-300' : 'border-stone-300'}`}
               />
-              {!deleteReason.trim() && <p className="text-xs text-red-500 mt-1">O motivo é obrigatório</p>}
+              {!deleteReason.trim() && <p className="text-xs text-red-600 mt-1">O motivo é obrigatório</p>}
             </div>
-            <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-200">
-              <button type="button" onClick={() => setDeleteDialogOpen(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-md">Voltar</button>
+            <div className="flex justify-end gap-2 px-5 py-4 border-t border-stone-200">
+              <button type="button" onClick={() => setDeleteDialogOpen(false)} className="min-h-11 px-4 text-sm font-semibold text-stone-800 border border-stone-300 bg-white hover:bg-stone-100 rounded-lg transition-colors">Voltar</button>
               <button
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={!deleteReason.trim()}
-                className="px-4 py-2 text-sm bg-red-600 text-white rounded-md hover:bg-red-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-11 px-4 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 Confirmar Cancelamento
               </button>

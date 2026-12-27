@@ -97,8 +97,8 @@ const CoopDashboardPage: React.FC = () => {
                                 {culturas.map(c => (
                                     <li key={c.nome} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 lg:grid-cols-[12rem_1fr_6rem] lg:items-center">
                                         <span className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{c.nome}</span>
-                                        <span aria-hidden className="order-last col-span-2 h-4 lg:order-none lg:col-span-1">
-                                            <span className="block h-full bg-agro-ouro" style={{ width: `${(c.area / maior) * 100}%` }} />
+                                        <span aria-hidden className="order-last col-span-2 h-3.5 overflow-hidden rounded-full bg-stone-200 lg:order-none lg:col-span-1">
+                                            <span className="block h-full rounded-full bg-emerald-700" style={{ width: `${(c.area / maior) * 100}%` }} />
                                         </span>
                                         <span className="text-right tabular-nums text-slate-800">{hectares(c.area)}</span>
                                     </li>
