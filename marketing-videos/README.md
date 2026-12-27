@@ -76,6 +76,15 @@ Os modelos 2, 4, 5, 11 e 12 são animados e abrem reels completos (`src/composit
 `Reel-chamada-couve`, `Reel-chamada-caderno`, `Reel-chamada-placa` e `Reel-chamada-colheita`. Textos em `src/tutoriais.json`, legendas em `posts/04-chamadas.md`.
 O modelo 11 (`Granulado.tsx`) é uma ilustração com sombra em pontinhos, toda desenhada por código.
 
+## Uma função por vídeo
+
+`src/compositions/Funcoes.tsx` guarda as cenas em papel e granulado, uma por função do aplicativo. Cada cena vira
+um vídeo curto (`Reel-curta-<cena>`) ou abre um reel completo (`Reel-chamada-<cena>`). A avicultura tem versões para o Brasil e
+para Moçambique (`-mz`). Legendas em `posts/05-avicultura.md` e `posts/06-funcoes.md`.
+
+O passo a passo, a direção de arte e os scripts estão na skill [`criar-reels`](../.claude/skills/criar-reels/SKILL.md).
+Numa máquina nova, comece por `scripts/ambiente.sh`.
+
 ## Estrutura
 
 - `src/components/` — peças reaproveitáveis (texto cinético, mockup de celular/WhatsApp, logo)

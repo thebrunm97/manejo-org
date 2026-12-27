@@ -673,5 +673,1125 @@
         ]
       }
     ]
+  },
+  "chamada-ovos": {
+    "total": 790,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 153,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos/vo-0.mp3",
+            "tela": "Quantos ovos hoje?",
+            "de": 8,
+            "dur": 40
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-ovos/vo-1.mp3",
+            "tela": "Anote antes de ir para a cozinha.",
+            "de": 58,
+            "dur": 65
+          }
+        ]
+      },
+      {
+        "de": 153,
+        "dur": 163,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos/vo-2.mp3",
+            "tela": "Mande um áudio no WhatsApp.",
+            "de": 167,
+            "dur": 55
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-ovos/vo-3.mp3",
+            "tela": "Diga quantos ovos recolheu.",
+            "de": 232,
+            "dur": 58
+          }
+        ]
+      },
+      {
+        "de": 316,
+        "dur": 154,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos/vo-4.mp3",
+            "tela": "Entra direto no caderno.",
+            "de": 350,
+            "dur": 106
+          }
+        ]
+      },
+      {
+        "de": 470,
+        "dur": 162,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos/vo-5.mp3",
+            "tela": "Pergunte e veja o lote inteiro.",
+            "de": 504,
+            "dur": 98
+          }
+        ]
+      },
+      {
+        "de": 632,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos/vo-6.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 654,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-pintinhos": {
+    "total": 792,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 140,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos/vo-0.mp3",
+            "tela": "Chegaram pintinhos?",
+            "de": 8,
+            "dur": 39
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos/vo-1.mp3",
+            "tela": "Abra o lote pelo WhatsApp.",
+            "de": 57,
+            "dur": 53
+          }
+        ]
+      },
+      {
+        "de": 140,
+        "dur": 176,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos/vo-2.mp3",
+            "tela": "Mande um áudio.",
+            "de": 154,
+            "dur": 37
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos/vo-3.mp3",
+            "tela": "Diga quantos são: corte ou postura?",
+            "de": 201,
+            "dur": 89
+          }
+        ]
+      },
+      {
+        "de": 316,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos/vo-4.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 350,
+            "dur": 47
+          }
+        ]
+      },
+      {
+        "de": 451,
+        "dur": 183,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos/vo-5.mp3",
+            "tela": "Lote aberto. Agora é só anotar.",
+            "de": 485,
+            "dur": 119
+          }
+        ]
+      },
+      {
+        "de": 634,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos/vo-6.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 656,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-vacina": {
+    "total": 728,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 141,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina/vo-0.mp3",
+            "tela": "Vacinou as galinhas?",
+            "de": 8,
+            "dur": 44
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-vacina/vo-1.mp3",
+            "tela": "Anote o dia da vacina.",
+            "de": 62,
+            "dur": 49
+          }
+        ]
+      },
+      {
+        "de": 141,
+        "dur": 167,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina/vo-2.mp3",
+            "tela": "Mande um áudio no WhatsApp.",
+            "de": 155,
+            "dur": 55
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-vacina/vo-3.mp3",
+            "tela": "Diga quantas aves e qual vacina.",
+            "de": 220,
+            "dur": 62
+          }
+        ]
+      },
+      {
+        "de": 308,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina/vo-4.mp3",
+            "tela": "Entra direto no caderno.",
+            "de": 342,
+            "dur": 82
+          }
+        ]
+      },
+      {
+        "de": 443,
+        "dur": 127,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina/vo-5.mp3",
+            "tela": "Esqueceu o dia? É só perguntar.",
+            "de": 477,
+            "dur": 63
+          }
+        ]
+      },
+      {
+        "de": 570,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina/vo-6.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 592,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-ovos-mz": {
+    "total": 783,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 150,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos-mz/vo-0.mp3",
+            "tela": "Quantos ovos hoje?",
+            "de": 8,
+            "dur": 43
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-ovos-mz/vo-1.mp3",
+            "tela": "Registe antes de ir ao mercado.",
+            "de": 61,
+            "dur": 59
+          }
+        ]
+      },
+      {
+        "de": 150,
+        "dur": 160,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos-mz/vo-2.mp3",
+            "tela": "Mande um áudio no WhatsApp.",
+            "de": 164,
+            "dur": 54
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-ovos-mz/vo-3.mp3",
+            "tela": "Diga quantos ovos recolheu.",
+            "de": 228,
+            "dur": 56
+          }
+        ]
+      },
+      {
+        "de": 310,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos-mz/vo-4.mp3",
+            "tela": "Entra logo no caderno.",
+            "de": 344,
+            "dur": 63
+          }
+        ]
+      },
+      {
+        "de": 445,
+        "dur": 163,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos-mz/vo-5.mp3",
+            "tela": "Pergunte e veja o lote inteiro.",
+            "de": 479,
+            "dur": 99
+          }
+        ]
+      },
+      {
+        "de": 608,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-ovos-mz/vo-6.mp3",
+            "tela": "O caderno de campo da sua machamba.",
+            "de": 630,
+            "dur": 105
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-pintinhos-mz": {
+    "total": 810,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 142,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos-mz/vo-0.mp3",
+            "tela": "Chegaram os pintos?",
+            "de": 8,
+            "dur": 40
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos-mz/vo-1.mp3",
+            "tela": "Abra o lote pelo WhatsApp.",
+            "de": 58,
+            "dur": 54
+          }
+        ]
+      },
+      {
+        "de": 142,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos-mz/vo-2.mp3",
+            "tela": "Mande um áudio.",
+            "de": 156,
+            "dur": 36
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos-mz/vo-3.mp3",
+            "tela": "Diga quantos são: corte ou postura?",
+            "de": 202,
+            "dur": 89
+          }
+        ]
+      },
+      {
+        "de": 317,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos-mz/vo-4.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 351,
+            "dur": 49
+          }
+        ]
+      },
+      {
+        "de": 452,
+        "dur": 183,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos-mz/vo-5.mp3",
+            "tela": "Lote aberto. Agora é só registar.",
+            "de": 486,
+            "dur": 119
+          }
+        ]
+      },
+      {
+        "de": 635,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-pintinhos-mz/vo-6.mp3",
+            "tela": "O caderno de campo da sua machamba.",
+            "de": 657,
+            "dur": 105
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-vacina-mz": {
+    "total": 759,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 154,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina-mz/vo-0.mp3",
+            "tela": "Vacinou contra a Newcastle?",
+            "de": 8,
+            "dur": 53
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-vacina-mz/vo-1.mp3",
+            "tela": "Registe o dia da vacina.",
+            "de": 71,
+            "dur": 53
+          }
+        ]
+      },
+      {
+        "de": 154,
+        "dur": 172,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina-mz/vo-2.mp3",
+            "tela": "Mande um áudio no WhatsApp.",
+            "de": 168,
+            "dur": 54
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-vacina-mz/vo-3.mp3",
+            "tela": "Diga quantas aves e qual vacina.",
+            "de": 232,
+            "dur": 68
+          }
+        ]
+      },
+      {
+        "de": 326,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina-mz/vo-4.mp3",
+            "tela": "Entra logo no caderno.",
+            "de": 360,
+            "dur": 78
+          }
+        ]
+      },
+      {
+        "de": 461,
+        "dur": 123,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina-mz/vo-5.mp3",
+            "tela": "Esqueceu o dia? É só perguntar.",
+            "de": 495,
+            "dur": 59
+          }
+        ]
+      },
+      {
+        "de": 584,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-vacina-mz/vo-6.mp3",
+            "tela": "O caderno de campo da sua machamba.",
+            "de": 606,
+            "dur": 105
+          }
+        ]
+      }
+    ]
+  },
+  "curta-lembrete": {
+    "total": 302,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 154,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-lembrete/vo-0.mp3",
+            "tela": "Esqueceu de irrigar?",
+            "de": 6,
+            "dur": 44
+          },
+          {
+            "arquivo": "audio/tutorial-curta-lembrete/vo-1.mp3",
+            "tela": "Peça um lembrete no WhatsApp.",
+            "de": 60,
+            "dur": 60
+          }
+        ]
+      },
+      {
+        "de": 154,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-lembrete/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 170,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-qrcode": {
+    "total": 321,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 173,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-qrcode/vo-0.mp3",
+            "tela": "De onde veio essa couve?",
+            "de": 6,
+            "dur": 52
+          },
+          {
+            "arquivo": "audio/tutorial-curta-qrcode/vo-1.mp3",
+            "tela": "O quiú érre code da etiqueta conta.",
+            "de": 68,
+            "dur": 71
+          }
+        ]
+      },
+      {
+        "de": 173,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-qrcode/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 189,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-lucro": {
+    "total": 310,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 162,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-lucro/vo-0.mp3",
+            "tela": "Qual canteiro dá mais lucro?",
+            "de": 6,
+            "dur": 55
+          },
+          {
+            "arquivo": "audio/tutorial-curta-lucro/vo-1.mp3",
+            "tela": "O aplicativo separa por área.",
+            "de": 71,
+            "dur": 57
+          }
+        ]
+      },
+      {
+        "de": 162,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-lucro/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 178,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-sem-sinal": {
+    "total": 367,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 219,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-sem-sinal/vo-0.mp3",
+            "tela": "A roça não tem sinal?",
+            "de": 6,
+            "dur": 47
+          },
+          {
+            "arquivo": "audio/tutorial-curta-sem-sinal/vo-1.mp3",
+            "tela": "Anote no aplicativo assim mesmo. Ele envia quando o sinal volta.",
+            "de": 63,
+            "dur": 122
+          }
+        ]
+      },
+      {
+        "de": 219,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-sem-sinal/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 235,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-solo": {
+    "total": 304,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 156,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-solo/vo-0.mp3",
+            "tela": "Seu solo está bom para tomate?",
+            "de": 6,
+            "dur": 61
+          },
+          {
+            "arquivo": "audio/tutorial-curta-solo/vo-1.mp3",
+            "tela": "Pergunte no WhatsApp.",
+            "de": 77,
+            "dur": 45
+          }
+        ]
+      },
+      {
+        "de": 156,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-solo/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 172,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-ajudantes": {
+    "total": 317,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 169,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-ajudantes/vo-0.mp3",
+            "tela": "Quem ajuda no sítio também anota.",
+            "de": 6,
+            "dur": 68
+          },
+          {
+            "arquivo": "audio/tutorial-curta-ajudantes/vo-1.mp3",
+            "tela": "Convide pelo WhatsApp.",
+            "de": 84,
+            "dur": 51
+          }
+        ]
+      },
+      {
+        "de": 169,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-ajudantes/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 185,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-mapa": {
+    "total": 295,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 147,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-mapa/vo-0.mp3",
+            "tela": "Desenhe seus talhões no mapa.",
+            "de": 6,
+            "dur": 58
+          },
+          {
+            "arquivo": "audio/tutorial-curta-mapa/vo-1.mp3",
+            "tela": "A área sai na hora.",
+            "de": 74,
+            "dur": 39
+          }
+        ]
+      },
+      {
+        "de": 147,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-mapa/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 163,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-chuva": {
+    "total": 292,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 144,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-chuva/vo-0.mp3",
+            "tela": "Vai chover na sua roça?",
+            "de": 6,
+            "dur": 49
+          },
+          {
+            "arquivo": "audio/tutorial-curta-chuva/vo-1.mp3",
+            "tela": "Pergunte no WhatsApp.",
+            "de": 65,
+            "dur": 45
+          }
+        ]
+      },
+      {
+        "de": 144,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-chuva/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 160,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-plano": {
+    "total": 336,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 188,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-plano/vo-0.mp3",
+            "tela": "Plano de manejo, uma pergunta por vez.",
+            "de": 6,
+            "dur": 76
+          },
+          {
+            "arquivo": "audio/tutorial-curta-plano/vo-1.mp3",
+            "tela": "Responda por texto ou áudio.",
+            "de": 92,
+            "dur": 62
+          }
+        ]
+      },
+      {
+        "de": 188,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-plano/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 204,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "curta-aves": {
+    "total": 316,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 168,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-aves/vo-0.mp3",
+            "tela": "Galinha também entra no caderno.",
+            "de": 6,
+            "dur": 61
+          },
+          {
+            "arquivo": "audio/tutorial-curta-aves/vo-1.mp3",
+            "tela": "Ovos, vacinas, peso e abate.",
+            "de": 77,
+            "dur": 57
+          }
+        ]
+      },
+      {
+        "de": 168,
+        "dur": 148,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-aves/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 184,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-peso": {
+    "total": 771,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 130,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso/vo-0.mp3",
+            "tela": "Frango no ponto?",
+            "de": 8,
+            "dur": 35
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-peso/vo-1.mp3",
+            "tela": "Anote o peso médio.",
+            "de": 53,
+            "dur": 47
+          }
+        ]
+      },
+      {
+        "de": 130,
+        "dur": 186,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso/vo-2.mp3",
+            "tela": "Pese algumas aves.",
+            "de": 144,
+            "dur": 67
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-peso/vo-3.mp3",
+            "tela": "Mande o peso no WhatsApp.",
+            "de": 221,
+            "dur": 69
+          }
+        ]
+      },
+      {
+        "de": 316,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso/vo-4.mp3",
+            "tela": "Entra direto no caderno.",
+            "de": 350,
+            "dur": 84
+          }
+        ]
+      },
+      {
+        "de": 451,
+        "dur": 162,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso/vo-5.mp3",
+            "tela": "Pergunte e veja o lote inteiro.",
+            "de": 485,
+            "dur": 98
+          }
+        ]
+      },
+      {
+        "de": 613,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso/vo-6.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 635,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-abate": {
+    "total": 752,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 144,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate/vo-0.mp3",
+            "tela": "Dia de abate?",
+            "de": 8,
+            "dur": 40
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-abate/vo-1.mp3",
+            "tela": "Registre as aves e o peso.",
+            "de": 58,
+            "dur": 56
+          }
+        ]
+      },
+      {
+        "de": 144,
+        "dur": 171,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate/vo-2.mp3",
+            "tela": "Mande um áudio no WhatsApp.",
+            "de": 158,
+            "dur": 55
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-abate/vo-3.mp3",
+            "tela": "Diga quantas aves e o peso médio.",
+            "de": 223,
+            "dur": 66
+          }
+        ]
+      },
+      {
+        "de": 315,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate/vo-4.mp3",
+            "tela": "Ele desconta do lote na hora.",
+            "de": 349,
+            "dur": 72
+          }
+        ]
+      },
+      {
+        "de": 450,
+        "dur": 144,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate/vo-5.mp3",
+            "tela": "Pergunte e veja quantas ficaram.",
+            "de": 484,
+            "dur": 80
+          }
+        ]
+      },
+      {
+        "de": 594,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate/vo-6.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 616,
+            "dur": 88
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-peso-mz": {
+    "total": 791,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 131,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso-mz/vo-0.mp3",
+            "tela": "Frango no ponto?",
+            "de": 8,
+            "dur": 35
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-peso-mz/vo-1.mp3",
+            "tela": "Registe o peso médio.",
+            "de": 53,
+            "dur": 48
+          }
+        ]
+      },
+      {
+        "de": 131,
+        "dur": 187,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso-mz/vo-2.mp3",
+            "tela": "Pese algumas aves.",
+            "de": 145,
+            "dur": 70
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-peso-mz/vo-3.mp3",
+            "tela": "Mande o peso no WhatsApp.",
+            "de": 225,
+            "dur": 67
+          }
+        ]
+      },
+      {
+        "de": 318,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso-mz/vo-4.mp3",
+            "tela": "Entra logo no caderno.",
+            "de": 352,
+            "dur": 78
+          }
+        ]
+      },
+      {
+        "de": 453,
+        "dur": 163,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso-mz/vo-5.mp3",
+            "tela": "Pergunte e veja o lote inteiro.",
+            "de": 487,
+            "dur": 99
+          }
+        ]
+      },
+      {
+        "de": 616,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-peso-mz/vo-6.mp3",
+            "tela": "O caderno de campo da sua machamba.",
+            "de": 638,
+            "dur": 105
+          }
+        ]
+      }
+    ]
+  },
+  "chamada-abate-mz": {
+    "total": 764,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 138,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate-mz/vo-0.mp3",
+            "tela": "Dia de abate?",
+            "de": 8,
+            "dur": 34
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-abate-mz/vo-1.mp3",
+            "tela": "Registe as aves e o peso.",
+            "de": 52,
+            "dur": 56
+          }
+        ]
+      },
+      {
+        "de": 138,
+        "dur": 171,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate-mz/vo-2.mp3",
+            "tela": "Mande um áudio no WhatsApp.",
+            "de": 152,
+            "dur": 54
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-abate-mz/vo-3.mp3",
+            "tela": "Diga quantas aves e o peso médio.",
+            "de": 216,
+            "dur": 67
+          }
+        ]
+      },
+      {
+        "de": 309,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate-mz/vo-4.mp3",
+            "tela": "Ele desconta do lote na hora.",
+            "de": 343,
+            "dur": 74
+          }
+        ]
+      },
+      {
+        "de": 444,
+        "dur": 145,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate-mz/vo-5.mp3",
+            "tela": "Pergunte e veja quantas ficaram.",
+            "de": 478,
+            "dur": 81
+          }
+        ]
+      },
+      {
+        "de": 589,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-abate-mz/vo-6.mp3",
+            "tela": "O caderno de campo da sua machamba.",
+            "de": 611,
+            "dur": 105
+          }
+        ]
+      }
+    ]
   }
 }

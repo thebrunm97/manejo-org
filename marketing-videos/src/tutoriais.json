@@ -897,5 +897,287 @@
    "SIM",
    " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
   ]
- }
+ },
+  "chamada-ovos": {
+    "cena": "ovos",
+    "idioma": "pt-br",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Recolhi 26 ovos hoje", "26 ovos registrados no Lote 1, que está com 40 aves."],
+    "audio": [["Recolhi ", 0], ["28", 2], [" ", 0], ["ovos", 1], [" ", 0], ["hoje", 3]],
+    "sucesso": "28 ovos registrados no Lote 1, que está com 40 aves.",
+    "consulta": "Como estão as galinhas?",
+    "lote": {"titulo": "Lote 1 · postura · desde 02/11", "linhas": ["Aves: 40 (entraram 42 · morreram 2)", "Mortalidade: 4,8%", "Ovos: 196 nos últimos 7 dias (28/dia · 70% de postura)", "Última vacina: Newcastle, 05/12"]},
+    "cenas": [
+      [{"tela": "Quantos ovos hoje?", "voz": "Quantos ovos hoje?"}, {"tela": "Anote antes de ir para a cozinha.", "voz": "Anote antes de ir para a cozinha."}],
+      [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantos ovos recolheu.", "voz": "Diga quantos ovos recolheu."}],
+      [{"tela": "Entra direto no caderno.", "voz": "Ovo é registro de todo dia: entra direto no caderno."}],
+      [{"tela": "Pergunte e veja o lote inteiro.", "voz": "Depois pergunte, e ele mostra como está o lote inteiro."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "chamada-pintinhos": {
+    "cena": "pintinhos",
+    "idioma": "pt-br",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Recolhi 26 ovos hoje", "26 ovos registrados no Lote 1, que está com 40 aves."],
+    "audio": [["Chegaram ", 0], ["50", 2], [" ", 0], ["pintinhos", 1], [" ", 0], ["de postura", 3]],
+    "pergunta": "Confirma o registro das aves?",
+    "campos": [["Quantidade", "50"], ["Data", "27/12/2026"], ["Evento", "entrada"], ["Finalidade", "postura"]],
+    "salvar": ["Responda ", "SIM", " para salvar, ou me diga o que corrigir. Ainda não salvei nada."],
+    "sucesso": "Entrada de 50 aves registrada no Lote 2. O lote está com 50 aves.",
+    "cenas": [
+      [{"tela": "Chegaram pintinhos?", "voz": "Chegaram pintinhos?"}, {"tela": "Abra o lote pelo WhatsApp.", "voz": "Abra o lote pelo WhatsApp."}],
+      [{"tela": "Mande um áudio.", "voz": "Mande um áudio."}, {"tela": "Diga quantos são: corte ou postura?", "voz": "Diga quantos são, e se são de corte ou de postura."}],
+      [{"tela": "Confira e responda sim.", "voz": "Confira e responda sim."}],
+      [{"tela": "Lote aberto. Agora é só anotar.", "voz": "Pronto, o lote está aberto. Ovos, vacinas e perdas entram nele."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "chamada-vacina": {
+    "cena": "vacina",
+    "idioma": "pt-br",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Recolhi 26 ovos hoje", "26 ovos registrados no Lote 1, que está com 40 aves."],
+    "audio": [["Vacinei ", 0], ["40", 2], [" ", 0], ["galinhas", 1], [" contra ", 0], ["Newcastle", 3]],
+    "sucesso": "Vacina Newcastle registrada para 40 aves no Lote 1, que está com 40 aves.",
+    "consulta": "Como está o lote?",
+    "lote": {"titulo": "Lote 1 · postura · desde 02/11", "linhas": ["Aves: 40 (entraram 42 · morreram 2)", "Mortalidade: 4,8%", "Ovos: 196 nos últimos 7 dias (28/dia · 70% de postura)", "Última vacina: Newcastle, 27/12"]},
+    "cenas": [
+      [{"tela": "Vacinou as galinhas?", "voz": "Vacinou as galinhas?"}, {"tela": "Anote o dia da vacina.", "voz": "Anote o dia da vacina."}],
+      [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantas aves e qual vacina.", "voz": "Diga quantas aves, e qual vacina."}],
+      [{"tela": "Entra direto no caderno.", "voz": "A vacina entra direto no caderno, com a data."}],
+      [{"tela": "Esqueceu o dia? É só perguntar.", "voz": "Esqueceu o dia? É só perguntar."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "chamada-ovos-mz": {
+    "cena": "ovos-mz",
+    "idioma": "pt",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Recolhi 26 ovos hoje", "26 ovos registados no Lote 1, que está com 40 aves."],
+    "audio": [["Recolhi ", 0], ["28", 2], [" ", 0], ["ovos", 1], [" ", 0], ["hoje", 3]],
+    "sucesso": "28 ovos registados no Lote 1, que está com 40 aves.",
+    "consulta": "Como estão as galinhas?",
+    "lote": {"titulo": "Lote 1 · postura · desde 02/11", "linhas": ["Aves: 40 (entraram 42 · morreram 2)", "Mortalidade: 4,8%", "Ovos: 196 nos últimos 7 dias (28/dia · 70% de postura)", "Última vacina: Newcastle, 05/12"]},
+    "cenas": [
+      [{"tela": "Quantos ovos hoje?", "voz": "Quantos ovos hoje?"}, {"tela": "Registe antes de ir ao mercado.", "voz": "Registe antes de ir ao mercado."}],
+      [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantos ovos recolheu.", "voz": "Diga quantos ovos recolheu."}],
+      [{"tela": "Entra logo no caderno.", "voz": "O registo entra logo no caderno."}],
+      [{"tela": "Pergunte e veja o lote inteiro.", "voz": "Depois pergunte, e ele mostra como está o lote inteiro."}],
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+    ]
+  },
+  "chamada-pintinhos-mz": {
+    "cena": "pintinhos-mz",
+    "idioma": "pt",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Recolhi 26 ovos hoje", "26 ovos registados no Lote 1, que está com 40 aves."],
+    "audio": [["Chegaram ", 0], ["100", 2], [" ", 0], ["pintos", 1], [" ", 0], ["de corte", 3]],
+    "pergunta": "Confirma o registo das aves?",
+    "campos": [["Quantidade", "100"], ["Data", "27/12/2026"], ["Evento", "entrada"], ["Finalidade", "corte"]],
+    "salvar": ["Responda ", "SIM", " para guardar, ou diga-me o que corrigir. Ainda não guardei nada."],
+    "sucesso": "Entrada de 100 aves registada no Lote 2. O lote está com 100 aves.",
+    "cenas": [
+      [{"tela": "Chegaram os pintos?", "voz": "Chegaram os pintos?"}, {"tela": "Abra o lote pelo WhatsApp.", "voz": "Abra o lote pelo WhatsApp."}],
+      [{"tela": "Mande um áudio.", "voz": "Mande um áudio."}, {"tela": "Diga quantos são: corte ou postura?", "voz": "Diga quantos são, e se são de corte ou de postura."}],
+      [{"tela": "Confira e responda sim.", "voz": "Confira e responda sim."}],
+      [{"tela": "Lote aberto. Agora é só registar.", "voz": "Pronto, o lote está aberto. Vacinas, perdas e peso entram nele."}],
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+    ]
+  },
+  "chamada-vacina-mz": {
+    "cena": "vacina-mz",
+    "idioma": "pt",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Recolhi 26 ovos hoje", "26 ovos registados no Lote 1, que está com 40 aves."],
+    "audio": [["Vacinei ", 0], ["40", 2], [" ", 0], ["galinhas", 1], [" contra a ", 0], ["Newcastle", 3]],
+    "sucesso": "Vacina Newcastle registada para 40 aves no Lote 1, que está com 40 aves.",
+    "consulta": "Como está o lote?",
+    "lote": {"titulo": "Lote 1 · dupla · desde 02/11", "linhas": ["Aves: 40 (entraram 42 · morreram 2)", "Mortalidade: 4,8%", "Última vacina: Newcastle, 27/12"]},
+    "cenas": [
+      [{"tela": "Vacinou contra a Newcastle?", "voz": "Vacinou contra a Niucássol?"}, {"tela": "Registe o dia da vacina.", "voz": "Registe o dia da vacina."}],
+      [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantas aves e qual vacina.", "voz": "Diga quantas aves, e qual vacina."}],
+      [{"tela": "Entra logo no caderno.", "voz": "A vacina entra logo no caderno, com a data."}],
+      [{"tela": "Esqueceu o dia? É só perguntar.", "voz": "Esqueceu o dia? É só perguntar."}],
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+    ]
+  },
+  "curta-lembrete": {
+    "cena": "lembrete",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Esqueceu de irrigar?", "voz": "Esqueceu de irrigar?"}, {"tela": "Peça um lembrete no WhatsApp.", "voz": "Peça um lembrete no WhatsApp."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-qrcode": {
+    "cena": "qrcode",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "De onde veio essa couve?", "voz": "De onde veio essa couve?"}, {"tela": "O quiú érre code da etiqueta conta.", "voz": "O quiú érre code da etiqueta conta."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-lucro": {
+    "cena": "lucro",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Qual canteiro dá mais lucro?", "voz": "Qual canteiro dá mais lucro?"}, {"tela": "O aplicativo separa por área.", "voz": "O aplicativo separa por área."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-sem-sinal": {
+    "cena": "sem-sinal",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "A roça não tem sinal?", "voz": "A roça não tem sinal?"}, {"tela": "Anote no aplicativo assim mesmo. Ele envia quando o sinal volta.", "voz": "Anote no aplicativo assim mesmo. Ele envia quando o sinal volta."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-solo": {
+    "cena": "solo",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Seu solo está bom para tomate?", "voz": "Seu solo está bom para tomate?"}, {"tela": "Pergunte no WhatsApp.", "voz": "Pergunte no WhatsApp."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-ajudantes": {
+    "cena": "ajudantes",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Quem ajuda no sítio também anota.", "voz": "Quem ajuda no sítio também anota."}, {"tela": "Convide pelo WhatsApp.", "voz": "Convide pelo WhatsApp."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-mapa": {
+    "cena": "mapa",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Desenhe seus talhões no mapa.", "voz": "Desenhe seus talhões no mapa."}, {"tela": "A área sai na hora.", "voz": "A área sai na hora."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-chuva": {
+    "cena": "chuva",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Vai chover na sua roça?", "voz": "Vai chover na sua roça?"}, {"tela": "Pergunte no WhatsApp.", "voz": "Pergunte no WhatsApp."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-plano": {
+    "cena": "plano",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Plano de manejo, uma pergunta por vez.", "voz": "Plano de manejo, uma pergunta por vez."}, {"tela": "Responda por texto ou áudio.", "voz": "Responda por texto ou áudio."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "curta-aves": {
+    "cena": "aves",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Galinha também entra no caderno.", "voz": "Galinha também entra no caderno."}, {"tela": "Ovos, vacinas, peso e abate.", "voz": "Ovos, vacinas, peso e abate."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "chamada-peso": {
+    "cena": "peso",
+    "idioma": "pt-br",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Morreram 2 frangos", "2 aves mortas registradas no Lote 1, que está com 48 aves."],
+    "audio": [["Pesei os ", 0], ["frangos", 1], [", média de ", 0], ["2,3 quilos", 2]],
+    "sucesso": "Peso médio de 2,3 kg registrado no Lote 1, que está com 48 aves.",
+    "consulta": "Como está o lote?",
+    "lote": {"titulo": "Lote 1 · corte · desde 10/11", "linhas": ["Aves: 48 (entraram 50 · morreram 2)", "Mortalidade: 4%", "Peso médio: 2,3 kg (27/12)"]},
+    "cenas": [
+      [{"tela": "Frango no ponto?", "voz": "Frango no ponto?"}, {"tela": "Anote o peso médio.", "voz": "Anote o peso médio."}],
+      [{"tela": "Pese algumas aves.", "voz": "Pese algumas aves e tire a média."}, {"tela": "Mande o peso no WhatsApp.", "voz": "Mande o peso por áudio, no WhatsApp."}],
+      [{"tela": "Entra direto no caderno.", "voz": "O peso entra direto no caderno, com a data."}],
+      [{"tela": "Pergunte e veja o lote inteiro.", "voz": "Depois pergunte, e ele mostra como está o lote inteiro."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "chamada-abate": {
+    "cena": "abate",
+    "idioma": "pt-br",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Pesei os frangos, média de 2,4 kg", "Peso médio de 2,4 kg registrado no Lote 1, que está com 48 aves."],
+    "audio": [["Abati ", 0], ["30", 2], [" ", 0], ["frangos", 1], [", peso médio ", 0], ["2,5 quilos", 3]],
+    "sucesso": "30 aves abatidas registradas no Lote 1. O lote fica com 18 aves.",
+    "consulta": "Como está o lote?",
+    "lote": {"titulo": "Lote 1 · corte · desde 10/11", "linhas": ["Aves: 18 (entraram 50 · morreram 2 · abatidas 30)", "Mortalidade: 4%", "Peso médio: 2,5 kg (27/12)"]},
+    "cenas": [
+      [{"tela": "Dia de abate?", "voz": "Dia de abate?"}, {"tela": "Registre as aves e o peso.", "voz": "Registre as aves e o peso."}],
+      [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantas aves e o peso médio.", "voz": "Diga quantas aves, e o peso médio."}],
+      [{"tela": "Ele desconta do lote na hora.", "voz": "Ele desconta as aves do lote na hora."}],
+      [{"tela": "Pergunte e veja quantas ficaram.", "voz": "Depois pergunte, e veja quantas ficaram."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
+  "chamada-peso-mz": {
+    "cena": "peso-mz",
+    "idioma": "pt",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Morreram 2 frangos", "2 aves mortas registadas no Lote 1, que está com 48 aves."],
+    "audio": [["Pesei os ", 0], ["frangos", 1], [", média de ", 0], ["2,3 quilos", 2]],
+    "sucesso": "Peso médio de 2,3 kg registado no Lote 1, que está com 48 aves.",
+    "consulta": "Como está o lote?",
+    "lote": {"titulo": "Lote 1 · corte · desde 10/11", "linhas": ["Aves: 48 (entraram 50 · morreram 2)", "Mortalidade: 4%", "Peso médio: 2,3 kg (27/12)"]},
+    "cenas": [
+      [{"tela": "Frango no ponto?", "voz": "Frango no ponto?"}, {"tela": "Registe o peso médio.", "voz": "Registe o peso médio."}],
+      [{"tela": "Pese algumas aves.", "voz": "Pese algumas aves e tire a média."}, {"tela": "Mande o peso no WhatsApp.", "voz": "Mande o peso por áudio, no WhatsApp."}],
+      [{"tela": "Entra logo no caderno.", "voz": "O peso entra logo no caderno, com a data."}],
+      [{"tela": "Pergunte e veja o lote inteiro.", "voz": "Depois pergunte, e ele mostra como está o lote inteiro."}],
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+    ]
+  },
+  "chamada-abate-mz": {
+    "cena": "abate-mz",
+    "idioma": "pt",
+    "antes0": 8,
+    "depois0": 30,
+    "ontem": ["Pesei os frangos, média de 2,4 kg", "Peso médio de 2,4 kg registado no Lote 1, que está com 48 aves."],
+    "audio": [["Abati ", 0], ["30", 2], [" ", 0], ["frangos", 1], [", peso médio ", 0], ["2,5 quilos", 3]],
+    "sucesso": "30 aves abatidas registadas no Lote 1. O lote fica com 18 aves.",
+    "consulta": "Como está o lote?",
+    "lote": {"titulo": "Lote 1 · corte · desde 10/11", "linhas": ["Aves: 18 (entraram 50 · morreram 2 · abatidas 30)", "Mortalidade: 4%", "Peso médio: 2,5 kg (27/12)"]},
+    "cenas": [
+      [{"tela": "Dia de abate?", "voz": "Dia de abate?"}, {"tela": "Registe as aves e o peso.", "voz": "Registe as aves e o peso."}],
+      [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantas aves e o peso médio.", "voz": "Diga quantas aves, e o peso médio."}],
+      [{"tela": "Ele desconta do lote na hora.", "voz": "Ele desconta as aves do lote na hora."}],
+      [{"tela": "Pergunte e veja quantas ficaram.", "voz": "Depois pergunte, e veja quantas ficaram."}],
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+    ]
+  }
 }

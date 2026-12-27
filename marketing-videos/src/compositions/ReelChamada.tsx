@@ -1,19 +1,24 @@
 import { AbsoluteFill, Easing, useCurrentFrame } from "remotion";
 import { Conversa, rampa, type Dados } from "../components/Conversa";
 import { LogoLockup } from "../components/Logo";
+import { MarcaCentro } from "../components/MarcaCentro";
 import meta from "../generated/tutorial-meta.json";
 import { theme } from "../theme";
 import tutoriais from "../tutoriais.json";
-import { CHAMADAS, ESQ, FundoCaderno, FundoHorta, FundoPlaca, LARG } from "./Chamadas";
+import { CHAMADAS, ESQ, FundoHorta, FundoPlaca, LARG } from "./Chamadas";
+import { ArteCena, CENAS, type CenaId, ChamadaCena, FundoCena, MarcaCena, Texto, TextoCena } from "./Funcoes";
 import { FundoGranulado } from "./Granulado";
+import { FundoPapel } from "./Papel";
+import { ASSINATURA } from "./ReelCurto";
 import { Som, Sons, tempos, Titulo } from "./Tutorial";
 
 // Reel completo: chamada animada, conversa real no WhatsApp e assinatura.
 // Voz e tempos: scripts/gen_audio_tutorial.py --voice pm_santa --only chamada-...
-export type ChamadaId = "chamada-cartaz" | "chamada-couve" | "chamada-caderno" | "chamada-placa" | "chamada-colheita";
+export type ChamadaId = "chamada-cartaz" | "chamada-couve" | "chamada-caderno" | "chamada-placa" | "chamada-colheita" | AvesId;
+type AvesId = "chamada-ovos" | "chamada-pintinhos" | "chamada-vacina" | "chamada-ovos-mz" | "chamada-pintinhos-mz" | "chamada-vacina-mz" | "chamada-peso" | "chamada-abate" | "chamada-peso-mz" | "chamada-abate-mz";
 
 type Modelo = { fundo: React.FC; cor: string; logo?: string; compacta?: boolean; sons: [number, string, number][] };
-const MODELOS: Record<ChamadaId, Modelo> = {
+const MODELOS: Record<Exclude<ChamadaId, AvesId>, Modelo> = {
   "chamada-cartaz": {
     fundo: () => <AbsoluteFill style={{ background: "#f7c948" }} />,
     cor: "#17301f",
@@ -40,11 +45,16 @@ const MODELOS: Record<ChamadaId, Modelo> = {
     sons: [[0, "whoosh", 0.35], [66, "pop", 0.35]],
   },
   "chamada-caderno": {
-    fundo: FundoCaderno,
-    cor: theme.primaryDark,
-    sons: [[0, "whoosh", 0.3], [92, "tick", 0.5], [102, "tick", 0.5]],
+    fundo: FundoPapel,
+    cor: "#0a3b2a",
+    logo: "#0a3b2a",
+    compacta: true,
+    sons: [[0, "whoosh", 0.3], [20, "click", 0.4], [88, "lapis", 0.45]],
   },
 };
+
+// Reels feitos com uma cena de Funcoes.tsx: a mesma cena abre e fecha o vídeo.
+const daCena = (id: CenaId): Modelo => ({ fundo: () => <FundoCena id={id} />, cor: CENAS[id].cor, sons: [[0, "whoosh", 0.3], [16, "pop", 0.3], [30, "pop", 0.3]] });
 
 const CONVERSA = 1330; // altura da conversa
 
@@ -53,9 +63,10 @@ export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
   const v = tutoriais[video];
   const m = meta[video];
   const t = tempos(video);
-  const { fundo: Fundo, cor, logo, compacta, sons } = MODELOS[video];
-  const Abertura = CHAMADAS[v.chamada as keyof typeof CHAMADAS];
-  const [, , , pronto, fim] = m.cenas;
+  const cena = "cena" in v ? (v.cena as CenaId) : undefined;
+  const { fundo: Fundo, cor, logo, compacta, sons } = cena ? daCena(cena) : MODELOS[video as keyof typeof MODELOS];
+  const Abertura = CHAMADAS[("chamada" in v ? v.chamada : "01-foto") as keyof typeof CHAMADAS];
+  const [abre, , , pronto, fim] = m.cenas;
   const legendas = m.cenas.slice(1, 4).flatMap((c) => c.falas);
   const de = (i: number) => (legendas[i] === pronto.falas[0] ? t.sucesso : legendas[i].de - 4);
   const chega = rampa(f, t.entra, t.entra + 16);
@@ -64,7 +75,7 @@ export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
   return (
     <AbsoluteFill>
       <Fundo />
-      {some < 1 && <AbsoluteFill style={{ opacity: 1 - some }}><Abertura /></AbsoluteFill>}
+      {some < 1 && <AbsoluteFill style={{ opacity: 1 - some }}>{cena ? <ChamadaCena id={cena} subEm={abre.falas[1].de - 4} /> : <Abertura />}</AbsoluteFill>}
       {/* título em cima; a conversa ocupa o resto da tela, e só o teclado fica sob a legenda do Instagram */}
       <div style={{ position: "absolute", top: 232, left: ESQ, width: LARG }}>
         {legendas.map((x, i) => (
@@ -76,7 +87,21 @@ export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
           <Conversa d={v as unknown as Dados} t={t} largura={LARG} altura={CONVERSA} />
         </div>
       )}
-      {f >= fim.de && (
+      {/* fecho: só a marca fica no centro */}
+      {cena && f >= fim.de - 4 && (
+        <AbsoluteFill style={{ opacity: rampa(f, fim.de - 4, fim.de + 6) }}>
+          <ArteCena id={cena} f={f - fim.de + 14} />
+          <MarcaCena id={cena} fim={fim.de + 4} />
+          <TextoCena id={cena} linhas={v.idioma === "pt" ? ["O caderno", "de campo da", "sua machamba."] : ASSINATURA} sub={["manejo.fyto.io"]} size={118} em={fim.de + 6} subEm={fim.de + 40} />
+        </AbsoluteFill>
+      )}
+      {video === "chamada-caderno" && f >= fim.de && (
+        <>
+          <MarcaCentro cor="#0a3b2a" fim={fim.de + 4} />
+          <Texto linhas={ASSINATURA} sub={["manejo.fyto.io"]} cor="#0a3b2a" size={118} em={fim.de + 6} subEm={fim.de + 40} />
+        </>
+      )}
+      {!cena && video !== "chamada-caderno" && f >= fim.de && (
         <div style={{ position: "absolute", top: 330, left: 90, width: 900, display: "flex", flexDirection: "column", alignItems: "center", gap: compacta ? 40 : 60 }}>
           <LogoLockup size={compacta ? 330 : 440} draw delay={fim.de + 2} {...(logo ? { iconColor: logo, textColor: logo } : {})} />
           <Titulo texto={fim.falas[0].tela} de={fim.de + 26} ate={m.total + 99} estilo="desenho" cor={logo ?? theme.primaryDark} tamanho={compacta ? 66 : 78} centro />

@@ -15,7 +15,7 @@ const suave = Easing.inOut(Easing.cubic);
 // Os tempos vêm da narração (scripts/gen_audio_tutorial.py): trocar a voz
 // reposiciona a animação sozinha.
 export const tempos = (video: VideoId): Tempos => {
-  const [, audio, confere, pronto] = meta[video].cenas;
+  const [, audio, confere, pronto] = meta[video].cenas as (typeof meta)["plantio"]["cenas"];
   const [manda, diga] = audio.falas;
   const fimConfere = confere.de + confere.dur;
   // nas duas frases, "o que", "quanto" e "onde" caem nestes pontos da fala
@@ -27,7 +27,7 @@ export const tempos = (video: VideoId): Tempos => {
     marcas,
     digita: confere.de - 14,
     confirma: confere.de + 12,
-    escreveSim: fimConfere - 22,
+    escreveSim: fimConfere - ("consulta" in tutoriais[video] ? 46 : 22),
     sim: pronto.de,
     sucesso: pronto.de + 26,
   };

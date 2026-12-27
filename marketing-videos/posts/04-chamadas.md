@@ -1,4 +1,4 @@
-# Posts 04 a 06: reels com chamada animada
+# Posts 04 a 08: reels com chamada animada
 
 Voz `pm_santa`. As mensagens do bot são as reais (`pmo-bot-go`), inclusive a confirmação com SIM.
 Para gerar de novo: `python3 scripts/gen_audio_tutorial.py --voice pm_santa --only chamada-cartaz` e
@@ -44,7 +44,7 @@ Texto alternativo: horta de couve com a pergunta "Quando plantei a couve?" e uma
 >
 > #certificacaoorganica #agriculturaorganica #cadernodecampo #producaoorganica #agriculturafamiliar
 
-Texto alternativo: a pergunta "Auditoria chegando e o caderno de campo ainda no papel?" acima de uma ficha de aplicação em que faltam a data e a dose. Depois, uma conversa no WhatsApp registra uma aplicação de 20 litros no talhão 3.
+Texto alternativo: a pergunta "Auditoria chegando e o caderno de campo ainda no papel?" acima de uma folha de caderno espiral, em papel amassado, com uma ficha de aplicação em que faltam a data, a dose e a nota fiscal. Depois, uma conversa no WhatsApp registra uma aplicação de 20 litros no talhão 3.
 
 ## 07: Plaquinha de verdade, "A chuva apaga" (`Reel-chamada-placa`)
 

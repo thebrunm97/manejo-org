@@ -72,7 +72,18 @@ export type Tempos = {
   sim: number;
   sucesso: number;
 };
-export type Dados = { audio: [string, number][]; pergunta: string; campos: [string, string][]; salvar: string[]; sucesso: string };
+export type Dados = {
+  audio: [string, number][];
+  sucesso: string;
+  // registro que pede confirmação: o cartão e o SIM
+  pergunta?: string;
+  campos?: [string, string][];
+  salvar?: string[];
+  // registro que entra direto: `sucesso` responde ao áudio, depois vem a consulta
+  consulta?: string;
+  lote?: { titulo: string; linhas: string[] };
+  ontem?: [string, string]; // mensagem da pessoa e resposta do bot no dia anterior
+};
 
 const Dia: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div style={{ alignSelf: "center", flexShrink: 0, marginBottom: 24, padding: "10px 26px", borderRadius: 16, background: "white", fontSize: 28, fontWeight: 600, color: "#54656f", boxShadow: "0 1px 2px rgba(0,0,0,0.1)" }}>{children}</div>
@@ -98,7 +109,10 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos; altura?: number; largura?
   const f = useCurrentFrame();
   const gravando = f >= t.grava && f < t.audio;
   const digitando = (f >= t.digita && f < t.confirma) || (f >= t.sim + 8 && f < t.sucesso);
-  const simEscrito = f >= t.escreveSim && f < t.sim ? "SIM".slice(0, 1 + Math.floor((f - t.escreveSim) / 5)) : "";
+  const digitada = d.consulta ?? "SIM";
+  const porQuadro = digitada.length / Math.max(15, t.sim - t.escreveSim - 6);
+  const simEscrito = f >= t.escreveSim && f < t.sim ? digitada.slice(0, 1 + Math.floor((f - t.escreveSim) * porQuadro)) : "";
+  const [ontemEu, ontemBot] = d.ontem ?? ["SIM", "Colheita de 30 pés de alface registrada com sucesso (Lote: COL-20261225-ALF-482)."];
   const aperto = gravando ? 1 + 0.22 * rampa(f, t.grava, t.grava + 6) + 0.04 * Math.sin(f / 3) : 1;
   const tocando = rampa(f, t.audio + 6, t.digita, Easing.linear) * ONDA.length;
   return (
@@ -118,11 +132,11 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos; altura?: number; largura?
           <>
             <Dia>Ontem</Dia>
             <Balao em={-20} meu>
-              <b>SIM</b>
+              {d.ontem ? ontemEu : <b>{ontemEu}</b>}
               <Hora h="16:08" lida />
             </Balao>
             <Balao em={-20} maximo={maximo}>
-              <span style={{ fontFamily: emoji }}>✅</span> Colheita de 30 pés de alface registrada com sucesso (Lote: COL-20261225-ALF-482).
+              <span style={{ fontFamily: emoji }}>✅</span> {ontemBot}
               <Hora h="16:08" />
             </Balao>
             <Dia>Hoje</Dia>
@@ -154,26 +168,41 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos; altura?: number; largura?
           </div>
           <Hora h="17:42" lida />
         </Balao>
-        <Balao em={t.confirma} largura={maximo} maximo={maximo}>
-          <div style={{ fontFamily: emoji, fontWeight: 800 }}>📝 {d.pergunta}</div>
-          <div style={{ margin: "18px 0" }}>
-            {d.campos.map(([k, v]) => (
-              <div key={k}>
-                • <b>{k}:</b> {v}
-              </div>
-            ))}
-          </div>
-          {d.salvar[0]}
-          <b>{d.salvar[1]}</b>
-          {d.salvar[2]}
-          <Hora h="17:42" />
-        </Balao>
+        {d.consulta && (
+          <Balao em={t.confirma} maximo={maximo}>
+            <span style={{ fontFamily: emoji }}>✅</span> {d.sucesso}
+            <Hora h="17:42" />
+          </Balao>
+        )}
+        {d.pergunta && d.campos && d.salvar && (
+          <Balao em={t.confirma} largura={maximo} maximo={maximo}>
+            <div style={{ fontFamily: emoji, fontWeight: 800 }}>📝 {d.pergunta}</div>
+            <div style={{ margin: "18px 0" }}>
+              {d.campos.map(([k, v]) => (
+                <div key={k}>
+                  • <b>{k}:</b> {v}
+                </div>
+              ))}
+            </div>
+            {d.salvar[0]}
+            <b>{d.salvar[1]}</b>
+            {d.salvar[2]}
+            <Hora h="17:42" />
+          </Balao>
+        )}
         <Balao em={t.sim} meu>
-          <b>SIM</b>
+          {d.consulta ?? <b>SIM</b>}
           <Hora h="17:43" lida />
         </Balao>
         <Balao em={t.sucesso} maximo={maximo}>
-          <span style={{ fontFamily: emoji }}>✅</span> {d.sucesso}
+          {d.lote ? (
+            <>
+              <div style={{ fontFamily: emoji }}>🐔 {d.lote.titulo}</div>
+              {d.lote.linhas.map((l) => <div key={l}>• {l}</div>)}
+            </>
+          ) : (
+            <><span style={{ fontFamily: emoji }}>✅</span> {d.sucesso}</>
+          )}
           <Hora h="17:43" />
         </Balao>
       </div>
@@ -191,7 +220,7 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos; altura?: number; largura?
               </div>
             </>
           ) : simEscrito ? (
-            <b>{simEscrito}</b>
+            <span style={{ fontWeight: d.consulta ? 500 : 700, whiteSpace: "pre" }}>{simEscrito}</span>
           ) : (
             "Mensagem"
           )}
@@ -210,7 +239,7 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos; altura?: number; largura?
           </div>
         </div>
       </div>
-      {altura && <Teclado apertada={simEscrito.slice(-1)} />}
+      {altura && <Teclado apertada={simEscrito.slice(-1).toUpperCase()} />}
     </div>
   );
 };

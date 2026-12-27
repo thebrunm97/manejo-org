@@ -49,8 +49,10 @@ def main():
         pasta = g.AUDIO / f"tutorial-{vid}"
         pasta.mkdir(parents=True, exist_ok=True)
         cenas, n, agora = [], 0, 0
+        # curta: só abertura e assinatura
+        curta = len(t["cenas"]) == 2
         for i, falas in enumerate(t["cenas"]):
-            x, lista = agora + (t.get("antes0", ANTES[0]) if i == 0 else ANTES[i]), []
+            x, lista = agora + (t.get("antes0", ANTES[0]) if i == 0 else 16 if curta else ANTES[i]), []
             for fala in falas:
                 arq = pasta / f"vo-{n}.mp3"
                 if not a.manter_voz:
@@ -62,10 +64,13 @@ def main():
                 lista.append({"arquivo": f"audio/tutorial-{vid}/vo-{n}.mp3", "tela": fala["tela"], "de": x, "dur": dur})
                 x += dur + ENTRE
                 n += 1
-            fim = max(x - ENTRE + (t.get("depois0", DEPOIS[0]) if i == 0 else DEPOIS[i]), agora + MINIMO[i])
+            fim = max(x - ENTRE + (t.get("depois0", DEPOIS[0]) if i == 0 else 44 if curta else DEPOIS[i]), agora + MINIMO[i])
             cenas.append({"de": agora, "dur": fim - agora, "falas": lista})
             agora = fim
-        g.gen_music({c: {"duration": cenas[i]["dur"]} for i, c in enumerate(CENAS_MUSICA)}, agora / g.FPS, pasta)
+        # a batida entra no meio da abertura curta; o respiro cai antes da assinatura
+        a0 = cenas[0]["dur"]
+        partes = [a0 // 2, a0 - a0 // 2, 0, 0, cenas[-1]["dur"]] if curta else [c["dur"] for c in cenas]
+        g.gen_music({c: {"duration": partes[i]} for i, c in enumerate(CENAS_MUSICA)}, agora / g.FPS, pasta)
         meta[vid] = {"total": agora, "cenas": cenas}
         print(vid, round(agora / g.FPS, 1), "s", [round(c["dur"] / g.FPS, 1) for c in cenas])
     destino.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")

@@ -2,6 +2,8 @@ import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame } f
 import { rampa } from "../components/Conversa";
 import { Linha } from "../components/Linha";
 import { LogoIcon } from "../components/Logo";
+import { FUNCOES } from "./Funcoes";
+import { CadernoPapel, PapelCena, PapelFundo } from "./Papel";
 import { theme } from "../theme";
 import { Granulado, GranuladoCena, GranuladoCeu } from "./Granulado";
 
@@ -40,41 +42,6 @@ const FotoCheia = () => (
     <Marca />
   </AbsoluteFill>
 );
-
-// 2. Ficha de aplicação com campos em branco -------------------------------------
-export const FundoCaderno: React.FC = () => <AbsoluteFill style={{ background: "#f4f5f0" }} />;
-
-const CAMPOS: [string, string, boolean][] = [["Produto", "Calda bordalesa", true], ["Data", "Não anotada", false], ["Talhão", "3", true], ["Dose", "Não anotada", false], ["Cultura", "Tomate", true], ["Motivo", "Requeima", true], ["Nota fiscal", "Não guardada", false]];
-const Caderno = () => {
-  const f = useCurrentFrame();
-  let faltas = 0;
-  return (
-    <AbsoluteFill>
-      <FundoCaderno />
-      <Marca cor={theme.primaryDark} top={226} />
-      <div style={{ position: "absolute", left: ESQ, top: 340, width: LARG + 20, fontFamily: theme.font, fontWeight: 800, fontSize: 98, lineHeight: 1.06, letterSpacing: "-0.035em", wordSpacing: "0.03em", color: theme.primaryDark }}>
-        <Linha em={-14}>Auditoria</Linha>
-        <Linha em={25}>chegando e o</Linha>
-        <Linha em={50}>caderno de campo</Linha>
-        <Linha em={78}>ainda no papel?</Linha>
-      </div>
-      {/* as últimas linhas ficam sob a legenda do Instagram */}
-      <div style={{ position: "absolute", left: ESQ, top: 850, width: LARG, height: 1920 - ESQ - 850, boxSizing: "border-box", background: theme.white, border: "2px solid #dfe3da", borderRadius: 24, fontFamily: theme.font, color: theme.slate900, overflow: "hidden" }}>
-        <div style={{ padding: "34px 44px", fontSize: 46, fontWeight: 800, letterSpacing: "-0.02em", borderBottom: "2px solid #dfe3da" }}>Aplicação de insumo</div>
-        {CAMPOS.map(([nome, valor, ok], i) => {
-          const em = 88 + (ok ? 0 : faltas++) * 7;
-          const falta = ok ? 0 : rampa(f, em, em + 10);
-          return (
-            <div key={nome} style={{ display: "flex", alignItems: "center", height: 121, padding: "0 44px", fontSize: 46, borderTop: i ? "2px solid #edf0e9" : undefined, background: `rgba(253,236,234,${falta})` }}>
-              <span style={{ width: 300, color: theme.slate500, fontWeight: 500 }}>{nome}</span>
-              <span style={{ fontWeight: 700, color: ok ? undefined : "#b42318", opacity: ok ? 1 : falta }}>{valor}</span>
-            </div>
-          );
-        })}
-      </div>
-    </AbsoluteFill>
-  );
-};
 
 // 3. Áudio do WhatsApp em tamanho grande ----------------------------------------
 const Audio = () => {
@@ -329,4 +296,4 @@ const Placa = () => {
   );
 };
 
-export const CHAMADAS = { "01-foto": FotoCheia, "02-caderno": Caderno, "03-audio": Audio, "04-cartaz": Cartaz, "05-couve": Couve, "06-dividida": Dividida, "07-aviso": Aviso, "08-calendario": Calendario, "09-ficha": Ficha, "10-mapa": Mapa, "11-granulado": Granulado, "12-placa": Placa, "granulado-ceu": GranuladoCeu, "granulado-cena": GranuladoCena };
+export const CHAMADAS = { "01-foto": FotoCheia, "02-caderno": CadernoPapel, "03-audio": Audio, "04-cartaz": Cartaz, "05-couve": Couve, "06-dividida": Dividida, "07-aviso": Aviso, "08-calendario": Calendario, "09-ficha": Ficha, "10-mapa": Mapa, "11-granulado": Granulado, "12-placa": Placa, "granulado-ceu": GranuladoCeu, "granulado-cena": GranuladoCena, "papel-fundo": PapelFundo, "papel-cena": PapelCena, ...FUNCOES };

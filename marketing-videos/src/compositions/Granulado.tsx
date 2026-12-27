@@ -7,8 +7,8 @@ import { theme } from "../theme";
 
 // Ilustração com sombra granulada: cada forma tem uma cor chapada e, por cima,
 // um degradê que vira pontinhos (o ruído decide quais pontos aparecem).
-const COR = { noite: "#0a3b2a", mata: "#12603c", folha: "#2f9e4f", broto: "#8fd14f", sol: "#ffd23f", creme: "#fff3c4", brasa: "#f0642f", telha: "#c23b22", beterraba: "#a3195b", vinho: "#4d0f3a", madeira: "#d98a3d", tronco: "#7a3b1a" };
-type Cor = keyof typeof COR;
+export const COR = { noite: "#0a3b2a", mata: "#12603c", folha: "#2f9e4f", broto: "#8fd14f", sol: "#ffd23f", creme: "#fff3c4", brasa: "#f0642f", telha: "#c23b22", beterraba: "#a3195b", vinho: "#4d0f3a", madeira: "#d98a3d", tronco: "#7a3b1a", terra: "#4a2413", palha: "#f0c56a", rosa: "#f4a48e", ceu: "#a8d5dc", azul: "#1f6f9c", marinho: "#14284d" };
+export type Cor = keyof typeof COR;
 
 const Filtros = () => (
   <defs>
@@ -32,7 +32,7 @@ const Filtros = () => (
   </defs>
 );
 
-const Forma: React.FC<{ d: string; cor: Cor; escura: Cor; clara?: Cor; sombra?: string; luz?: string }> = ({ d, cor, escura, clara, sombra = "sombra", luz = "luz" }) => (
+export const Forma: React.FC<{ d: string; cor: Cor; escura: Cor; clara?: Cor; sombra?: string; luz?: string }> = ({ d, cor, escura, clara, sombra = "sombra", luz = "luz" }) => (
   <>
     <path d={d} fill={COR[cor]} />
     <path d={d} fill={`url(#${sombra})`} filter={`url(#g-${escura})`} />
@@ -40,9 +40,9 @@ const Forma: React.FC<{ d: string; cor: Cor; escura: Cor; clara?: Cor; sombra?: 
   </>
 );
 
-const oval = (cx: number, cy: number, rx: number, ry = rx) => `M${cx - rx} ${cy}A${rx} ${ry} 0 1 1 ${cx + rx} ${cy}A${rx} ${ry} 0 1 1 ${cx - rx} ${cy}Z`;
+export const oval = (cx: number, cy: number, rx: number, ry = rx) => `M${cx - rx} ${cy}A${rx} ${ry} 0 1 1 ${cx + rx} ${cy}A${rx} ${ry} 0 1 1 ${cx - rx} ${cy}Z`;
 // folha apontando para cima a partir de 0,0; `onda` deixa a borda crespa
-const contorno = (alt: number, larg: number, onda = 0, voltas = 9) => {
+export const contorno = (alt: number, larg: number, onda = 0, voltas = 9) => {
   const lado = (s: number) => Array.from({ length: 61 }, (_, i) => {
     const t = i / 60;
     const w = larg * Math.sin(Math.PI * Math.pow(t, 0.72)) * (1 + onda * Math.sin(t * Math.PI * 2 * voltas));
@@ -50,7 +50,7 @@ const contorno = (alt: number, larg: number, onda = 0, voltas = 9) => {
   });
   return `M${[...lado(1), ...lado(-1).reverse()].join("L")}Z`;
 };
-const Folha: React.FC<{ x: number; y: number; giro: number; alt: number; larg: number; cor?: Cor; escura?: Cor; clara?: Cor; nervo?: Cor; onda?: number; nervos?: number }> = ({ x, y, giro, alt, larg, cor = "folha", escura = "noite", clara = "broto", nervo = "broto", onda = 0, nervos = 5 }) => (
+export const Folha: React.FC<{ x: number; y: number; giro: number; alt: number; larg: number; cor?: Cor; escura?: Cor; clara?: Cor; nervo?: Cor; onda?: number; nervos?: number }> = ({ x, y, giro, alt, larg, cor = "folha", escura = "noite", clara = "broto", nervo = "broto", onda = 0, nervos = 5 }) => (
   <g transform={`translate(${x} ${y}) rotate(${giro})`}>
     <Forma d={contorno(alt, larg, onda)} cor={cor} escura={escura} clara={clara} sombra="lado" />
     <g stroke={COR[nervo]} fill="none" strokeLinecap="round">
@@ -64,7 +64,7 @@ const Folha: React.FC<{ x: number; y: number; giro: number; alt: number; larg: n
   </g>
 );
 
-const Couve: React.FC<{ x: number; y: number; k?: number }> = ({ x, y, k = 1 }) => (
+export const Couve: React.FC<{ x: number; y: number; k?: number }> = ({ x, y, k = 1 }) => (
   <g transform={`translate(${x} ${y}) scale(${k})`}>
     {[[-62, 330, 96], [62, 330, 96], [-38, 390, 110], [40, 380, 108], [-14, 430, 112], [18, 410, 108], [2, 330, 92]].map(([g, a, l], i) => (
       <Folha key={i} x={0} y={0} giro={g} alt={a} larg={l} onda={0.07} cor={i % 2 ? "folha" : "mata"} escura="noite" />
@@ -72,7 +72,7 @@ const Couve: React.FC<{ x: number; y: number; k?: number }> = ({ x, y, k = 1 }) 
   </g>
 );
 
-const Cenoura: React.FC<{ x: number; y: number; giro: number; k?: number }> = ({ x, y, giro, k = 1 }) => (
+export const Cenoura: React.FC<{ x: number; y: number; giro: number; k?: number }> = ({ x, y, giro, k = 1 }) => (
   <g transform={`translate(${x} ${y}) rotate(${giro}) scale(${k})`}>
     {[-26, -9, 10, 27].map((g) => <Folha key={g} x={0} y={8} giro={g} alt={210} larg={24} onda={0.3} cor="folha" nervos={3} />)}
     <Forma d="M-64 26C-62 -14 62 -14 64 26C66 110 26 300 0 380C-26 300 -66 110 -64 26Z" cor="brasa" escura="telha" clara="sol" sombra="lado" />
@@ -80,14 +80,14 @@ const Cenoura: React.FC<{ x: number; y: number; giro: number; k?: number }> = ({
   </g>
 );
 
-const Beterraba: React.FC<{ x: number; y: number; r: number; giro?: number }> = ({ x, y, r, giro = 0 }) => (
+export const Beterraba: React.FC<{ x: number; y: number; r: number; giro?: number }> = ({ x, y, r, giro = 0 }) => (
   <g transform={`translate(${x} ${y}) rotate(${giro})`}>
     {[-30, 26, -4].map((g) => <Folha key={g} x={0} y={-r * 0.75} giro={g} alt={r * 2.3} larg={r * 0.52} onda={0.06} cor="folha" nervo="beterraba" />)}
     <Forma d={`M0 ${-r}C${r * 0.75} ${-r * 1.02} ${r * 1.12} ${-r * 0.35} ${r} ${r * 0.2}C${r * 0.85} ${r * 0.8} ${r * 0.2} ${r} 0 ${r * 1.55}C${-r * 0.2} ${r} ${-r * 0.85} ${r * 0.8} ${-r} ${r * 0.2}C${-r * 1.12} ${-r * 0.35} ${-r * 0.75} ${-r * 1.02} 0 ${-r}Z`} cor="beterraba" escura="vinho" clara="brasa" />
   </g>
 );
 
-const Tomate: React.FC<{ x: number; y: number; r: number }> = ({ x, y, r }) => (
+export const Tomate: React.FC<{ x: number; y: number; r: number }> = ({ x, y, r }) => (
   <g transform={`translate(${x} ${y})`}>
     <Forma d={`M0 ${-r * 0.82}C${r * 0.5} ${-r * 1.1} ${r * 1.1} ${-r * 0.6} ${r} ${r * 0.1}C${r * 0.95} ${r * 0.75} ${r * 0.4} ${r * 0.9} 0 ${r * 0.88}C${-r * 0.4} ${r * 0.9} ${-r * 0.95} ${r * 0.75} ${-r} ${r * 0.1}C${-r * 1.1} ${-r * 0.6} ${-r * 0.5} ${-r * 1.1} 0 ${-r * 0.82}Z`} cor="telha" escura="vinho" clara="brasa" />
     {[-100, -52, 0, 52, 100].map((g) => <Folha key={g} x={0} y={-r * 0.78} giro={g} alt={r * 0.62} larg={r * 0.11} nervos={0} cor="folha" />)}
@@ -118,7 +118,7 @@ const Milho: React.FC<{ x: number; y: number; giro: number }> = ({ x, y, giro })
 );
 
 // galho pendurado no alto, como moldura
-const Galho: React.FC<{ x: number; y: number; giro: number; n: number; k?: number; cor?: Cor }> = ({ x, y, giro, n, k = 1, cor = "folha" }) => (
+export const Galho: React.FC<{ x: number; y: number; giro: number; n: number; k?: number; cor?: Cor }> = ({ x, y, giro, n, k = 1, cor = "folha" }) => (
   <g transform={`translate(${x} ${y}) rotate(${giro}) scale(${k})`}>
     <path d={`M0 0Q40 ${n * 34} 0 ${n * 74}`} stroke={COR.tronco} strokeWidth={13} fill="none" strokeLinecap="round" />
     {Array.from({ length: n }, (_, i) => {
@@ -190,10 +190,10 @@ const Colheita: React.FC<{ f: number }> = ({ f }) => (
   </g>
 );
 
-const Quadro: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const Quadro: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <svg width={1080} height={1920} style={{ position: "absolute" }}><Filtros />{children}</svg>
 );
-const Imagem: React.FC<{ nome: string; opacidade?: number }> = ({ nome, opacidade = 1 }) => (
+export const Imagem: React.FC<{ nome: string; opacidade?: number }> = ({ nome, opacidade = 1 }) => (
   <Img src={staticFile(`ilustra/${nome}.jpg`)} style={{ position: "absolute", inset: 0, width: 1080, height: 1920, opacity: opacidade }} />
 );
 
