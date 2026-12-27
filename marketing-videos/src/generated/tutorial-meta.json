@@ -378,15 +378,15 @@
       }
     ]
   },
-  "chamada-plaquinha": {
-    "total": 708,
+  "chamada-couve": {
+    "total": 738,
     "cenas": [
       {
         "de": 0,
-        "dur": 86,
+        "dur": 116,
         "falas": [
           {
-            "arquivo": "audio/tutorial-chamada-plaquinha/vo-0.mp3",
+            "arquivo": "audio/tutorial-chamada-couve/vo-0.mp3",
             "tela": "Quando plantei a couve?",
             "de": 16,
             "dur": 46
@@ -394,55 +394,55 @@
         ]
       },
       {
-        "de": 86,
+        "de": 116,
         "dur": 175,
         "falas": [
           {
-            "arquivo": "audio/tutorial-chamada-plaquinha/vo-1.mp3",
+            "arquivo": "audio/tutorial-chamada-couve/vo-1.mp3",
             "tela": "No dia do plantio, mande um áudio.",
-            "de": 100,
+            "de": 130,
             "dur": 64
           },
           {
-            "arquivo": "audio/tutorial-chamada-plaquinha/vo-2.mp3",
+            "arquivo": "audio/tutorial-chamada-couve/vo-2.mp3",
             "tela": "Diga o que plantou, quanto e onde.",
-            "de": 174,
+            "de": 204,
             "dur": 61
           }
         ]
       },
       {
-        "de": 261,
+        "de": 291,
         "dur": 135,
         "falas": [
           {
-            "arquivo": "audio/tutorial-chamada-plaquinha/vo-3.mp3",
+            "arquivo": "audio/tutorial-chamada-couve/vo-3.mp3",
             "tela": "Confira e responda sim.",
-            "de": 295,
+            "de": 325,
             "dur": 47
           }
         ]
       },
       {
-        "de": 396,
+        "de": 426,
         "dur": 154,
         "falas": [
           {
-            "arquivo": "audio/tutorial-chamada-plaquinha/vo-4.mp3",
+            "arquivo": "audio/tutorial-chamada-couve/vo-4.mp3",
             "tela": "A data fica no caderno de campo.",
-            "de": 430,
+            "de": 460,
             "dur": 90
           }
         ]
       },
       {
-        "de": 550,
+        "de": 580,
         "dur": 158,
         "falas": [
           {
-            "arquivo": "audio/tutorial-chamada-plaquinha/vo-5.mp3",
+            "arquivo": "audio/tutorial-chamada-couve/vo-5.mp3",
             "tela": "Seu caderno de campo, pelo WhatsApp.",
-            "de": 572,
+            "de": 602,
             "dur": 88
           }
         ]
@@ -450,11 +450,11 @@
     ]
   },
   "chamada-caderno": {
-    "total": 749,
+    "total": 765,
     "cenas": [
       {
         "de": 0,
-        "dur": 136,
+        "dur": 152,
         "falas": [
           {
             "arquivo": "audio/tutorial-chamada-caderno/vo-0.mp3",
@@ -465,55 +465,55 @@
         ]
       },
       {
-        "de": 136,
+        "de": 152,
         "dur": 168,
         "falas": [
           {
             "arquivo": "audio/tutorial-chamada-caderno/vo-1.mp3",
             "tela": "Aplicou? Mande um áudio.",
-            "de": 150,
+            "de": 166,
             "dur": 50
           },
           {
             "arquivo": "audio/tutorial-chamada-caderno/vo-2.mp3",
             "tela": "Diga o produto, o talhão e a dose.",
-            "de": 210,
+            "de": 226,
             "dur": 68
           }
         ]
       },
       {
-        "de": 304,
+        "de": 320,
         "dur": 135,
         "falas": [
           {
             "arquivo": "audio/tutorial-chamada-caderno/vo-3.mp3",
             "tela": "Confira e responda sim.",
-            "de": 338,
+            "de": 354,
             "dur": 47
           }
         ]
       },
       {
-        "de": 439,
+        "de": 455,
         "dur": 152,
         "falas": [
           {
             "arquivo": "audio/tutorial-chamada-caderno/vo-4.mp3",
             "tela": "Data, talhão e dose no caderno.",
-            "de": 473,
+            "de": 489,
             "dur": 88
           }
         ]
       },
       {
-        "de": 591,
+        "de": 607,
         "dur": 158,
         "falas": [
           {
             "arquivo": "audio/tutorial-chamada-caderno/vo-5.mp3",
             "tela": "Seu caderno de campo, pelo WhatsApp.",
-            "de": 613,
+            "de": 629,
             "dur": 88
           }
         ]

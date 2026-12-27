@@ -18,7 +18,7 @@ Para gerar de novo: `python3 scripts/gen_audio_tutorial.py --voice pm_santa --on
 
 Texto alternativo: cartaz amarelo com a pergunta "Plantou hoje?". Depois, uma conversa no WhatsApp em que a pessoa registra por áudio o plantio de 50 mudas de alface e confirma com SIM.
 
-## 05: Plaquinha, "Quando plantei a couve?" (`Reel-chamada-plaquinha`)
+## 05: Couve, "Quando plantei a couve?" (`Reel-chamada-couve`)
 
 > Olhou pro canteiro e não lembra quando plantou? 🥬
 >
@@ -30,7 +30,7 @@ Texto alternativo: cartaz amarelo com a pergunta "Plantou hoje?". Depois, uma co
 >
 > #horta #agroecologia #agriculturafamiliar #cadernodecampo #producaoorganica
 
-Texto alternativo: uma plaquinha de madeira é fincada num canteiro de verdade, e nela se escreve "Quando plantei a couve?". Depois, uma conversa no WhatsApp registra o plantio de 100 mudas de couve.
+Texto alternativo: horta de couve com a pergunta "Quando plantei a couve?" e uma etiqueta que mostra a data do plantio como não anotada. Depois, uma conversa no WhatsApp registra o plantio de 100 mudas de couve.
 
 ## 06: Caderno, "Auditoria chegando" (`Reel-chamada-caderno`)
 
@@ -44,4 +44,4 @@ Texto alternativo: uma plaquinha de madeira é fincada num canteiro de verdade, 
 >
 > #certificacaoorganica #agriculturaorganica #cadernodecampo #producaoorganica #agriculturafamiliar
 
-Texto alternativo: folha de caderno em que se escreve à mão "Auditoria chegando e o caderno de campo ainda no papel?". Depois, uma conversa no WhatsApp registra uma aplicação de 20 litros no talhão 3.
+Texto alternativo: a pergunta "Auditoria chegando e o caderno de campo ainda no papel?" acima de uma ficha de aplicação em que faltam a data e a dose. Depois, uma conversa no WhatsApp registra uma aplicação de 20 litros no talhão 3.

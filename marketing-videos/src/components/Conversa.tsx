@@ -26,7 +26,7 @@ const Hora: React.FC<{ h: string; lida?: boolean }> = ({ h, lida }) => (
 );
 
 /** Balão que abre espaço na conversa ao chegar no quadro `em`, empurrando os de cima. */
-const Balao: React.FC<{ em: number; meu?: boolean; children: React.ReactNode; largura?: number }> = ({ em, meu, children, largura }) => {
+const Balao: React.FC<{ em: number; meu?: boolean; children: React.ReactNode; largura?: number; maximo?: number }> = ({ em, meu, children, largura, maximo = 760 }) => {
   const f = useCurrentFrame();
   if (f < em) return null;
   return (
@@ -37,7 +37,7 @@ const Balao: React.FC<{ em: number; meu?: boolean; children: React.ReactNode; la
             flexShrink: 0,
             alignSelf: meu ? "flex-end" : "flex-start",
             width: largura,
-            maxWidth: 760,
+            maxWidth: maximo,
             marginBottom: 24,
             background: meu ? theme.whatsappOut : theme.white,
             borderRadius: 30,
@@ -74,8 +74,27 @@ export type Tempos = {
 };
 export type Dados = { audio: [string, number][]; pergunta: string; campos: [string, string][]; salvar: string[]; sucesso: string };
 
-/** A conversa em tamanho grande, sem moldura de celular: legível em tela pequena. */
-export const Conversa: React.FC<{ d: Dados; t: Tempos }> = ({ d, t }) => {
+const Dia: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div style={{ alignSelf: "center", flexShrink: 0, marginBottom: 24, padding: "10px 26px", borderRadius: 16, background: "white", fontSize: 28, fontWeight: 600, color: "#54656f", boxShadow: "0 1px 2px rgba(0,0,0,0.1)" }}>{children}</div>
+);
+
+// Teclado do celular: as letras do SIM acendem quando são escritas.
+const Teclado: React.FC<{ apertada: string }> = ({ apertada }) => (
+  <div style={{ height: 332, background: "#d5d9dd", padding: "16px 8px 0", display: "flex", flexDirection: "column", gap: 12 }}>
+    {["QWERTYUIOP", "ASDFGHJKLÇ", "ZXCVBNM"].map((fila, i) => (
+      <div key={fila} style={{ display: "flex", justifyContent: "center", gap: 9, padding: i === 2 ? "0 140px" : 0 }}>
+        {fila.split("").map((k) => (
+          <div key={k} style={{ flex: 1, height: 86, borderRadius: 12, background: k === apertada ? "#9fd8c4" : "white", display: "grid", placeItems: "center", fontSize: 38, fontWeight: 500, color: "#1b2327", boxShadow: "0 2px 0 rgba(0,0,0,0.18)" }}>{k}</div>
+        ))}
+      </div>
+    ))}
+  </div>
+);
+
+/** A conversa em tamanho grande, sem moldura de celular: legível em tela pequena.
+ *  Com `altura`, ocupa a largura toda da tela e desce até a borda de baixo, com o teclado. */
+export const Conversa: React.FC<{ d: Dados; t: Tempos; altura?: number }> = ({ d, t, altura }) => {
+  const maximo = altura ? 830 : 760;
   const f = useCurrentFrame();
   const gravando = f >= t.grava && f < t.audio;
   const digitando = (f >= t.digita && f < t.confirma) || (f >= t.sim + 8 && f < t.sucesso);
@@ -83,7 +102,7 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos }> = ({ d, t }) => {
   const aperto = gravando ? 1 + 0.22 * rampa(f, t.grava, t.grava + 6) + 0.04 * Math.sin(f / 3) : 1;
   const tocando = rampa(f, t.audio + 6, t.digita, Easing.linear) * ONDA.length;
   return (
-    <div style={{ width: 860, borderRadius: 44, background: theme.whatsappBg, boxShadow: "0 30px 70px -20px rgba(5,46,22,0.55)", fontFamily: theme.font }}>
+    <div style={{ width: altura ? 1080 / 1.12 : 860, height: altura && altura / 1.12, zoom: altura ? 1.12 : undefined, display: "flex", flexDirection: "column", overflow: altura ? "hidden" : undefined, borderRadius: altura ? "44px 44px 0 0" : 44, background: theme.whatsappBg, boxShadow: "0 30px 70px -20px rgba(5,46,22,0.55)", fontFamily: theme.font }}>
       <div style={{ background: "#075e54", borderRadius: "44px 44px 0 0", padding: "22px 34px", display: "flex", alignItems: "center", gap: 24, color: "white" }}>
         <div style={{ width: 84, height: 84, borderRadius: 42, background: "white", display: "grid", placeItems: "center" }}>
           <LogoIcon size={70} />
@@ -94,7 +113,21 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos }> = ({ d, t }) => {
         </div>
       </div>
       {/* as mensagens antigas sobem e somem atrás do cabeçalho, como na conversa real */}
-      <div style={{ minHeight: 250, maxHeight: 772, paddingTop: 30, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+      <div style={{ ...(altura ? { flex: 1, minHeight: 0 } : { minHeight: 250, maxHeight: 772 }), paddingTop: 30, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+        {altura && (
+          <>
+            <Dia>Ontem</Dia>
+            <Balao em={-20} meu>
+              <b>SIM</b>
+              <Hora h="16:08" lida />
+            </Balao>
+            <Balao em={-20} maximo={maximo}>
+              <span style={{ fontFamily: emoji }}>✅</span> Colheita de 30 pés de alface registrada com sucesso (Lote: COL-20261225-ALF-482).
+              <Hora h="16:08" />
+            </Balao>
+            <Dia>Hoje</Dia>
+          </>
+        )}
         <Balao em={t.audio} meu largura={740}>
           <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
             <svg width={56} height={64} viewBox="0 0 56 64">
@@ -121,7 +154,7 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos }> = ({ d, t }) => {
           </div>
           <Hora h="17:42" lida />
         </Balao>
-        <Balao em={t.confirma} largura={760}>
+        <Balao em={t.confirma} largura={maximo} maximo={maximo}>
           <div style={{ fontFamily: emoji, fontWeight: 800 }}>📝 {d.pergunta}</div>
           <div style={{ margin: "18px 0" }}>
             {d.campos.map(([k, v]) => (
@@ -139,7 +172,7 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos }> = ({ d, t }) => {
           <b>SIM</b>
           <Hora h="17:43" lida />
         </Balao>
-        <Balao em={t.sucesso}>
+        <Balao em={t.sucesso} maximo={maximo}>
           <span style={{ fontFamily: emoji }}>✅</span> {d.sucesso}
           <Hora h="17:43" />
         </Balao>
@@ -177,6 +210,7 @@ export const Conversa: React.FC<{ d: Dados; t: Tempos }> = ({ d, t }) => {
           </div>
         </div>
       </div>
+      {altura && <Teclado apertada={simEscrito.slice(-1)} />}
     </div>
   );
 };

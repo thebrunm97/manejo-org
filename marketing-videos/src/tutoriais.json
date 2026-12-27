@@ -515,10 +515,10 @@
    " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
   ]
  },
- "chamada-plaquinha": {
-  "chamada": "05-plaquinha",
+ "chamada-couve": {
+  "chamada": "05-couve",
   "antes0": 16,
-  "depois0": 24,
+  "depois0": 54,
   "audio": [
    [
     "Plantei ",
@@ -610,7 +610,7 @@
  },
  "chamada-caderno": {
   "chamada": "02-caderno",
-  "depois0": 26,
+  "depois0": 42,
   "audio": [
    [
     "Apliquei ",

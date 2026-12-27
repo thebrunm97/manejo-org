@@ -12,8 +12,8 @@ const CARTAZ = "'Anton', sans-serif";
 const ESQ = 90;
 const LARG = 1080 - ESQ - 150;
 
-const Marca: React.FC<{ cor?: string }> = ({ cor = theme.white }) => (
-  <div style={{ position: "absolute", left: ESQ, top: 1424, display: "flex", alignItems: "center", gap: 18, color: cor, fontFamily: theme.font, fontWeight: 700, fontSize: 38 }}>
+const Marca: React.FC<{ cor?: string; top?: number }> = ({ cor = theme.white, top = 1424 }) => (
+  <div style={{ position: "absolute", left: ESQ, top, display: "flex", alignItems: "center", gap: 18, color: cor, fontFamily: theme.font, fontWeight: 700, fontSize: 38 }}>
     <LogoIcon size={64} color={cor} />
     ManejoORG
   </div>
@@ -39,46 +39,47 @@ const FotoCheia = () => (
   </AbsoluteFill>
 );
 
-// Escrita à mão: a linha aparece da esquerda para a direita, no ritmo da fala.
-const Escrita: React.FC<{ de: number; ate: number; children: React.ReactNode }> = ({ de, ate, children }) => {
-  const p = rampa(useCurrentFrame(), de, ate, Easing.inOut(Easing.quad));
-  return <span style={{ display: "inline-block", whiteSpace: "nowrap", clipPath: `inset(-30% ${(1 - p) * 104 - 4}% -40% -6%)` }}>{children}</span>;
+// Linha de título que sobe de trás de uma máscara, no ritmo da fala.
+const Linha: React.FC<{ em: number; children: React.ReactNode }> = ({ em, children }) => {
+  const p = rampa(useCurrentFrame(), em, em + 13, Easing.out(Easing.cubic));
+  return (
+    <div style={{ overflow: "hidden", whiteSpace: "nowrap", padding: "0 0.1em 0.16em 0", marginBottom: "-0.16em" }}>
+      <div style={{ transform: `translateY(${(1 - p) * 120}%)` }}>{children}</div>
+    </div>
+  );
 };
 
-// 2. Folha de caderno -----------------------------------------------------------
-export const FundoCaderno: React.FC = () => (
-  <AbsoluteFill style={{ background: "#fbf8ef" }}>
-    <svg width={1080} height={1920} style={{ position: "absolute" }}>
-      {Array.from({ length: 21 }, (_, i) => <line key={i} x1={0} x2={1080} y1={214 + i * 88} y2={214 + i * 88} stroke="#b9cfe4" strokeWidth={3} />)}
-      <line x1={64} x2={64} y1={0} y2={1920} stroke="#e59a9a" strokeWidth={4} />
-    </svg>
-  </AbsoluteFill>
-);
+// 2. Ficha de aplicação com campos em branco -------------------------------------
+export const FundoCaderno: React.FC = () => <AbsoluteFill style={{ background: "#f4f5f0" }} />;
 
+const CAMPOS: [string, string, boolean][] = [["Produto", "Calda bordalesa", true], ["Data", "Não anotada", false], ["Talhão", "3", true], ["Dose", "Não anotada", false], ["Cultura", "Tomate", true], ["Motivo", "Requeima", true], ["Nota fiscal", "Não guardada", false]];
 const Caderno = () => {
   const f = useCurrentFrame();
-  const risco = rampa(f, 100, 114, Easing.inOut(Easing.quad));
+  let faltas = 0;
   return (
     <AbsoluteFill>
       <FundoCaderno />
-      <div style={{ position: "absolute", left: ESQ + 6, top: 207, fontFamily: MAO, fontWeight: 700, fontSize: 126, lineHeight: "88px", color: "#1f3a68", width: 860 }}>
-        <div style={{ height: 176 }}><Escrita de={-12} ate={22}>Auditoria</Escrita></div>
-        <div style={{ height: 176 }}><Escrita de={25} ate={52}>chegando e o</Escrita></div>
-        <div style={{ height: 176 }}><Escrita de={53} ate={80}>caderno de campo</Escrita></div>
-        <div style={{ height: 176, position: "relative" }}>
-          <Escrita de={81} ate={100}>ainda no <span style={{ color: "#c2352b" }}>papel?</span></Escrita>
-          <svg width={300} height={40} style={{ position: "absolute", left: 402, top: 104 }}>
-            <path d="M6 20C70 6 150 30 284 10C200 14 90 18 20 32C110 18 190 36 262 24" stroke="#c2352b" strokeWidth={6} fill="none" strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - risco} opacity={risco > 0 ? 1 : 0} />
-          </svg>
-        </div>
+      <Marca cor={theme.primaryDark} top={226} />
+      <div style={{ position: "absolute", left: ESQ, top: 340, width: 960, fontFamily: theme.font, fontWeight: 800, fontSize: 102, lineHeight: 1.06, letterSpacing: "-0.035em", wordSpacing: "0.03em", color: theme.primaryDark }}>
+        <Linha em={-14}>Auditoria</Linha>
+        <Linha em={25}>chegando e o</Linha>
+        <Linha em={50}>caderno de campo</Linha>
+        <Linha em={78}>ainda no papel?</Linha>
       </div>
-      {/* anotações antigas: já estão na folha quando o vídeo começa */}
-      <div style={{ position: "absolute", left: ESQ + 6, top: 1005, fontFamily: MAO, fontWeight: 500, fontSize: 72, lineHeight: "88px", color: "#5b6472" }}>
-        <div><s>12/10</s> 14/10 (?) calda, talhão 3</div>
-        <div>dose: ???</div>
-        <div>nota do insumo: ver na caixa</div>
+      {/* a ficha desce até a borda: embaixo dela fica a legenda do Instagram */}
+      <div style={{ position: "absolute", left: ESQ, top: 876, width: 1080 - 2 * ESQ, height: 1100, boxSizing: "border-box", background: theme.white, border: "2px solid #dfe3da", borderRadius: 24, fontFamily: theme.font, color: theme.slate900, overflow: "hidden" }}>
+        <div style={{ padding: "36px 44px", fontSize: 46, fontWeight: 800, letterSpacing: "-0.02em", borderBottom: "2px solid #dfe3da" }}>Aplicação de insumo</div>
+        {CAMPOS.map(([nome, valor, ok], i) => {
+          const em = 88 + (ok ? 0 : faltas++) * 7;
+          const falta = ok ? 0 : rampa(f, em, em + 10);
+          return (
+            <div key={nome} style={{ display: "flex", alignItems: "center", height: 130, padding: "0 44px", fontSize: 48, borderTop: i ? "2px solid #edf0e9" : undefined, background: `rgba(253,236,234,${falta})` }}>
+              <span style={{ width: 300, color: theme.slate500, fontWeight: 500 }}>{nome}</span>
+              <span style={{ fontWeight: 700, color: ok ? undefined : "#b42318", opacity: ok ? 1 : falta }}>{valor}</span>
+            </div>
+          );
+        })}
       </div>
-      <Marca cor={theme.primaryDark} />
     </AbsoluteFill>
   );
 };
@@ -120,75 +121,60 @@ const Cartaz = () => {
   return (
     <AbsoluteFill style={{ background: "#f7c948" }}>
       <AbsoluteFill style={{ transform: `translateY(${tremor}px)` }}>
-        <div style={{ position: "absolute", left: ESQ - 6, top: 240, fontFamily: CARTAZ, fontSize: 330, lineHeight: 1.12, color: "#17301f", letterSpacing: "-0.01em" }}>
+        <div style={{ position: "absolute", left: 0, top: 1180, width: 1080, height: 740, overflow: "hidden" }}><Foto nome="consorcio-novo" pos="50% 100%" /><AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(8,20,10,0) 0%, rgba(8,20,10,.5) 34%, rgba(8,20,10,.1) 70%)" }} /></div>
+        <div style={{ position: "absolute", left: ESQ - 6, top: 216, fontFamily: CARTAZ, fontSize: 330, lineHeight: 1.12, color: "#17301f", letterSpacing: "-0.01em" }}>
           <div style={{ fontSize: 280, ...bate(f, -3) }}>PLANTOU</div>
           <div style={{ fontSize: 368, marginTop: -34, ...bate(f, 17) }}>HOJE?</div>
         </div>
-        <div style={{ position: "absolute", left: ESQ, top: 1040, width: LARG * rampa(f, 34, 46), height: 10, background: "#17301f" }} />
-        <div style={{ position: "absolute", left: ESQ, top: 1090, width: LARG, fontFamily: theme.font, fontWeight: 700, fontSize: 74, lineHeight: 1.14, letterSpacing: "-0.02em", color: "#17301f" }}>
+        <div style={{ position: "absolute", left: ESQ, top: 956, width: 900, fontFamily: theme.font, fontWeight: 800, fontSize: 84, lineHeight: 1.08, letterSpacing: "-0.02em", color: "#17301f" }}>
           {[["Anote antes de", 44], ["lavar as mãos.", 72]].map(([linha, em]) => {
             const p = rampa(f, em as number, (em as number) + 10);
             return <div key={linha} style={{ overflow: "hidden", paddingBottom: 8 }}><div style={{ transform: `translateY(${(1 - p) * 115}%)` }}>{linha}</div></div>;
           })}
         </div>
       </AbsoluteFill>
-      <Marca cor="#17301f" />
+      <Marca />
     </AbsoluteFill>
   );
 };
 
-// 5. Plaquinha de canteiro ------------------------------------------------------
-export const FundoHorta: React.FC<{ escuro?: number }> = ({ escuro = 0 }) => (
+// 5. Horta de couve, com a etiqueta de um pé sem data de plantio -------------------
+export const FundoHorta: React.FC = () => (
   <AbsoluteFill>
-    <Foto nome="consorcio-crescido" pos="50% 100%" />
-    <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(20,14,8,.3) 0%, rgba(20,14,8,.3) 62%, rgba(20,14,8,.72) 76%)" }} />
-    <AbsoluteFill style={{ background: `rgba(12,20,10,${escuro})` }} />
+    <Foto nome="couve-fundo" />
+    <AbsoluteFill style={{ background: "rgba(6,28,16,.62)" }} />
   </AbsoluteFill>
 );
 
-const CHAO = 1396;
-const Plaquinha = () => {
+const PE = { x: 612, y: 1092 };
+const ETIQUETA = 1282;
+const Couve = () => {
   const f = useCurrentFrame();
-  const BATE = 9;
-  // cai, crava na terra e balança até parar
-  const cai = interpolate(f, [0, BATE], [-620, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.quad) });
-  const depois = Math.max(0, f - BATE);
-  const balanco = f < BATE ? -5 : 5.5 * Math.exp(-depois / 7) * Math.cos(depois / 2.1) * -1;
+  const ponto = rampa(f, 44, 54);
+  const fio = rampa(f, 48, 58);
+  const falta = rampa(f, 60, 70);
   return (
     <AbsoluteFill>
-      <FundoHorta />
-      <AbsoluteFill style={{ clipPath: `inset(0 0 ${1920 - CHAO}px 0)` }}>
-        <AbsoluteFill style={{ transform: `translateY(${cai}px) rotate(${balanco}deg)`, transformOrigin: `528px ${CHAO}px` }}>
-          <svg width={1080} height={1920} style={{ position: "absolute" }}>
-            <path d="M470 820L590 820L582 1500L478 1500Z" fill="#a9773f" />
-            <path d="M470 820L500 820L504 1500L478 1500Z" fill="#8f6231" />
-            <g transform="rotate(-2 510 590)">
-              <rect x={ESQ} y={300} width={LARG} height={600} rx={16} fill="#7d5427" />
-              <rect x={ESQ} y={300} width={LARG} height={586} rx={16} fill="#d9ab6c" />
-              {[372, 448, 540, 655, 742, 826].map((y, i) => <path key={y} d={`M${ESQ + 14} ${y}C${300 + i * 20} ${y - 16} ${600 - i * 30} ${y + 18} ${ESQ + LARG - 14} ${y - 4}`} stroke="#c49350" strokeWidth={5} fill="none" />)}
-              {[[42, 342], [LARG - 42, 342], [42, 844], [LARG - 42, 844]].map(([x, y]) => <circle key={`${x}-${y}`} cx={ESQ + x} cy={y} r={13} fill="#5f4020" />)}
-            </g>
-          </svg>
-          <div style={{ position: "absolute", left: ESQ + 70, top: 368, transform: "rotate(-2deg)", fontFamily: MAO, fontWeight: 700, fontSize: 184, lineHeight: 0.86, color: "#33210f" }}>
-            <div><Escrita de={15} ate={23}>Quando</Escrita></div>
-            <div><Escrita de={22} ate={43}>plantei a</Escrita></div>
-            <div><Escrita de={42} ate={57}>couve?</Escrita></div>
-          </div>
-        </AbsoluteFill>
-      </AbsoluteFill>
-      {/* terra que sobe em volta da estaca */}
-      <svg width={1080} height={1920} style={{ position: "absolute", opacity: rampa(f, BATE, BATE + 2, Easing.linear) }}>
-        <path d={`M418 ${CHAO + 20}C440 ${CHAO - 18} 480 ${CHAO - 30} 530 ${CHAO - 26}C585 ${CHAO - 30} 622 ${CHAO - 14} 644 ${CHAO + 20}C590 ${CHAO + 38} 470 ${CHAO + 38} 418 ${CHAO + 20}Z`} fill="#3d2617" />
-        <path d={`M446 ${CHAO + 12}C470 ${CHAO - 10} 500 ${CHAO - 16} 532 ${CHAO - 14}C572 ${CHAO - 16} 600 ${CHAO - 4} 618 ${CHAO + 12}`} stroke="#5a3a22" strokeWidth={8} fill="none" strokeLinecap="round" />
-        {Array.from({ length: 14 }, (_, i) => {
-          const lado = i % 2 ? 1 : -1;
-          const vx = lado * (4 + ((i * 37) % 11));
-          const vy = -(13 + ((i * 53) % 14));
-          const t = Math.min(depois, 22);
-          return <circle key={i} cx={530 + lado * 40 + vx * t} cy={CHAO + vy * t + 0.95 * t * t} r={6 + (i % 4) * 3} fill={i % 3 ? "#4a2e1b" : "#6b4527"} opacity={depois < 22 ? 1 : 0} />;
-        })}
+      <AbsoluteFill style={{ transform: `scale(${1 + f * 0.0005})`, transformOrigin: `${PE.x}px ${PE.y}px` }}><Foto nome="couve" /></AbsoluteFill>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(6,28,16,.8) 0%, rgba(6,28,16,.68) 38%, rgba(6,28,16,0) 54%, rgba(6,28,16,0) 66%, rgba(6,28,16,.5) 82%)" }} />
+      <div style={{ position: "absolute", left: ESQ, top: 236, width: 900, fontFamily: theme.font, fontWeight: 800, fontSize: 200, lineHeight: 1, letterSpacing: "-0.035em", color: theme.white }}>
+        <Linha em={-14}>Quando</Linha>
+        <Linha em={20}>plantei</Linha>
+        <Linha em={34}>a couve?</Linha>
+      </div>
+      <svg width={1080} height={1920} style={{ position: "absolute" }}>
+        <circle cx={PE.x} cy={PE.y} r={34 * ponto} fill="rgba(255,255,255,.25)" stroke={theme.white} strokeWidth={4} opacity={ponto} />
+        <circle cx={PE.x} cy={PE.y} r={11 * ponto} fill={theme.white} />
+        <line x1={PE.x} x2={PE.x} y1={PE.y + 34} y2={PE.y + 34 + (ETIQUETA - PE.y - 34) * fio} stroke={theme.white} strokeWidth={4} opacity={fio > 0 ? 1 : 0} />
       </svg>
-      <Marca />
+      <div style={{ position: "absolute", left: ESQ, top: ETIQUETA, width: LARG, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 32, padding: "34px 40px", background: theme.white, borderRadius: 20, fontFamily: theme.font }}>
+        <LogoIcon size={92} color={theme.primary} />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 50, fontWeight: 800, letterSpacing: "-0.02em", color: theme.slate900 }}>Couve</div>
+          <div style={{ fontSize: 38, fontWeight: 500, color: theme.slate500 }}>Data do plantio</div>
+        </div>
+        <div style={{ fontSize: 42, fontWeight: 700, color: "#b42318", opacity: falta, transform: `translateX(${(1 - falta) * 20}px)` }}>Não anotada</div>
+      </div>
     </AbsoluteFill>
   );
 };
@@ -312,4 +298,4 @@ const Mapa = () => (
   </AbsoluteFill>
 );
 
-export const CHAMADAS = { "01-foto": FotoCheia, "02-caderno": Caderno, "03-audio": Audio, "04-cartaz": Cartaz, "05-plaquinha": Plaquinha, "06-dividida": Dividida, "07-aviso": Aviso, "08-calendario": Calendario, "09-ficha": Ficha, "10-mapa": Mapa };
+export const CHAMADAS = { "01-foto": FotoCheia, "02-caderno": Caderno, "03-audio": Audio, "04-cartaz": Cartaz, "05-couve": Couve, "06-dividida": Dividida, "07-aviso": Aviso, "08-calendario": Calendario, "09-ficha": Ficha, "10-mapa": Mapa };
