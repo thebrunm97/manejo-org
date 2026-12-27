@@ -17,31 +17,31 @@ const MetricCard: React.FC<MetricCardProps> = ({
     extraUnits,
 }) => {
     return (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col gap-2 group">
+        <div className="bg-white rounded-2xl border border-stone-200 p-5 transition-colors hover:border-stone-400 flex flex-col gap-2">
             {/* Icon container */}
-            <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center text-green-700 transition-transform group-hover:scale-110">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-emerald-700">
                 {icon || <Scale size={20} />}
             </div>
 
             {/* Value + Unit */}
             <div className="mt-2">
-                <div className="text-3xl font-black text-slate-950 leading-none tracking-tight font-sans">
+                <div className="font-outfit text-3xl font-bold text-stone-900 leading-none tracking-tight">
                     {value}
-                    <span className="text-sm font-bold text-slate-600 ml-1">
+                    <span className="font-sans text-sm font-semibold text-stone-600 ml-1">
                         {unit}
                     </span>
                 </div>
 
                 {/* Extra units (e.g., "+ 30 maço") */}
                 {extraUnits && (
-                    <p className="text-xs text-slate-600 font-bold mt-1.5 block">
+                    <p className="text-xs text-stone-600 font-semibold mt-1.5 block">
                         + {extraUnits}
                     </p>
                 )}
             </div>
 
             {/* Label */}
-            <p className="text-sm font-bold text-slate-700 uppercase tracking-wide whitespace-nowrap overflow-hidden text-ellipsis mt-1">
+            <p className="text-xs font-semibold text-stone-600 uppercase tracking-wider whitespace-nowrap overflow-hidden text-ellipsis mt-1">
                 {label}
             </p>
         </div>

@@ -34,6 +34,12 @@ export const changelogData: ChangelogEntry[] = [
                 ]
             },
             {
+                type: "Improvements",
+                items: [
+                    "Menu lateral, barra superior e cartões do aplicativo atualizados para o mesmo visual limpo da tela de talhões."
+                ]
+            },
+            {
                 type: "Fixes",
                 items: [
                     "Dados da Propriedade: as alterações não eram salvas. Agora são."
