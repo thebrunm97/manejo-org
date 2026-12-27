@@ -242,6 +242,28 @@ func TestPlanoMudarResposta(t *testing.T) {
 	}
 }
 
+func TestEscolheParteDoPlano(t *testing.T) {
+	for msg, quer := range map[string]int{
+		"1": 0, "a 3": 2, "Três.": 2, "número 5": 4, "a segunda parte": 1, "parte 4": 3, "a última": 4,
+		"colheita?": 0, "Quero a colheita": 0, "sim, colheita": 0, "Depois da colheita": 1, "pós-colheita": 1,
+		"venda": 2, "3. Venda": 2, "vamos para a parte de vendas": 2, "fazer a parte de venda por favor": 2,
+		"registros": 3, "rastreabilidade": 3, "Registros e rastreabilidade": 3, "Reclamações": 4, "reclamação de clientes": 4,
+		"6": -1, "0": -1, "sim": -1, "não": -1, "depois": -1, "ver vendas": -1, "minhas vendas": -1, "fazer venda": -1,
+		"vendi 10 kg de alface": -1, "colheita de 3 caixas de tomate": -1, "colhi 3": -1, "3 caixas": -1, "o que é rastreabilidade?": -1,
+	} {
+		if n := escolheSecao(respostaCurta(msg)); n != quer {
+			t.Errorf("%q: %d, queria %d", msg, n, quer)
+		}
+	}
+
+	c, _ := novaConversaPlano(t)
+	c.espera("plano de manejo", "plano_menu", "*número* ou o *nome* de outra parte")
+	c.espera("depois da colheita", "plano_pergunta", "📋 *Depois da colheita*")
+	c, _ = novaConversaPlano(t)
+	c.espera("plano de manejo", "plano_menu")
+	c.espera("colheita?", "plano_pergunta", "📋 *Colheita*")
+}
+
 // Um registro no meio do plano não vira resposta, e a conversa lembra de onde
 // parou.
 func TestPlanoOutroAssunto(t *testing.T) {

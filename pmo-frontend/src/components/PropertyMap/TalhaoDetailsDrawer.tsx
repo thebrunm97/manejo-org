@@ -1,15 +1,13 @@
 // src/components/PropertyMap/TalhaoDetailsDrawer.tsx
 
 import React, { useState, useEffect } from 'react';
-import { 
-    X, Trash, Trash2, Sprout, Layers, FlaskConical, ChevronLeft, 
-    Save, AlertCircle, LayoutGrid, 
-    Pencil, Droplets, TreePine, Loader2, Map, Plus, FileText
-} from 'lucide-react';
+import { X, Trash2, ChevronLeft, Save, AlertCircle, LayoutGrid, Pencil, Loader2, Map, Plus, FileText } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, converterPh, referenciaDaCultura, type MetodoFosforo, type MetodoPh } from '../../utils/referenciaSolo';
 import { lerLaudoPdf, type AmostraLaudo } from '../../utils/lerLaudo';
 import { cn } from '../../utils/cn';
+import { culturaDoTalhao } from '../../utils/desenhoDoTalhao';
+import { FormaDoTalhao } from './FormaDoTalhao';
 import { areaDoTalhao, formatArea } from '../../utils/areaDoTalhao';
 
 interface Canteiro {
@@ -60,6 +58,11 @@ interface TalhaoDetailsDrawerProps {
     /** NDVI médio medido para este talhão, quando a camada NDVI foi consultada. */
     ndvi?: { ndvi: number | null; status: string };
 }
+
+const dadosDoCabecalho = (t: Talhao) => ({
+    nome: t.nome || '', cultura: t.cultura === 'Não informada' ? '' : t.cultura || '',
+    fillColor: t.fill_color || '#10B981', borderColor: t.border_color || '#059669'
+});
 
 const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
     open, onClose, talhao, onDeleteCanteiro, onUpdateCanteiro, onCreateCanteiros, onDeleteTalhao, onUpdateTalhao, onEditMap, podeLerLaudo = false, avisoRegiao, ndvi
@@ -112,55 +115,9 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                 fosforo: String(talhao.fosforo ?? ''), potassio: String(talhao.potassio ?? ''), teor_argila: String(talhao.teor_argila ?? ''),
                 silte: String(talhao.silte ?? ''), areia: String(talhao.areia ?? '')
             });
-            setTalhaoEditData({
-                nome: talhao.nome || '', cultura: talhao.cultura === 'Não informada' ? '' : talhao.cultura || '',
-                fillColor: talhao.fill_color || '#10B981',
-                borderColor: talhao.border_color || '#059669'
-            });
+            setTalhaoEditData(dadosDoCabecalho(talhao));
         }
     }, [talhao]);
-
-    // --- Specialized Empty State Illustration ---
-    const EmptyStateIllustration = () => (
-        <div className="flex flex-col items-center justify-center py-2 md:py-10 px-4 text-center">
-            <div className="relative hidden w-32 h-32 mb-8 md:block">
-                {/* Background minimalist elements */}
-                <div className="absolute inset-0 bg-emerald-500/5 rounded-full scale-150 blur-3xl animate-pulse" />
-                <div className="absolute top-0 left-0 w-full h-full border border-emerald-500/10 rounded-[35%] rotate-12 scale-110" />
-                <div className="absolute top-0 left-0 w-full h-full border border-teal-500/5 rounded-[45%] -rotate-12 scale-125" />
-                
-                {/* Main Icons with layered opacities */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <TreePine className="text-slate-900/10 w-16 h-16 -translate-x-6 translate-y-3" />
-                    <Sprout className="text-emerald-600/50 w-22 h-22 -translate-y-4 relative z-10" />
-                    <Droplets className="text-blue-400/20 w-12 h-12 translate-x-10 translate-y-8" />
-                </div>
-            </div>
-
-            {!talhao?.geometry ? (
-                <>
-                    <h4 className="font-outfit text-xl font-black text-slate-900 mb-2">Falta demarcar a área</h4>
-                    <p className="font-sans text-sm text-slate-400 max-w-[260px] leading-relaxed mb-6">
-                        O talhão "{talhao?.nome}" ainda não foi desenhado no mapa. Sem a área demarcada, não é possível criar estruturas.
-                    </p>
-                    <button 
-                        onClick={() => onEditMap?.()}
-                        className="bg-emerald-600 text-white font-black uppercase tracking-widest text-xs px-6 py-3.5 rounded-2xl shadow-lg shadow-emerald-500/30 hover:bg-emerald-500 active:scale-95 transition-all flex items-center gap-2"
-                    >
-                        <Pencil size={16} />
-                        Demarcar Área no Mapa
-                    </button>
-                </>
-            ) : (
-                <>
-                    <h4 className="font-outfit text-xl font-black text-slate-900 mb-2">Solo pronto para o plantio</h4>
-                    <p className="font-sans text-sm text-slate-400 max-w-[260px] leading-relaxed">
-                        Este talhão ainda não possui estruturas definidas. Vamos começar a organizar sua produção?
-                    </p>
-                </>
-            )}
-        </div>
-    );
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -317,18 +274,28 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
         else classificacao = 'Franco';
     }
 
-    const getIcon = (name: string, color?: string) => {
-        const lower = name?.toLowerCase() || '';
-        const baseColor = color || (talhao?.tipo === 'agua' ? '#3B82F6' : '#10B981');
-        if (lower.includes('tanque') || lower.includes('água')) return <Droplets style={{ color: baseColor }} size={18} />;
-        if (lower.includes('linha') || lower.includes('saf')) return <TreePine style={{ color: baseColor }} size={18} />;
-        return <Sprout style={{ color: baseColor }} size={18} />;
-    };
-
     if (!talhao) return null;
 
     const referencia = referenciaDaCultura(talhao.cultura);
     const phConvertido = metodoPh && converterPh(formData.ph, metodoPh);
+    const estruturas = talhao.canteiros ?? [];
+    const ph = talhao.ph_agua || talhao.ph_solo;
+    const resumo = [
+        { valor: areaNumero, unidade: areaNumero === '—' ? '' : areaUnidade, rotulo: 'Área' },
+        { valor: String(estruturas.length), rotulo: estruturas.length === 1 ? 'Estrutura' : 'Estruturas' },
+        // Mostra o NDVI quando o mapa mediu; senão o pH. Um NDVI sem pixel válido
+        // aparece como travessão, nunca como zero.
+        ndvi
+            ? { valor: ndvi.ndvi !== null && ndvi.ndvi !== undefined ? ndvi.ndvi.toFixed(2).replace('.', ',') : '—', rotulo: ndvi.status === 'ok' ? 'NDVI médio' : 'Sem imagem' }
+            : { valor: String(ph || '—').replace('.', ','), rotulo: !ph ? 'pH do solo' : talhao.ph_agua ? 'pH em água' : 'pH em CaCl₂' },
+    ];
+    const textura = [
+        { label: 'Argila', val: argila, cor: 'bg-amber-900' },
+        { label: 'Silte', val: silte, cor: 'bg-amber-600' },
+        { label: 'Areia', val: areia, cor: 'bg-amber-300' },
+    ];
+    const temAnalise = Object.values(formData).some(Boolean);
+    const acao = "flex min-h-11 items-center justify-center gap-2 rounded-lg border border-stone-300 px-2 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100";
 
     return (
         <div className="talhao-details-container font-sans text-slate-900">
@@ -343,139 +310,85 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                     // painel de camadas e dos cards do croqui. O vidro com 48px de
                     // raio era a única superfície do app com essa linguagem.
                     "relative bg-white shadow-[0_30px_70px_-28px_rgba(15,23,42,0.6)] flex flex-col overflow-hidden transition-all duration-500 transform pointer-events-auto",
-                    "md:w-[28rem] md:rounded-[26px] md:max-h-[94vh] md:border md:border-slate-100",
+                    "md:w-[28rem] md:rounded-2xl md:max-h-[94vh] md:border md:border-slate-100",
                     // No celular o card começa logo abaixo do botão de camadas (4,75rem
                     // = os 16px do topo, os 44px do botão e um respiro) e vai até
                     // a margem de baixo. Centralizar deixava um vão grande no topo
                     // e, pior, espremia a altura a ponto de o conteúdo rolar.
-                    "relative w-full rounded-[26px]",
+                    "relative w-full rounded-2xl",
                     // Resumo: altura pelo conteúdo, o mapa continua visível atrás.
                     // Detalhes: também pelo conteúdo, até a altura disponível; altura
                     // fixa deixava meia tela em branco com poucas estruturas.
                     "h-auto max-h-[calc(100dvh-5.75rem)]",
                     open ? "translate-y-0 md:translate-x-0 opacity-100" : "translate-y-8 md:translate-x-12 opacity-0"
                 )}>
-                    {/* Glass Header */}
                     <div className="relative shrink-0">
                         {/* Mobile Handle Indicator */}
                         <div className="md:hidden w-full flex justify-center pt-2">
                             <div className="w-10 h-1 bg-slate-200 rounded-full" />
                         </div>
                         
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-2 pb-3 md:p-6 shrink-0 bg-transparent">
-                            <div
-                                className="w-10 h-10 md:w-[46px] md:h-[46px] rounded-full flex items-center justify-center shrink-0 shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)]"
-                                style={{ backgroundColor: talhao.fill_color || '#059669' }}
-                            >
-                                {getIcon(talhao.nome, '#ffffff')}
-                            </div>
-                            <div className="flex-1 overflow-hidden min-w-0">
+                        <div className="flex items-start gap-3 px-4 pt-2 md:px-6 md:pt-6">
+                            <FormaDoTalhao geometry={talhao.geometry} cor={talhao.fill_color || '#059669'} className="h-12 w-12 md:h-14 md:w-14" />
+                            <div className="min-w-0 flex-1 self-center">
                                 {isEditingTalhao ? (
                                     <div className="space-y-2">
-                                        <input autoFocus aria-label="Nome do talhão" value={talhaoEditData.nome} onChange={e=>setTalhaoEditData({...talhaoEditData, nome: e.target.value})} className="w-full font-outfit text-xl font-black bg-white/50 border-b-2 border-emerald-500 outline-none px-1 py-0.5" />
-                                        <input aria-label="Cultura do talhão" placeholder="Cultura (ex.: alface)" value={talhaoEditData.cultura} onChange={e=>setTalhaoEditData({...talhaoEditData, cultura: e.target.value})} className="w-full text-base font-semibold bg-white/50 border-b-2 border-emerald-500 outline-none px-1 py-0.5" />
+                                        <input autoFocus aria-label="Nome do talhão" value={talhaoEditData.nome} onChange={e=>setTalhaoEditData({...talhaoEditData, nome: e.target.value})} className="min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base font-semibold outline-none focus:border-emerald-700" />
+                                        <input aria-label="Cultura do talhão" placeholder="Cultura (ex.: alface)" value={talhaoEditData.cultura} onChange={e=>setTalhaoEditData({...talhaoEditData, cultura: e.target.value})} className="min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base outline-none focus:border-emerald-700" />
                                     </div>
                                 ) : (
                                     <>
-                                        <h3 className="font-outfit text-[19px] font-extrabold text-slate-900 leading-tight line-clamp-2 break-words tracking-tight">{talhao.nome || "Talhão"}</h3>
-                                        <p className="font-sans text-[13px] font-semibold text-slate-400 mt-0.5 truncate">
-                                            {talhao.cultura || "Sem cultura definida"}
-                                        </p>
+                                        <h3 className="font-outfit text-xl font-bold leading-tight text-stone-900 line-clamp-2 break-words">{talhao.nome || "Talhão"}</h3>
+                                        <p className="mt-0.5 text-sm leading-snug text-stone-600 line-clamp-2 break-words">{culturaDoTalhao(talhao.cultura)}</p>
                                     </>
                                 )}
                             </div>
-                            <button 
-                                onClick={onClose} 
-                                className="w-11 h-11 -mr-2 md:mr-0 md:w-9 md:h-9 shrink-0 flex items-center justify-center text-slate-500 hover:text-slate-900 md:order-last transition-all cursor-pointer"
+                            <button
+                                onClick={onClose}
+                                className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900"
                                 title="Fechar"
                                 aria-label="Fechar"
                             >
-                                <X size={24} strokeWidth={2.5} />
+                                <X size={22} />
                             </button>
-                            {/* No celular as ações descem para uma linha própria, com nome: ao lado
-                                do título elas cortavam o nome do talhão. */}
-                            <div className="order-last flex basis-full items-center gap-2 md:order-none md:basis-auto md:px-1">
-                                {!isEditingTalhao ? (
-                                    <>
-                                        <button 
-                                            onClick={() => {
-                                                if (onEditMap) onEditMap();
-                                            }} 
-                                            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-bold md:h-9 md:w-9 md:flex-none md:rounded-full transition-all cursor-pointer text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
-                                            title="Editar área no mapa"
-                                            aria-label="Editar área no mapa"
-                                        >
-                                            <Map size={16} strokeWidth={2.5} /> <span className="md:hidden">Área</span>
-                                        </button>
-                                        <button 
-                                            onClick={() => setIsEditingTalhao(true)} 
-                                            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-bold md:h-9 md:w-9 md:flex-none md:rounded-full transition-all cursor-pointer text-slate-600 bg-slate-100 hover:text-slate-900 hover:bg-slate-200"
-                                            title="Editar"
-                                        >
-                                            <Pencil size={16} /> <span className="md:hidden">Editar</span>
-                                        </button>
-                                        <button 
-                                            onClick={() => setShowDeleteTalhaoConfirm(true)} 
-                                            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-bold md:h-9 md:w-9 md:flex-none md:rounded-full transition-all cursor-pointer text-red-600 bg-red-50 hover:bg-red-100"
-                                            title="Excluir"
-                                        >
-                                            <Trash size={16} /> <span className="md:hidden">Excluir</span>
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button 
-                                        onClick={handleSaveTalhaoHeader} 
-                                        disabled={saving}
-                                        className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-bold md:h-9 md:w-9 md:flex-none md:rounded-full transition-all cursor-pointer text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50"
-                                        title="Salvar"
-                                    >
-                                        {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={16} />} <span className="md:hidden">Salvar</span>
-                                    </button>
-                                )}
-                            </div>
                         </div>
-                    </div>
-                    
-                    {/* Resumo do talhão: os números que o produtor procura primeiro,
-                        antes de decidir em qual aba entrar. */}
-                    <div className="px-4 md:px-8 mb-3 md:mb-5 shrink-0">
-                        <div className="grid grid-cols-3 gap-2">
-                            <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
-                                <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
-                                    {areaNumero}<span className="text-xs font-bold text-slate-400 ml-1">{areaUnidade}</span>
-                                </span>
-                                <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">Área</span>
-                            </div>
-                            <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
-                                <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
-                                    {talhao.canteiros?.length ?? 0}
-                                </span>
-                                <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">Estruturas</span>
-                            </div>
-                            {/* Mostra o NDVI quando o mapa mediu; senão o pH. O rótulo
-                                diz qual é, então não há ambiguidade. Um NDVI sem pixel
-                                válido aparece como travessão, nunca como zero. */}
-                            {ndvi ? (
-                                <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
-                                    <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
-                                        {ndvi.ndvi !== null && ndvi.ndvi !== undefined
-                                            ? ndvi.ndvi.toFixed(2).replace('.', ',')
-                                            : '—'}
-                                    </span>
-                                    <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">
-                                        {ndvi.status === 'ok' ? 'NDVI médio' : 'Sem imagem'}
-                                    </span>
-                                </div>
+
+                        <div className="flex gap-2 px-4 pt-3 md:px-6 md:pt-4">
+                            {!isEditingTalhao ? (
+                                <>
+                                    <button onClick={() => setIsEditingTalhao(true)} className={cn(acao, "flex-1")}>
+                                        <Pencil size={16} /> Editar
+                                    </button>
+                                    <button onClick={() => onEditMap?.()} aria-label="Editar área no mapa" title="Editar área no mapa" className={cn(acao, "flex-1")}>
+                                        <Map size={16} /> Área
+                                    </button>
+                                    <button onClick={() => setShowDeleteTalhaoConfirm(true)} className={cn(acao, "flex-1 text-red-700 hover:bg-red-50")}>
+                                        <Trash2 size={16} /> Excluir
+                                    </button>
+                                </>
                             ) : (
-                                <div className="border border-slate-200 min-w-0 rounded-xl md:rounded-[18px] px-3 py-2.5 md:px-4 md:py-3.5 flex flex-col gap-1">
-                                    <span className="font-outfit text-[21px] font-extrabold text-slate-900 leading-none tracking-tight">
-                                        {String(talhao.ph_agua || talhao.ph_solo || '—').replace('.', ',')}
-                                    </span>
-                                    <span className="text-xs font-semibold text-slate-500 md:text-[10px] md:font-black md:uppercase md:tracking-widest md:text-slate-400">pH solo</span>
-                                </div>
+                                <>
+                                    <button onClick={() => { setTalhaoEditData(dadosDoCabecalho(talhao)); setIsEditingTalhao(false); }} disabled={saving} className={cn(acao, "flex-1")}>Cancelar</button>
+                                    <button onClick={handleSaveTalhaoHeader} disabled={saving} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50">
+                                        {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Salvar
+                                    </button>
+                                </>
                             )}
                         </div>
                     </div>
+
+                    {/* Resumo do talhão: os números que o produtor procura primeiro,
+                        antes de decidir em qual aba entrar. */}
+                    <dl className="mx-4 my-4 grid shrink-0 grid-cols-3 divide-x divide-stone-200 border-y border-stone-200 py-3 md:mx-6">
+                        {resumo.map(r => (
+                            <div key={r.rotulo} className="flex min-w-0 flex-col-reverse px-3 first:pl-0 last:pr-0">
+                                <dt className="text-xs text-stone-600">{r.rotulo}</dt>
+                                <dd className="font-outfit text-xl font-bold leading-tight text-stone-900">
+                                    {r.valor}{r.unidade && <span className="ml-1 text-sm font-medium text-stone-600">{r.unidade}</span>}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
 
                     {/* Ação principal do celular: abre abas e conteúdo. */}
                     {!verDetalhes && (
@@ -484,7 +397,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                             {!talhao.geometry && (
                                 <button
                                     onClick={() => onEditMap?.()}
-                                    className="w-full min-h-12 rounded-xl bg-emerald-600 text-white text-sm font-bold flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform"
+                                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 text-sm font-semibold text-white"
                                 >
                                     <Pencil size={16} strokeWidth={2.5} />
                                     Demarcar área no mapa
@@ -493,8 +406,8 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                             <button
                                 onClick={() => setVerDetalhes(true)}
                                 className={cn(
-                                    talhao.geometry ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-700",
-                                    "w-full min-h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform"
+                                    talhao.geometry ? "bg-emerald-700 text-white" : "border border-stone-300 text-stone-800",
+                                    "flex min-h-12 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold"
                                 )}
                             >
                                 <LayoutGrid size={16} strokeWidth={2.5} />
@@ -516,170 +429,118 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
                         </div>
                     )}
 
-                    {/* Premium Segmented Control Tabs */}
-                    <div className={cn("px-4 md:px-8 mb-3 md:mb-6 shrink-0", verDetalhes ? "block" : "hidden md:block")}>
-                        <div className="flex bg-slate-100 p-1 rounded-full gap-1">
-                            <button onClick={() => setTabIndex(0)} className={cn(
-                                "flex-1 min-h-11 md:min-h-0 py-2.5 text-sm font-bold md:text-[10px] md:font-black md:uppercase md:tracking-widest flex items-center justify-center gap-2 rounded-full transition-all",
-                                tabIndex === 0 ? "bg-white text-slate-900 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.35)]" : "text-slate-400 hover:text-slate-500"
+                    <div className={cn("mx-4 shrink-0 border-b border-stone-200 md:mx-6", verDetalhes ? "flex" : "hidden md:flex")}>
+                        {['Estruturas', 'Solo'].map((rotulo, i) => (
+                            <button key={rotulo} aria-pressed={tabIndex === i} onClick={() => setTabIndex(i)} className={cn(
+                                "-mb-px min-h-11 flex-1 border-b-2 text-sm font-semibold transition-colors",
+                                tabIndex === i ? "border-emerald-700 text-emerald-800" : "border-transparent text-stone-600 hover:text-stone-900"
                             )}>
-                                <LayoutGrid size={14} strokeWidth={2.5} /> Estrutura
+                                {rotulo}
                             </button>
-                            <button onClick={() => setTabIndex(1)} className={cn(
-                                "flex-1 min-h-11 md:min-h-0 py-2.5 text-sm font-bold md:text-[10px] md:font-black md:uppercase md:tracking-widest flex items-center justify-center gap-2 rounded-full transition-all",
-                                tabIndex === 1 ? "bg-white text-slate-900 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.35)]" : "text-slate-400 hover:text-slate-500"
-                            )}>
-                                <FlaskConical size={14} strokeWidth={2.5} /> Saúde Solo
-                            </button>
-                        </div>
+                        ))}
                     </div>
 
-                    <div className={cn("flex-1 min-h-0 overflow-y-auto px-4 md:px-8 pb-4 md:pb-8 scrollbar-hidden", verDetalhes ? "block" : "hidden md:block")}>
+                    <div className={cn("flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-4 md:px-6 md:pb-6", verDetalhes ? "block" : "hidden md:block")}>
                         {tabIndex === 0 && (
-                            <div className="space-y-2 md:space-y-4 animate-in fade-in duration-300">
-                                {talhao.canteiros?.length === 0 ? (
-                                    <EmptyStateIllustration />
+                            <div>
+                                {estruturas.length === 0 ? (
+                                    <>
+                                        <h4 className="text-base font-semibold text-stone-900">{talhao.geometry ? 'Nenhuma estrutura cadastrada' : 'Falta demarcar a área'}</h4>
+                                        <p className="mt-1 text-sm leading-relaxed text-stone-600">
+                                            {talhao.geometry
+                                                ? 'Cadastre os canteiros ou as linhas deste talhão. Assim, cada plantio e cada colheita ficam ligados ao lugar certo.'
+                                                : 'Desenhe o talhão no mapa para medir a área e localizar as estruturas.'}
+                                        </p>
+                                    </>
                                 ) : (
-                                    talhao.canteiros?.map((c: any) => (
-                                        <div key={c.id} className="p-3 md:p-5 bg-white border border-slate-200/60 rounded-xl md:rounded-[18px] flex items-center justify-between gap-2 group transition-all duration-300 hover:border-emerald-200 hover:shadow-[0_12px_24px_-8px_rgba(16,185,129,0.1)] hover:-translate-y-0.5">
-                                            <div className="flex min-w-0 items-center gap-3 md:gap-5">
-                                                <div className="w-10 h-10 md:w-14 md:h-14 shrink-0 bg-slate-50 rounded-[14px] flex items-center justify-center border border-slate-100 group-hover:bg-emerald-50 group-hover:border-emerald-100/50 transition-colors shadow-sm">
-                                                    {getIcon(c.nome)}
+                                    <ul className="divide-y divide-stone-200">
+                                        {estruturas.map(c => (
+                                            <li key={c.id} className="flex items-center gap-1 py-2 first:pt-0">
+                                                <div className="min-w-0 flex-1">
+                                                    <h4 className="text-base font-semibold text-stone-900 break-words">{c.nome}</h4>
+                                                    {c.largura_metros && c.comprimento_metros && (
+                                                        <p className="text-sm text-stone-600">{String(c.largura_metros).replace('.', ',')} × {String(c.comprimento_metros).replace('.', ',')} m</p>
+                                                    )}
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <h4 className="font-outfit text-base font-black text-slate-900 tracking-tight break-words">{c.nome}</h4>
-                                                    <div className="flex flex-wrap items-center gap-x-2 mt-0.5">
-                                                        <span className="font-sans text-xs text-slate-500 font-semibold whitespace-nowrap">{c.largura_metros}m <span className="text-slate-300">×</span> {c.comprimento_metros}m</span>
-                                                        <span className="w-1 h-1 rounded-full bg-slate-200" />
-                                                        <span className="font-sans text-xs text-emerald-700 font-semibold">Ativo</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="flex shrink-0 items-center gap-1.5 transition-all md:scale-95 md:opacity-0 md:group-hover:scale-100 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-                                                <button 
-                                                    onClick={(e)=>{
-                                                        e.stopPropagation();
-                                                        handleStartEditCanteiro(c);
-                                                    }} 
-                                                    aria-label={`Editar ${c.nome}`}
-                                                    className="w-11 h-11 md:w-10 md:h-10 flex items-center justify-center text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-white rounded-[14px] shadow-sm transform hover:scale-110 active:scale-95 transition-all border border-transparent hover:border-slate-100"
-                                                >
-                                                    <Pencil size={16} />
+                                                <button onClick={() => handleStartEditCanteiro(c)} aria-label={`Editar ${c.nome}`} title="Editar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900">
+                                                    <Pencil size={17} />
                                                 </button>
-                                                <button 
-                                                    onClick={(e)=>{
-                                                        e.stopPropagation();
-                                                        onDeleteCanteiro(c.id);
-                                                    }} 
-                                                    aria-label={`Excluir ${c.nome}`}
-                                                    className="w-11 h-11 md:w-10 md:h-10 flex items-center justify-center text-red-600 hover:text-red-500 bg-slate-50 hover:bg-red-50 rounded-[14px] shadow-sm transform hover:scale-110 active:scale-95 transition-all border border-transparent hover:border-slate-100"
-                                                >
-                                                    <Trash2 size={16} />
+                                                <button onClick={() => onDeleteCanteiro(c.id)} aria-label={`Excluir ${c.nome}`} title="Excluir" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-stone-600 transition-colors hover:bg-red-50 hover:text-red-700">
+                                                    <Trash2 size={17} />
                                                 </button>
-                                            </div>
-                                        </div>
-                                    ))
+                                            </li>
+                                        ))}
+                                    </ul>
                                 )}
 
-                                {/* Forest-to-DeepSea CTA Button with Glow and Golden Accents */}
-                                <button
-                                    onClick={()=>setCreateModalOpen(true)}
-                                    className="w-full min-h-12 mt-2 md:mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all"
-                                >
-                                    <Plus size={16} strokeWidth={3} />
-                                    Nova estrutura
+                                {!talhao.geometry && (
+                                    <button onClick={() => onEditMap?.()} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 text-sm font-semibold text-white transition-colors hover:bg-emerald-800">
+                                        <Map size={16} /> Demarcar área no mapa
+                                    </button>
+                                )}
+                                <button onClick={() => setCreateModalOpen(true)} className={cn(
+                                    "flex min-h-12 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors",
+                                    talhao.geometry ? "mt-4 bg-emerald-700 text-white hover:bg-emerald-800" : "mt-2 border border-stone-300 text-stone-800 hover:bg-stone-100"
+                                )}>
+                                    <Plus size={18} /> Nova estrutura
                                 </button>
                             </div>
                         )}
 
                         {tabIndex === 1 && (
-                            <div className="space-y-3 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                                {/* Physical Composition Card - Premium Glass */}
-                                <div className="bg-white border border-slate-200/60 rounded-2xl p-4 md:rounded-[26px] md:p-8 shadow-soft relative overflow-hidden group">
-                                    <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity">
-                                        <Layers size={80} strokeWidth={1} />
+                            <div className="space-y-4">
+                                <section>
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <h4 className="text-base font-semibold text-stone-900">Textura</h4>
+                                        <span className="text-sm font-semibold text-stone-800">{total > 0 ? classificacao : 'Não informada'}</span>
                                     </div>
-                                    
-                                    <div className="flex items-center gap-3 mb-3 md:gap-4 md:mb-8">
-                                        <div className="w-12 h-12 bg-emerald-500/10 rounded-[18px] flex items-center justify-center border border-emerald-500/20">
-                                            <Layers size={22} className="text-emerald-700" />
-                                        </div>
-                                        <div>
-                                            <p className="font-sans text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Composição Física</p>
-                                            <h4 className="font-outfit text-xl font-black text-slate-900">{classificacao}</h4>
-                                        </div>
-                                    </div>
-                                    
-                                    {/* Segmented Bar with Premium Look */}
-                                    <div className="h-5 w-full bg-slate-100/80 rounded-full overflow-hidden flex p-1 border border-slate-200/30 mb-3 md:mb-8 items-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)]">
-                                        <div className="h-full bg-emerald-600 rounded-full transition-all duration-1000 shadow-[0_0_12px_rgba(5,150,105,0.4)]" style={{ width: `${Math.min(100, (argila/baseEsperada)*100)}%` }} />
-                                        <div className="h-full bg-amber-400 rounded-full transition-all duration-1000 delay-200 shadow-[0_0_12px_rgba(251,191,36,0.3)] mx-0.5" style={{ width: `${Math.min(100, (silte/baseEsperada)*100)}%` }} />
-                                        <div className="h-full bg-sky-400 rounded-full transition-all duration-1000 delay-400 shadow-[0_0_12px_rgba(56,189,248,0.3)]" style={{ width: `${Math.min(100, (areia/baseEsperada)*100)}%` }} />
-                                    </div>
-
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {[
-                                            { label: 'Argila', val: argila, color: 'bg-emerald-500' },
-                                            { label: 'Silte', val: silte, color: 'bg-amber-400' },
-                                            { label: 'Areia', val: areia, color: 'bg-sky-400' }
-                                        ].map(item => (
-                                            <div key={item.label} className="text-center bg-slate-50/50 py-2 rounded-xl border border-slate-100/50">
-                                                <div className={cn("w-1.5 h-1.5 rounded-full mx-auto mb-1.5 shadow-sm", item.color)} />
-                                                <p className="font-sans text-[9px] font-black text-slate-400 uppercase tracking-widest">{item.label}</p>
-                                                <p className="font-outfit text-sm font-black text-slate-900">{total > 0 ? `${item.val}%` : '--'}</p>
+                                    {total > 0 && (
+                                        <>
+                                            <div className="mt-2 flex h-3 w-full overflow-hidden rounded bg-stone-200">
+                                                {textura.map(t => <div key={t.label} className={t.cor} style={{ width: `${Math.min(100, (t.val / baseEsperada) * 100)}%` }} />)}
                                             </div>
-                                        ))}
-                                    </div>
-                                </div>
+                                            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-700">
+                                                {textura.map(t => (
+                                                    <li key={t.label} className="flex items-center gap-1.5">
+                                                        <span className={cn("h-2.5 w-2.5 rounded-sm", t.cor)} /> {t.label} <strong className="font-semibold text-stone-900">{String(t.val).replace('.', ',')}%</strong>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </>
+                                    )}
+                                </section>
 
-                                {/* CHEMICAL METRICS - BENTO GRID REFACTORED */}
-                                <div className="grid grid-cols-2 gap-2 md:gap-4 md:pb-2">
+                                <ul className="divide-y divide-stone-200 border-y border-stone-200">
                                     {[
-                                        { l: 'pH Solo', v: formData.ph, u: metodoPh === 'agua' ? 'em água' : metodoPh === 'cacl2' ? 'CaCl₂' : '', i: <FlaskConical size={16} />, c: 'emerald', s: avaliarPh(formData.ph, metodoPh, talhao.cultura) },
-                                        { l: 'V % Sat.', v: formData.v_percent, u: '%', i: <Droplets size={16} />, c: 'sky', s: avaliarV(formData.v_percent, talhao.cultura) },
-                                        { l: 'Mat. Org.', v: formData.materia_organica, u: '%', i: <Layers size={16} />, c: 'amber', s: avaliarMateriaOrganica(formData.materia_organica) },
-                                        { l: 'Fósforo', v: formData.fosforo, u: 'mg/dm³', i: <Sprout size={16} />, c: 'emerald', s: avaliarFosforo(formData.fosforo, metodoP, formData.teor_argila, talhao.cultura) }
-                                    ].map((m, i) => (
-                                        <div key={i} className="group relative bg-white border border-slate-200/60 p-3 rounded-2xl md:p-6 md:rounded-[26px] transition-all duration-300 hover:shadow-[0_20px_40px_-16px_rgba(0,0,0,0.08)] hover:-translate-y-1 overflow-hidden">
-                                            <div className="absolute -top-4 -right-4 w-16 h-16 bg-slate-50 rounded-full group-hover:scale-150 transition-transform duration-500 opacity-20" />
-                                            
-                                            <div className="flex items-center justify-between mb-2 md:mb-5 relative z-10">
-                                                <div className={cn(
-                                                    "w-10 h-10 rounded-[14px] flex items-center justify-center shadow-sm",
-                                                    m.c === 'emerald' ? "bg-emerald-50 text-emerald-600 border border-emerald-100/50" : m.c === 'sky' ? "bg-sky-50 text-sky-600 border border-sky-100/50" : "bg-amber-50 text-amber-600 border border-amber-100/50"
-                                                )}>
-                                                    {m.i}
-                                                </div>
-                                                <span className={cn(
-                                                    "text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full",
-                                                    m.s.tom === 'bom' ? "bg-emerald-500/10 text-emerald-700" : m.s.tom === 'neutro' ? "bg-slate-100 text-slate-600" : "bg-amber-500/10 text-amber-700"
-                                                )}>{m.s.texto}</span>
+                                        { l: 'pH do solo', v: formData.ph, u: metodoPh === 'agua' ? 'em água' : metodoPh === 'cacl2' ? 'CaCl₂' : '', s: avaliarPh(formData.ph, metodoPh, talhao.cultura) },
+                                        { l: 'Saturação por bases (V%)', v: formData.v_percent, u: '%', s: avaliarV(formData.v_percent, talhao.cultura) },
+                                        { l: 'Matéria orgânica', v: formData.materia_organica, u: '%', s: avaliarMateriaOrganica(formData.materia_organica) },
+                                        { l: 'Fósforo', v: formData.fosforo, u: 'mg/dm³', s: avaliarFosforo(formData.fosforo, metodoP, formData.teor_argila, talhao.cultura) }
+                                    ].map(m => (
+                                        <li key={m.l} className="flex items-center justify-between gap-3 py-2.5">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-semibold text-stone-900">{m.l}</p>
+                                                {m.s.ideal && <p className="text-xs text-stone-600">Ideal: {m.s.ideal}</p>}
                                             </div>
-                                            
-                                            <div className="relative z-10">
-                                                <h5 className="font-outfit text-xl md:text-[28px] font-extrabold text-slate-900 tracking-tight">
-                                                    {m.v ? m.v.replace('.', ',') : '--'}
-                                                </h5>
-                                                <div className="flex items-center gap-1.5 mt-1">
-                                                    <span className="font-sans text-[10px] font-black text-slate-400/80 uppercase tracking-widest">{m.l}</span>
-                                                    {m.u && <span className="font-sans text-[10px] font-bold text-slate-500">({m.u})</span>}
-                                                </div>
-                                                {m.s.ideal && <p className="mt-1 text-xs font-semibold text-slate-600">Ideal: {m.s.ideal}</p>}
+                                            <div className="shrink-0 text-right">
+                                                <p className="font-outfit text-lg font-bold leading-tight text-stone-900">
+                                                    {m.v ? m.v.replace('.', ',') : '—'}{m.v && m.u && <span className="ml-1 text-xs font-medium text-stone-600">{m.u}</span>}
+                                                </p>
+                                                <p className={cn("text-xs font-semibold", m.s.tom === 'bom' ? "text-emerald-800" : m.s.tom === 'neutro' ? "text-stone-600" : "text-amber-800")}>{m.s.texto}</p>
                                             </div>
-                                        </div>
+                                        </li>
                                     ))}
-                                </div>
+                                </ul>
 
-                                <p className="px-1 text-xs leading-relaxed text-slate-600">
+                                <p className="text-xs leading-relaxed text-stone-600">
                                     {referencia
                                         ? <>Faixas para <strong>{referencia.nome}</strong>. Fonte: manual de Minas Gerais (5ª Aproximação); pH: {referencia.fontePh}. Fósforo: {metodoP === 'resina' ? 'método resina, Boletim 100 (IAC)' : 'método Mehlich-1, manual de Minas'}. Matéria orgânica: classe geral, igual para todas as culturas.</>
                                         : <>Para comparar com o ideal, toque em Editar e informe a cultura do talhão. {talhao.cultura && 'Ainda não temos referência para todas as culturas.'}</>}
                                 </p>
                                 {referencia && avisoRegiao && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-950">{avisoRegiao}</p>}
 
-                                <button onClick={()=>setIsEditing(true)} className="w-full min-h-12 bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm rounded-xl transition-all border border-slate-200 flex items-center justify-center gap-2 group">
-                                    <Pencil size={14} className="group-hover:rotate-12 transition-transform" />
-                                    Editar Análise Completa
+                                <button onClick={() => setIsEditing(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 text-sm font-semibold text-white transition-colors hover:bg-emerald-800">
+                                    <Pencil size={16} /> {temAnalise ? 'Editar análise de solo' : 'Informar análise de solo'}
                                 </button>
                             </div>
                         )}
@@ -689,7 +550,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
             {isEditing && (
                 <div className="fixed inset-0 z-[3000] flex md:items-center items-end justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-lg md:rounded-[26px] rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl overflow-y-auto max-h-[90dvh] md:max-h-[90vh] [&::-webkit-scrollbar]:hidden animate-in slide-in-from-bottom-10 duration-500">
+                    <div className="bg-white w-full max-w-lg md:rounded-2xl rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl overflow-y-auto max-h-[90dvh] md:max-h-[90vh] [&::-webkit-scrollbar]:hidden animate-in slide-in-from-bottom-10 duration-500">
                         {/* Mobile Handle */}
                         <div className="md:hidden w-full flex justify-center pb-3">
                             <div className="w-10 h-1 bg-slate-200 rounded-full" />
@@ -808,7 +669,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
             {editingCanteiroId && (
                 <div className="fixed inset-0 z-[3000] flex md:items-center items-end justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-md md:rounded-[26px] rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-500">
+                    <div className="bg-white w-full max-w-md md:rounded-2xl rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-500">
                         {/* Mobile Handle */}
                         <div className="md:hidden w-full flex justify-center pb-3">
                             <div className="w-10 h-1 bg-slate-200 rounded-full" />
@@ -852,7 +713,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
             {showDeleteTalhaoConfirm && (
                 <div className="fixed inset-0 z-[3000] flex md:items-center items-end justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md animate-in zoom-in duration-300">
-                    <div className="bg-white w-full max-w-sm md:rounded-[26px] rounded-t-[40px] p-6 md:p-8 shadow-2xl text-center animate-in slide-in-from-bottom-10 duration-500">
+                    <div className="bg-white w-full max-w-sm md:rounded-2xl rounded-t-[40px] p-6 md:p-8 shadow-2xl text-center animate-in slide-in-from-bottom-10 duration-500">
                         {/* Mobile Handle */}
                         <div className="md:hidden w-full flex justify-center pb-6">
                             <div className="w-12 h-1.5 bg-slate-100 rounded-full" />
@@ -872,7 +733,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
             {createModalOpen && (
                 <div className="fixed inset-0 z-[3000] flex md:items-center items-end justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-md">
-                    <div className="bg-white w-full max-w-md md:rounded-[26px] rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-500">
+                    <div className="bg-white w-full max-w-md md:rounded-2xl rounded-t-3xl px-4 pt-3 pb-4 md:p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-500">
                         {/* Mobile Handle */}
                         <div className="md:hidden w-full flex justify-center pb-3">
                             <div className="w-10 h-1 bg-slate-200 rounded-full" />

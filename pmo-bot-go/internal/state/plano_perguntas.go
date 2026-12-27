@@ -54,6 +54,7 @@ type secaoPlano struct {
 	Numero    int // no plano
 	Chave     string
 	Nome      string
+	Apelidos  []string // outros nomes na escolha da parte, como saem de respostaCurta
 	Perguntas []perguntaPlano
 }
 
@@ -94,7 +95,7 @@ func contemOpcao(marcadas, opcao string) bool {
 func duploPlano(nome string) string { return nome + "." + nome }
 
 var secoesPlano = []secaoPlano{
-	{Numero: 11, Chave: "secao_11_colheita", Nome: "Colheita", Perguntas: []perguntaPlano{
+	{Numero: 11, Chave: "secao_11_colheita", Nome: "Colheita", Apelidos: []string{"colheitas"}, Perguntas: []perguntaPlano{
 		{
 			ID: "colheita", Titulo: "Controle da colheita", Campo: duploPlano("controle_colheita_organicos"),
 			Texto:    "Como você *controla a colheita*? O que anota, e quando?\nEx.: _anoto no caderno a data, o produto, a quantidade e de qual área saiu_",
@@ -118,7 +119,7 @@ var secoesPlano = []secaoPlano{
 			},
 		},
 	}},
-	{Numero: 12, Chave: "secao_12_pos_colheita", Nome: "Depois da colheita", Perguntas: []perguntaPlano{
+	{Numero: 12, Chave: "secao_12_pos_colheita", Nome: "Depois da colheita", Apelidos: []string{"pos colheita", "poscolheita", "depois de colher"}, Perguntas: []perguntaPlano{
 		{
 			ID: "higiene_produtos", Titulo: "Limpeza dos produtos", Campo: duploPlano("higienizacao_produtos_organicos"),
 			Texto: "Depois de colher, como você *limpa os produtos*?\nEx.: _lavo as folhas em água corrente e deixo escorrer na caixa limpa_",
@@ -203,7 +204,7 @@ var secoesPlano = []secaoPlano{
 			SeNao: "A propriedade não faz o transporte dos produtos.",
 		},
 	}},
-	{Numero: 14, Chave: "secao_14_comercializacao", Nome: "Venda", Perguntas: []perguntaPlano{
+	{Numero: 14, Chave: "secao_14_comercializacao", Nome: "Venda", Apelidos: []string{"vendas", "comercializacao"}, Perguntas: []perguntaPlano{
 		{
 			ID: "canais", Titulo: "Onde vende", Tipo: respostaVarias, Campo: "canais_comercializacao",
 			Texto: "*Onde você vende* a sua produção? Pode escolher mais de um:", Dica: dicaCompradores,
@@ -222,7 +223,7 @@ var secoesPlano = []secaoPlano{
 		{ID: "canal_cooperativas", Titulo: "Cooperativas e associações", Campo: "canais_cooperativas_quais", Quando: marcou("canais", canalCooperativas), Texto: "Para *quais cooperativas ou associações* você vende?"},
 		{ID: "canal_outros", Titulo: "Outros lugares", Campo: "canais_outros_quais", Quando: marcou("canais", canalOutros), Texto: "Em *quais outros lugares* você vende?\nEx.: _cestas entregues em casa_"},
 	}},
-	{Numero: 15, Chave: "secao_15_rastreabilidade", Nome: "Registros e rastreabilidade", Perguntas: []perguntaPlano{
+	{Numero: 15, Chave: "secao_15_rastreabilidade", Nome: "Registros e rastreabilidade", Apelidos: []string{"registro", "registros", "rastreabilidade", "rastreabilidade e registros"}, Perguntas: []perguntaPlano{
 		{
 			ID: "registros", Titulo: "Registros que guarda", Campo: duploPlano("registros_rastreabilidade"),
 			Texto:    "Que *anotações e documentos* você guarda para mostrar de onde vem cada produto?\nEx.: _caderno de campo e notas de compra e de venda_",
@@ -242,7 +243,7 @@ var secoesPlano = []secaoPlano{
 		},
 		{ID: "frequencia_outros", Titulo: "Outra frequência", Campo: "frequencia_registros_anotacoes_outros", Quando: marcou("frequencia", frequenciaOutros), Texto: "Quando você costuma anotar?\nEx.: _sempre que colho ou planto_"},
 	}},
-	{Numero: 16, Chave: "secao_16_sac", Nome: "Reclamações de clientes", Perguntas: []perguntaPlano{
+	{Numero: 16, Chave: "secao_16_sac", Nome: "Reclamações de clientes", Apelidos: []string{"reclamacao", "reclamacoes", "reclamacao de cliente", "reclamacao de clientes", "reclamacoes de cliente", "reclamacoes dos clientes"}, Perguntas: []perguntaPlano{
 		{
 			ID: "reclamacoes", Titulo: "Como o cliente reclama", Campo: duploPlano("formas_reclamacoes_criticas"),
 			Texto: "Se um cliente tem uma *reclamação*, como ele fala com você?\nEx.: _pessoalmente na feira ou pelo WhatsApp_\n(Não precisa mandar o número.)",

@@ -2,204 +2,142 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
-## [0.32.0] - 2026-12-26 - "Cooperativa mais clara"
+## [0.32.0] - 2026-12-26 - "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp"
 
-Membros, demandas e produção da organização agora ficam em abas, com tutorial em cada uma.
+Telas que cabem no celular, registros que não se perdem sem internet e um financeiro que mostra de onde vem o dinheiro.
+
+### ✨ Novidades
+* Consulta de solo no WhatsApp: pergunte se o seu solo está bom para uma cultura. A resposta usa a mesma faixa e a mesma fonte do aplicativo.
+* Laudo de solo em PDF (plano Pro): o aplicativo lê e preenche a análise, e você confere antes de salvar. Por enquanto, só laudos da Ubersolo.
+* Conversão de pH entre água e CaCl₂, e fósforo por Mehlich ou por resina, cada um com a sua tabela.
+* Plano de manejo pelo WhatsApp: peça do seu jeito, e o assistente faz uma pergunta por vez, por texto ou áudio. São cinco partes: escolha pelo número ou pelo nome, e cada uma só é salva depois do seu SIM.
+* Lucro por talhão, canteiro, cultura e tipo de produção, com filtros que podem ser combinados.
+* Vendas e custos anotados no caderno entram sozinhos no financeiro, ligados ao talhão ou canteiro.
+* Sem internet: o aplicativo abre, você registra, e tudo vai para a nuvem quando o sinal voltar.
+* Solo ideal por cultura: faixas de pH, V% e fósforo, com a fonte na tela.
+* Tutoriais em todas as seções. Toque no "?" para rever.
+* Texto ou áudio: escolha como o assistente responde.
 
 ### 🚀 Melhorias
-* Painel da cooperativa refeito: três abas no lugar dos botões, letras maiores e menos enfeite.
-* Tutorial em cada aba da organização. Toque no "?" para rever.
+* Painel da cooperativa refeito em três abas (membros, demandas e produção), com tutorial em cada uma.
+* Saúde do solo: avisa quando a propriedade fica fora de Minas Gerais, de onde vêm as faixas.
+* Talhões: o painel e os cartões mostram o desenho do próprio talhão, visível em qualquer cor, com botões com nome e números mais fáceis de ler.
+* Telas do celular refeitas: diário de campo, plano de manejo, cooperativa, cadastro e troca de propriedade.
+* Corrigir, cancelar ou apagar um registro acerta o financeiro junto.
+* Avisos de solo e de previsão do tempo dizem o que falta, em vez de parecer um problema.
+* Colheita no painel: caixas e quilos não se misturam mais na soma.
 
 ### 🐛 Correções
 * Nova demanda: a unidade (kg, caixas) não fica mais cortada pelo campo de preço.
-* Nome da organização não é mais partido no meio da palavra.
-* Área das propriedades: quando falta no cadastro, soma os talhões em vez de mostrar 0 ha.
-* Saúde do solo: avisa quando a propriedade fica fora de Minas Gerais, de onde vêm as faixas.
-
-## [0.31.0] - 2026-12-26 - "Converse sobre o seu solo"
-
-O assistente do WhatsApp agora entende o laudo de solo.
-
-### ✨ Novidades
-* Pergunte ao assistente no WhatsApp se o seu solo está bom para uma cultura: ele responde com a mesma faixa e a mesma fonte do aplicativo.
-* Conversão de pH entre água e CaCl₂, no aplicativo e no WhatsApp. É uma estimativa: vale o número do laudo.
-* Fósforo por Mehlich ou por resina: cada método é comparado com a sua própria tabela.
-* Plano Pro: o aplicativo lê o laudo de solo em PDF e preenche a análise. Você confere antes de salvar. Por enquanto, só laudos da Ubersolo.
-
-### 🐛 Correções
+* Cooperativa: a área soma os talhões quando falta no cadastro, em vez de mostrar 0 ha.
 * Assistente: a consulta aos talhões do plano falhava. Agora ele vê a cultura, a área e a análise de solo.
-
-## [0.30.1] - 2026-12-26 - "O plano de manejo, do seu jeito"
-
-Pedir ajuda com o plano no WhatsApp ficou mais fácil.
-
-### 🚀 Melhorias
-* Plano de manejo no WhatsApp: não precisa saber o comando nem as partes. Peça ajuda do seu jeito, e o assistente mostra a lista.
-
-## [0.30.0] - 2026-12-26 - "Solo ideal para cada cultura"
-
-A saúde do solo agora compara o laudo com o que a cultura do talhão precisa.
-
-### ✨ Novidades
-* Faixas ideais de pH, V% e fósforo por cultura, com a fonte na tela.
-* Análise de solo: o formulário pergunta se o pH foi medido em água ou em CaCl₂.
-* Talhão: em Editar, agora dá para informar a cultura.
-
-### 🐛 Correções
-* Os dados da análise de solo e as cores do talhão agora ficam salvos. Antes, sumiam ao reabrir.
-* Fósforo: o ideal muda conforme a argila do solo. Sem a cultura ou a argila, o app pede a informação em vez de julgar.
-* Mapa: ao tocar em um talhão, ele aparece inteiro acima do card, e o balão não cobre mais a etiqueta com o nome.
-* Área do talhão: o croqui, o mapa e o card mostram o mesmo número. Antes, alguns apareciam com 0 m².
-* Croqui e Satélite: o botão fica no alto da tela no celular, sem se esconder atrás da barra do aparelho.
-
-## [0.29.0] - 2026-12-26 - "Plano de manejo pelo WhatsApp"
-
-Agora o assistente preenche partes do plano com você, conversando.
-
-### ✨ Novidades
-* Mande "plano de manejo" no WhatsApp: o assistente faz uma pergunta por vez, por texto ou áudio.
-* Cinco partes: colheita, depois da colheita, venda, registros e reclamações de clientes.
-* O que já está no seu caderno vira sugestão de resposta.
-* Cada parte só é salva depois do seu SIM. Dá para parar e continuar outro dia.
-
-### 🐛 Correções
-* Salvar o plano no aplicativo não apaga mais o que mudou pelo WhatsApp ou em outro aparelho. Se a mesma parte mudou nos dois, você escolhe qual vale.
-
-## [0.28.1] - 2026-12-26 - "Avisos que dizem o que falta"
-
-Quando falta uma informação, o aplicativo agora diz que falta, em vez de parecer um problema.
-
-### 🚀 Melhorias
-* Análise de solo do talhão: dá para preencher matéria orgânica e fósforo.
-
-### 🐛 Correções
-* Saúde do solo: o que não foi preenchido aparece como "Sem dado", e não como "Baixo". Valores com vírgula são lidos certo.
-* Previsão do tempo: quando não há previsão, o painel explica o motivo. Se ela estiver atrasada, mostra a data certa.
-
-## [0.28.0] - 2026-12-26 - "Tutorial em todas as seções"
-
-O passo a passo que já existia no painel, no caderno e no mapa chegou às outras telas do menu.
-
-### ✨ Novidades
-* Tutoriais: planos de manejo, financeiro, dados da propriedade, perfil, mural e cooperativa. Toque no "?" para rever.
-
-### 🚀 Melhorias
-* Painel do talhão no celular: nome inteiro, botões com nome e menos espaço em branco.
-
-### 🐛 Correções
-* Canteiros: largura e comprimento não ficam mais um por cima do outro, e dá para editar e excluir pelo celular.
-* Talhão sem desenho: "Demarcar área no mapa" abre o mapa e guarda a área no próprio talhão, sem criar outro.
-
-## [0.27.0] - 2026-12-26 - "Descubra o que dá lucro"
-
-O financeiro agora responde de onde vem o seu dinheiro: de qual área e de qual cultura.
-
-### ✨ Novidades
-* Filtros no financeiro: talhão, canteiro, cultura e tipo de produção, sozinhos ou combinados.
-* Lucro por: compare áreas, canteiros, culturas e tipos de produção. Toque em um para ver só ele.
-* Aviso de gastos que não dizem de qual cultura ou área são, para o lucro não parecer maior do que é.
-
-### 🐛 Correções
-* Gráfico do financeiro: talhão com prejuízo não aparecia, e as cores podiam sair trocadas.
-* Financeiro no celular: cartões e gráfico cabem melhor na tela.
-
-## [0.26.0] - 2026-12-26 - "Vendas entram no financeiro"
-
-O que você vende e gasta no caderno agora aparece no financeiro, ligado ao talhão.
-
-### ✨ Novidades
-* Venda: o total é calculado pela quantidade e o preço, ou você digita só o total. Ele entra sozinho no financeiro.
-* Venda: dá para dizer de qual talhão ou canteiro saiu, no aplicativo e no WhatsApp.
-* Custos de manejo, colheita e compra anotados no aplicativo também entram no financeiro.
-
-### 🚀 Melhorias
-* Corrigir, cancelar ou apagar um registro acerta o financeiro junto.
-* WhatsApp: "Talhão 1, canteiro 3" agora é ligado ao talhão e ao canteiro cadastrados.
-
-### 🐛 Correções
+* Plano de manejo: editar um plano que já existia não salvava. Agora salva, sem apagar o que mudou pelo WhatsApp ou em outro aparelho.
 * Registros feitos pelo WhatsApp que não apareciam no Diário de Campo agora aparecem.
-* Ao corrigir um registro, o valor já anotado aparece na tela.
-* Venda: a tela mostra qual campo falta preencher.
+* Os dados da análise de solo e as cores do talhão agora ficam salvos.
+* Área do talhão: todas as telas mostram o mesmo número.
+* Contorno dos talhões voltou ao mapa, e desfazer o desenho apaga só o último ponto.
+* Duas compras na mesma mensagem: agora as duas são gravadas.
+* PDF do plano sai completo, e a etiqueta com QR code não sai mais em branco.
 
-## [0.25.0] - 2026-12-26 - "O aplicativo mostra o caminho"
+## [0.29.0] - 2026-12-25 - "Ajudantes e cooperativa no aplicativo"
 
-Quem abre uma tela pela primeira vez agora vê, passo a passo, o que dá para fazer nela.
-
-### ✨ Novidades
-* Tutoriais: o painel, o caderno e o mapa mostram o que fazer na primeira visita. Toque no "?" para rever.
-
-### 🐛 Correções
-* Desenho do talhão: desfazer apaga só o último ponto, e não o desenho inteiro.
-* Novo Talhão: o botão abre o mapa para desenhar, e no celular há como voltar para os cartões.
-
-## [0.24.1] - 2026-12-26 - "Sem barras de rolagem no celular"
-
-Um ajuste pequeno para quem usa o ManejoOrg pelo celular.
-
-### 🐛 Correções
-* Barras de rolagem: não aparecem mais no celular. Para rolar, é só deslizar o dedo.
-* Detalhes de uma conversa no painel de administração: a tela não fica mais cortada à direita.
-
-## [0.24.0] - 2026-12-26 - "Aplicativo melhor no celular e plano que salva de verdade"
-
-Muita gente usa o ManejoOrg só pelo celular, às vezes sem sinal. Esta versão cuida disso: telas que cabem e se leem, e registros que não se perdem sem internet.
+O que já funcionava na conversa chegou também às telas do aplicativo.
 
 ### ✨ Novidades
-* Sem internet: o aplicativo abre, você registra, e tudo vai para a nuvem quando o sinal voltar. Um botão mostra o que ainda falta enviar.
-* Texto ou áudio: escolha no seu perfil, ou na conversa, como o assistente responde.
 * Quem ajuda no sítio: veja no aplicativo quem são seus ajudantes, remova quem saiu e saiba quem fez cada registro.
 * Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo.
 
 ### 🚀 Melhorias
-* Telas do celular: diário de campo, plano de manejo, cooperativa, cadastro e troca de propriedade refeitos para telas pequenas.
-* Colheita no painel: caixas e quilos não se misturam mais na soma.
-* Respostas mais curtas e diretas no WhatsApp.
+* Cadastro: a primeira mensagem que você mandou é respondida assim que o cadastro termina.
+* Privacidade: menos dados pessoais vão no texto enviado à inteligência artificial.
 
 ### 🐛 Correções
-* Plano de manejo: editar um plano que já existia não salvava. Agora salva.
-* Contorno dos talhões: voltou a aparecer no mapa.
-* Letra branca: textos sumiam em celulares no modo escuro.
-* Duas compras na mesma mensagem: agora as duas são gravadas.
-* PDF do plano sai completo, e a etiqueta com QR code não sai mais em branco.
+* Compostagem: o registro agora é gravado no caderno.
 
-## [0.23.0] - 2026-12-20 - "Lembretes, ajudantes e a cooperativa de ponta a ponta"
+## [0.28.0] - 2026-12-20 - "Ajudantes no WhatsApp e registros com o seu SIM"
 
-O assistente passou a lembrar você das tarefas, a conversar com quem ajuda no sítio e a avisar sobre as ofertas da cooperativa.
+O assistente passou a conversar com quem ajuda no sítio e a confirmar tudo antes de gravar.
+
+### ✨ Novidades
+* Ajudantes: convide pelo WhatsApp quem trabalha com você. A pessoa registra do próprio número, na sua propriedade.
+* Cadastro pela conversa: sítio, localização e áreas são cadastrados direto no WhatsApp.
+* Demandas da cooperativa: da publicação à oferta aceita, com aviso no WhatsApp.
+
+### 🚀 Melhorias
+* Você confirma antes de gravar: plantio, manejo e colheita só entram no caderno depois do seu "sim", com a data e o local à vista.
+* Privacidade: a página pública do QR code não mostra o que não deve.
+
+### 🐛 Correções
+* O assistente não diz mais que salvou algo que não foi salvo.
+* Compra de máquina entra como despesa, não como insumo.
+
+## [0.27.0] - 2026-12-18 - "Lembretes na conversa"
+
+O assistente passou a lembrar você das tarefas.
 
 ### ✨ Novidades
 * Lembretes: peça na conversa ("me lembra de irrigar amanhã às 7") e receba o aviso na hora. Responda "já fiz" quando terminar.
-* Ajudantes: convide pelo WhatsApp quem trabalha com você. A pessoa registra do próprio número, na sua propriedade.
-* Cadastro pela conversa: sítio, localização e áreas são cadastrados direto no WhatsApp.
+
+### 🚀 Melhorias
+* Respostas mais rápidas, e previsão do tempo sem espera.
+* Se o assistente estiver fora do ar, sua mensagem fica guardada e é respondida depois.
+
+## [0.26.0] - 2026-12-14 - "Sua propriedade pela conversa e dados da organização"
+
+Mais controle sobre os seus dados, para quem produz e para quem coordena.
+
+### ✨ Novidades
 * Mude o nome e a localização da propriedade pela conversa.
-* Demandas da cooperativa: da publicação à oferta aceita, com aviso no WhatsApp.
 * Exportar dados da organização: a coordenação baixa, num arquivo só, o caderno de campo, os insumos e os planos de todos os produtores.
 * Termos de Uso e Política de Privacidade publicados no site, explicando o que é feito com os seus dados.
 
 ### 🚀 Melhorias
-* Você confirma antes de gravar: plantio, manejo e colheita só entram no caderno depois do seu "sim", com a data e o local à vista.
-* Respostas mais rápidas, e previsão do tempo sem espera.
-* Se o assistente estiver fora do ar, sua mensagem fica guardada e é respondida depois.
-* Privacidade: menos dados pessoais circulam entre os sistemas, e a página pública do QR code não mostra o que não deve.
-* Moçambique: datas de sementeira por região, fichas técnicas das variedades do IIAM, batata reno e o manual da doença de Newcastle nas aves.
+* Moçambique: datas de sementeira por região para a campanha 2026-27.
 
 ### 🐛 Correções
-* O assistente não diz mais que salvou algo que não foi salvo.
 * Plantio era gravado com quantidade zero.
-* Compra de máquina entra como despesa, não como insumo.
 
-## [0.22.0] - 2026-10-29 - "Seu caderno na conversa: consulta, PDF e criação de aves"
+## [0.25.0] - 2026-11-28 - "Mais conhecimento para Moçambique"
 
-Além de registrar, agora dá para perguntar. O assistente mostra o que está no caderno, soma e envia em PDF.
+O assistente ganhou fontes e vocabulário de Moçambique.
 
 ### ✨ Novidades
-* Consulte o caderno pelo WhatsApp: "o que colhi este mês?", com a soma por produto.
+* Fichas técnicas das variedades do IIAM, batata reno e o manual da doença de Newcastle nas aves.
+* Referências de sementeira por região.
+
+### 🚀 Melhorias
+* O assistente se apresenta e conversa com as palavras de cada país.
+* Criação de aves e rotina geral do sítio também entram na conversa.
+
+## [0.24.0] - 2026-10-29 - "Caderno em PDF e criação de aves"
+
+O caderno de campo agora chega pronto na conversa.
+
+### ✨ Novidades
 * Caderno de campo em PDF, enviado na própria conversa.
 * Criação de aves: registre e acompanhe lotes pelo WhatsApp.
 * Cultura nova no caderno vira sugestão para a Seção 2 do plano.
 
 ### 🚀 Melhorias
 * Aviso de registro repetido: o assistente pergunta antes de gravar a mesma coisa duas vezes.
+
+## [0.23.0] - 2026-10-24 - "Pergunte ao seu caderno"
+
+Além de registrar, agora dá para perguntar.
+
+### ✨ Novidades
+* Consulte o caderno pelo WhatsApp: "o que colhi este mês?", com a soma por produto.
+
+## [0.22.0] - 2026-10-19 - "Compras completas e alerta de insumo proibido"
+
+O assistente cuida melhor do que entra na sua produção.
+
+### 🚀 Melhorias
 * Compras: o assistente pergunta o tipo do insumo e o peso da embalagem quando faltam.
+* Alerta de insumo proibido na produção orgânica mais certeiro.
+
+### 🐛 Correções
+* O "sim" na confirmação agora grava de fato o registro.
 
 ## [0.21.0] - 2026-10-10 - "ManejoOrg em Moçambique"
 

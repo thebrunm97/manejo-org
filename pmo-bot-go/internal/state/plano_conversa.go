@@ -223,10 +223,10 @@ func (f *fluxoPlano) iniciar(ctx context.Context, body string) ProcessResult {
 		if c.comecada(c.secao()) {
 			verbo = "continuar"
 		}
-		fmt.Fprintf(&b, "\n\nResponda *SIM* para %s por *%s*, ou mande o *número* de outra parte.", verbo, c.secao().Nome)
+		fmt.Fprintf(&b, "\n\nResponda *SIM* para %s por *%s*, ou mande o *número* ou o *nome* de outra parte.", verbo, c.secao().Nome)
 	} else {
 		c.Secao = 0
-		b.WriteString("\n\nEstá tudo preenchido! Para ver ou mudar uma parte, mande o *número*.")
+		b.WriteString("\n\nEstá tudo preenchido! Para ver ou mudar uma parte, mande o *número* ou o *nome*.")
 	}
 	f.ir(StatePlanoMenu, c, b.String())
 	return ProcessResult{Success: true, Reason: "plano_menu"}
@@ -262,8 +262,8 @@ func (f *fluxoPlano) tratar(ctx context.Context, estado string, ctxFSM map[strin
 
 	switch estado {
 	case StatePlanoMenu:
-		if n, err := strconv.Atoi(resp); err == nil && n >= 1 && n <= len(secoesPlano) {
-			c.Secao, c.Puladas = n-1, nil
+		if i := escolheSecao(resp); i >= 0 {
+			c.Secao, c.Puladas = i, nil
 			return f.proxima(c, "")
 		}
 		switch {
@@ -291,6 +291,31 @@ func (f *fluxoPlano) tratar(ctx context.Context, estado string, ctxFSM map[strin
 		return f.responder(ctx, c, *p, resp, body)
 	}
 	return f.outroAssunto()
+}
+
+// Na lista das partes, o número (também por extenso, que é como chega o áudio)
+// ou o nome. Só a mensagem inteira: "vendi 10 kg" e "ver vendas" são outro assunto.
+var (
+	reAntesDaParte = regexp.MustCompile(`^(sim )?(eu )?(quero |vamos |vou |pode ser |prefiro |bora )?(comecar |continuar |preencher |mudar |ir |(fazer|ver|abrir) a (parte|secao) )?((para|pra|com|por|pela|pelo|de|da|do|a|o|as|os) )*((parte|secao|numero) )?((de|da|do|das|dos) )?`)
+	numerosDaParte = map[string]int{
+		"1": 0, "um": 0, "uma": 0, "primeira": 0, "2": 1, "dois": 1, "duas": 1, "segunda": 1, "3": 2, "tres": 2, "terceira": 2,
+		"4": 3, "quatro": 3, "quarta": 3, "5": 4, "cinco": 4, "quinta": 4, "ultima": 4,
+	}
+	reNumeroENome = regexp.MustCompile(`^[1-5] (\D+)$`)
+)
+
+// escolheSecao devolve a posição em secoesPlano, ou -1.
+func escolheSecao(resp string) int {
+	escolha := strings.TrimSuffix(resp[len(reAntesDaParte.FindString(resp)):], " por favor")
+	if i, ok := numerosDaParte[strings.TrimSuffix(escolha, " parte")]; ok {
+		return i
+	}
+	if n := reNumeroENome.FindStringSubmatch(escolha); n != nil { // "3 venda"
+		escolha = n[1]
+	}
+	return slices.IndexFunc(secoesPlano, func(s secaoPlano) bool {
+		return escolha == respostaCurta(s.Nome) || slices.Contains(s.Apelidos, escolha)
+	})
 }
 
 func pulaPergunta(resp string) bool {
