@@ -7,7 +7,7 @@ func TestDaCultura(t *testing.T) {
 	for cultura, nome := range map[string]string{
 		"Tomate Cereja": "Tomate", "Couve-flor": "Couve", "Cebolinha": "Folhas e temperos", "Cebola": "Cebola e alho",
 		"Morango": "Morango", "Moranga": "Abóbora e abobrinha", "Milho verde": "Milho-verde", "MILHO": "Milho",
-		"Feijão": "Feijão", "feijão-vagem": "Vagem e ervilha", "Mandioca": "Mandioca", "Mandioquinha-salsa": "Batata, inhame e cará",
+		"Feijão": "Feijão", "feijão-vagem": "Vagem e ervilha", "Mandioca": "Mandioca", "Mandioquinha-salsa": "Mandioquinha",
 		"Café+Banana+Pupunha": "Café", "Banana + café": "Banana", "Manga": "Abacate e manga",
 	} {
 		if r := DaCultura(cultura); r == nil || r.Nome != nome {

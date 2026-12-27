@@ -82,7 +82,7 @@ func TestEnviarVencidos(t *testing.T) {
 	}
 }
 
-// O aviso da cooperativa não é um lembrete pedido pelo produtor: vai como está.
+// O aviso da cooperativa e o resumo de sábado não são lembretes: vão como estão.
 func TestAvisoVaiSemMoldura(t *testing.T) {
 	agora := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
 	if got := TextoLembrete(supabase.Lembrete{Tipo: "aviso", Texto: "📢 *Nova demanda*", Quando: agora.Add(-time.Hour)}, agora); got != "📢 *Nova demanda*" {

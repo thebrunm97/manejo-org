@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Trash2, ChevronLeft, Save, AlertCircle, LayoutGrid, Pencil, Loader2, Map, Plus, FileText } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, converterPh, referenciaDaCultura, type MetodoFosforo, type MetodoPh } from '../../utils/referenciaSolo';
+import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, avisoDeRegiao, converterPh, referenciaDaCultura, ufDoSolo, type MetodoFosforo, type MetodoPh } from '../../utils/referenciaSolo';
 import { lerLaudoPdf, type AmostraLaudo } from '../../utils/lerLaudo';
 import { cn } from '../../utils/cn';
 import { culturaDoTalhao } from '../../utils/desenhoDoTalhao';
@@ -53,8 +53,9 @@ interface TalhaoDetailsDrawerProps {
     onEditMap?: () => void;
     /** Plano Pro: preenche a análise lendo o laudo em PDF. */
     podeLerLaudo?: boolean;
-    /** As faixas de solo são de outra região. */
-    avisoRegiao?: string | null;
+    /** Onde fica a propriedade: escolhe a tabela de solo do estado. */
+    uf?: string | null;
+    pais?: string | null;
     /** NDVI médio medido para este talhão, quando a camada NDVI foi consultada. */
     ndvi?: { ndvi: number | null; status: string };
 }
@@ -65,7 +66,7 @@ const dadosDoCabecalho = (t: Talhao) => ({
 });
 
 const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
-    open, onClose, talhao, onDeleteCanteiro, onUpdateCanteiro, onCreateCanteiros, onDeleteTalhao, onUpdateTalhao, onEditMap, podeLerLaudo = false, avisoRegiao, ndvi
+    open, onClose, talhao, onDeleteCanteiro, onUpdateCanteiro, onCreateCanteiros, onDeleteTalhao, onUpdateTalhao, onEditMap, podeLerLaudo = false, uf, pais, ndvi
 }) => {
     const [tabIndex, setTabIndex] = useState(0);
     // No celular o card mostra resumo e ação; abas e conteúdo abrem sob demanda.
@@ -276,7 +277,9 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
     if (!talhao) return null;
 
-    const referencia = referenciaDaCultura(talhao.cultura);
+    const ufSolo = ufDoSolo(uf, pais);
+    const referencia = referenciaDaCultura(talhao.cultura, ufSolo);
+    const avisoRegiao = avisoDeRegiao(talhao.cultura, uf, pais);
     const phConvertido = metodoPh && converterPh(formData.ph, metodoPh);
     const estruturas = talhao.canteiros ?? [];
     const ph = talhao.ph_agua || talhao.ph_solo;
@@ -512,8 +515,8 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
                                 <ul className="divide-y divide-stone-200 border-y border-stone-200">
                                     {[
-                                        { l: 'pH do solo', v: formData.ph, u: metodoPh === 'agua' ? 'em água' : metodoPh === 'cacl2' ? 'CaCl₂' : '', s: avaliarPh(formData.ph, metodoPh, talhao.cultura) },
-                                        { l: 'Saturação por bases (V%)', v: formData.v_percent, u: '%', s: avaliarV(formData.v_percent, talhao.cultura) },
+                                        { l: 'pH do solo', v: formData.ph, u: metodoPh === 'agua' ? 'em água' : metodoPh === 'cacl2' ? 'CaCl₂' : '', s: avaliarPh(formData.ph, metodoPh, talhao.cultura, ufSolo) },
+                                        { l: 'Saturação por bases (V%)', v: formData.v_percent, u: '%', s: avaliarV(formData.v_percent, talhao.cultura, ufSolo) },
                                         { l: 'Matéria orgânica', v: formData.materia_organica, u: '%', s: avaliarMateriaOrganica(formData.materia_organica) },
                                         { l: 'Fósforo', v: formData.fosforo, u: 'mg/dm³', s: avaliarFosforo(formData.fosforo, metodoP, formData.teor_argila, talhao.cultura) }
                                     ].map(m => (
@@ -534,7 +537,7 @@ const TalhaoDetailsDrawer: React.FC<TalhaoDetailsDrawerProps> = ({
 
                                 <p className="text-xs leading-relaxed text-stone-600">
                                     {referencia
-                                        ? <>Faixas para <strong>{referencia.nome}</strong>. Fonte: manual de Minas Gerais (5ª Aproximação); pH: {referencia.fontePh}. Fósforo: {metodoP === 'resina' ? 'método resina, Boletim 100 (IAC)' : 'método Mehlich-1, manual de Minas'}. Matéria orgânica: classe geral, igual para todas as culturas.</>
+                                        ? <>Faixas para <strong>{referencia.nome}</strong>. V%: {referencia.fonteV}; pH: {referencia.fontePh}. Fósforo: {metodoP === 'resina' ? 'método resina, Boletim 100 (IAC)' : 'método Mehlich-1, manual de Minas'}. Matéria orgânica: classe geral, igual para todas as culturas.</>
                                         : <>Para comparar com o ideal, toque em Editar e informe a cultura do talhão. {talhao.cultura && 'Ainda não temos referência para todas as culturas.'}</>}
                                 </p>
                                 {referencia && avisoRegiao && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-950">{avisoRegiao}</p>}
