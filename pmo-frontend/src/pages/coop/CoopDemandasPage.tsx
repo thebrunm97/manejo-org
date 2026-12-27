@@ -159,12 +159,12 @@ const CoopDemandasPage: React.FC = () => {
                                     </td>
                                     <td className="px-3 py-4 lg:min-w-52">
                                         <span className="text-sm tabular-nums text-slate-800"><strong>{numero(aceita)}</strong> de {numero(total)} {demanda.unidade}</span>
-                                        <span aria-hidden className="mt-1.5 block h-3 w-full border border-agro-floresta bg-white">
-                                            <span className="block h-full bg-agro-ouro" style={{ width: `${parte * 100}%` }} />
+                                        <span aria-hidden className="mt-1.5 block h-2.5 w-full overflow-hidden rounded-full bg-stone-200">
+                                            <span className="block h-full rounded-full bg-emerald-700" style={{ width: `${parte * 100}%` }} />
                                         </span>
                                     </td>
-                                    <td className="px-3 py-4 tabular-nums text-slate-800" data-rotulo="Entrega">{formatarPrazo(demanda.data_entrega)}</td>
-                                    <td className={`px-3 py-4 font-semibold ${encerrada ? 'text-slate-600' : 'text-agro-floresta'}`} data-rotulo="Situação">{SITUACAO[demanda.status]}</td>
+                                    <td className="px-3 py-4 tabular-nums text-stone-800" data-rotulo="Entrega">{formatarPrazo(demanda.data_entrega)}</td>
+                                    <td className={`px-3 py-4 font-semibold ${encerrada ? 'text-stone-500' : 'text-emerald-800'}`} data-rotulo="Situação">{SITUACAO[demanda.status]}</td>
                                     <td className="px-3 py-4 text-right">
                                         <button type="button" data-guia="demandas-ofertas" onClick={() => setDemandaOfertas(demanda)} className={`${botaoSecundario} w-full whitespace-nowrap lg:w-auto`}>Ver ofertas</button>
                                     </td>

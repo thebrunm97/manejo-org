@@ -64,29 +64,31 @@ const TraceabilityPage: React.FC = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-[var(--editorial-paper)] flex flex-col items-center justify-center p-6 text-center bg-grain">
-                <Loader2 className="w-12 h-12 text-[var(--editorial-forest)] animate-spin mb-4" />
-                <p className="text-[var(--editorial-forest)] font-serif-editorial italic text-lg animate-pulse">Semeando informações...</p>
+            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+                <Loader2 className="w-10 h-10 text-emerald-700 animate-spin mb-3" />
+                <p className="text-stone-600 text-sm font-medium">Carregando informações do lote...</p>
             </div>
         );
     }
 
     if (error || !data) {
         return (
-            <div className="min-h-screen bg-[var(--editorial-paper)] flex flex-col items-center justify-center p-8 text-center bg-grain">
-                <div className="w-24 h-24 bg-[var(--editorial-soil)]/10 text-[var(--editorial-soil)] rounded-full flex items-center justify-center mb-8 border border-[var(--editorial-soil)]/20 shadow-sm">
-                    <AlertCircle size={48} strokeWidth={1.5} />
+            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+                <div className="max-w-sm w-full bg-white rounded-2xl border border-stone-200 p-8">
+                    <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-red-200">
+                        <AlertCircle size={32} />
+                    </div>
+                    <h1 className="font-outfit text-2xl font-bold text-stone-900 mb-2">Lote não localizado</h1>
+                    <p className="text-sm text-stone-600 mb-6 leading-relaxed">
+                        Não conseguimos encontrar a história deste alimento para o código <span className="font-mono font-bold text-stone-900">{codigoLote}</span>.
+                    </p>
+                    <button 
+                        onClick={() => window.location.reload()}
+                        className="w-full min-h-11 px-6 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-sm font-semibold transition-colors"
+                    >
+                        Tentar Novamente
+                    </button>
                 </div>
-                <h1 className="text-3xl font-serif-editorial text-[var(--editorial-forest)] mb-4">Lote não localizado</h1>
-                <p className="text-[var(--editorial-soil)] font-sans-editorial mb-10 max-w-sm mx-auto leading-relaxed">
-                    Não conseguimos encontrar a história deste alimento para o código <span className="font-bold">{codigoLote}</span>.
-                </p>
-                <button 
-                    onClick={() => window.location.reload()}
-                    className="px-10 py-4 bg-[var(--editorial-forest)] text-white rounded-full font-sans-editorial font-bold text-sm tracking-widest uppercase hover:bg-[var(--editorial-forest)]/90 transition-all shadow-lg hover:shadow-xl"
-                >
-                    Tentar Novamente
-                </button>
             </div>
         );
     }
@@ -95,138 +97,105 @@ const TraceabilityPage: React.FC = () => {
     const modalidade = MODALIDADES[propriedade.modalidade_predominante] ?? 'Não informado';
 
     return (
-        <div className="min-h-screen bg-[var(--editorial-paper)] font-sans-editorial text-[var(--editorial-soil)] selection:bg-[var(--editorial-accent)] selection:text-[var(--editorial-forest)] bg-grain overflow-x-hidden">
-            
-            {/* 1. HERO SECTION: Aesthetic product statement */}
-            <header className="relative pt-24 pb-40 px-8 overflow-hidden">
-                {/* Decorative Elements */}
-                <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--editorial-forest)]/5 rounded-full blur-[100px] -mr-48 -mt-48" />
-                <div className="absolute bottom-0 left-0 w-80 h-80 bg-[var(--editorial-clay)]/5 rounded-full blur-[80px] -ml-40 -mb-40" />
-
-                <RevealSection className="max-w-3xl mx-auto text-center relative z-10">
-                    <div className="inline-block px-4 py-1.5 mb-8 border border-[var(--editorial-forest)]/20 rounded-full text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--editorial-forest)]">
+        <div className="min-h-screen bg-slate-50 font-sans text-stone-900 overflow-x-hidden">
+            {/* 1. Cabeçalho */}
+            <header className="border-b border-stone-200 bg-white py-12 px-4 sm:px-8">
+                <RevealSection className="max-w-3xl mx-auto text-center">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1 mb-4 border border-emerald-200 bg-emerald-50 rounded-full text-xs font-bold uppercase tracking-wider text-emerald-800">
                         Origem Registrada
                     </div>
                     
-                    <h1 className="text-6xl md:text-8xl font-serif-editorial text-[var(--editorial-forest)] leading-[0.9] tracking-tighter mb-8">
-                        {lote.cultura} <br />
-                        <span className="italic font-light opacity-80">da nossa terra</span>
+                    <h1 className="font-outfit text-4xl sm:text-5xl font-bold text-stone-900 tracking-tight mb-3">
+                        {lote.cultura}
                     </h1>
                     
-                    <div className="flex items-center justify-center gap-6 mt-12 text-[var(--editorial-soil)] opacity-70">
-                        <div className="flex items-center gap-2">
-                            <Calendar size={18} />
-                            <span className="text-xs font-bold tracking-widest uppercase">Colheita: {formatDateBR(lote.data_colheita, { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
-                        </div>
+                    <div className="flex items-center justify-center gap-2 text-stone-600 text-sm font-medium">
+                        <Calendar size={16} className="text-emerald-700" />
+                        <span>Colheita: {formatDateBR(lote.data_colheita, { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
                     </div>
                 </RevealSection>
             </header>
 
-            {/* 2. PRODUCT STORY: Detailed ID */}
-            <main className="relative z-20 max-w-4xl mx-auto px-8 -mt-24 pb-24">
-                
-                <RevealSection className="grid md:grid-cols-12 gap-12 items-start">
-                    
-                    {/* Left side: The Lote Badge */}
-                    <div className="md:col-span-5 bg-[var(--editorial-white)] p-12 rounded-3xl border border-[var(--editorial-soil)]/10 shadow-2xl shadow-[var(--editorial-soil)]/5 relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--editorial-accent)]/20 rounded-full blur-3xl -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-1000" />
+            {/* 2. Detalhes do lote e propriedade */}
+            <main className="max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-10">
+                <RevealSection className="grid md:grid-cols-12 gap-5 items-stretch">
+                    {/* Identificador do Lote */}
+                    <div className="md:col-span-5 bg-white p-6 rounded-2xl border border-stone-200 flex flex-col">
+                        <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl flex items-center justify-center mb-5">
+                            <Sprout size={24} />
+                        </div>
+                        <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-1">Identificador Único</p>
+                        <h2 className="font-outfit text-2xl font-bold text-stone-900 mb-5 break-words">{lote.codigo_lote}</h2>
                         
-                        <div className="relative z-10">
-                            <div className="w-16 h-16 bg-[var(--editorial-forest)] text-[var(--editorial-accent)] rounded-2xl flex items-center justify-center mb-8 rotate-3 shadow-lg group-hover:rotate-0 transition-transform">
-                                <Sprout size={32} />
-                            </div>
-                            <p className="text-[10px] font-bold text-[var(--editorial-soil)]/40 uppercase tracking-[0.4em] mb-2">Identificador Único</p>
-                            <h2 className="text-4xl font-serif-editorial text-[var(--editorial-forest)] mb-6">{lote.codigo_lote}</h2>
-                            
-                            <div className="space-y-4 pt-6 border-t border-[var(--editorial-soil)]/5">
-                                <div className="flex justify-between items-center">
-                                    <span className="text-[11px] font-bold text-[var(--editorial-soil)]/50 uppercase tracking-widest">Variedade</span>
-                                    <span className="text-sm font-bold text-[var(--editorial-forest)] underline decoration-[var(--editorial-accent)] decoration-2 underline-offset-4">{lote.cultura}</span>
-                                </div>
-                            </div>
+                        <div className="mt-auto pt-4 border-t border-stone-200 flex justify-between items-center text-sm">
+                            <span className="font-medium text-stone-500">Variedade</span>
+                            <span className="font-semibold text-stone-900">{lote.cultura}</span>
                         </div>
                     </div>
 
-                    {/* Right side: Farm feature */}
-                    <div className="md:col-span-7 pt-8 md:pt-16">
-                        <div className="flex items-start gap-4 mb-6">
-                            <MapPin className="text-[var(--editorial-clay)] shrink-0" size={28} />
-                            <div>
-                                <p className="text-xs font-bold text-[var(--editorial-clay)] uppercase tracking-[0.3em] mb-1">Produzido no Coração de</p>
-                                <h3 className="text-3xl font-serif-editorial text-[var(--editorial-forest)] leading-none">
-                                    {propriedade.cidade}{propriedade.cidade && propriedade.uf ? ', ' : ''}{propriedade.uf}
-                                    {!propriedade.cidade && !propriedade.uf && 'Localização não informada'}
-                                </h3>
+                    {/* Propriedade */}
+                    <div className="md:col-span-7 bg-white p-6 rounded-2xl border border-stone-200 flex flex-col justify-between">
+                        <div>
+                            <div className="flex items-start gap-3 mb-4">
+                                <div className="p-2.5 rounded-xl bg-stone-100 text-emerald-700 shrink-0">
+                                    <MapPin size={20} />
+                                </div>
+                                <div>
+                                    <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-0.5">Local de Produção</p>
+                                    <h3 className="font-outfit text-2xl font-bold text-stone-900 leading-tight">
+                                        {propriedade.cidade}{propriedade.cidade && propriedade.uf ? ', ' : ''}{propriedade.uf}
+                                        {!propriedade.cidade && !propriedade.uf && 'Localização não informada'}
+                                    </h3>
+                                </div>
                             </div>
+                            <p className="text-sm leading-relaxed text-stone-600 border-l-2 border-emerald-700/30 pl-4 py-1">
+                                "Aqui, cada semente é cuidada com o respeito que a natureza exige."
+                            </p>
                         </div>
-                        <p className="text-lg leading-relaxed text-[var(--editorial-soil)]/80 italic font-serif-editorial border-l-2 border-[var(--editorial-clay)]/20 pl-6 py-2">
-                           "Aqui, cada semente é cuidada com o respeito que a natureza exige."
-                        </p>
                         
-                        <div className="mt-8 flex gap-4">
-                             <div className="flex-1 bg-[var(--editorial-white)] p-4 rounded-2xl border border-[var(--editorial-soil)]/5 shadow-sm">
-                                 <p className="text-[9px] font-bold text-[var(--editorial-soil)]/40 uppercase tracking-widest mb-1">Manejo informado pelo produtor</p>
-                                 <p className="text-sm font-bold text-[var(--editorial-forest)]">{modalidade}</p>
-                             </div>
+                        <div className="mt-5 bg-stone-50 p-4 rounded-xl border border-stone-200">
+                            <p className="text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-0.5">Manejo informado pelo produtor</p>
+                            <p className="text-sm font-bold text-stone-900">{modalidade}</p>
                         </div>
                     </div>
                 </RevealSection>
 
-                {/* 3. TIMELINE: The journey Infographic */}
-                <section className="mt-32">
-                    <RevealSection className="text-center mb-20">
-                        <h4 className="text-sm font-bold text-[var(--editorial-clay)] uppercase tracking-[0.5em] mb-4">Crônica da Terra</h4>
-                        <h2 className="text-5xl font-serif-editorial text-[var(--editorial-forest)]">História do Cultivo</h2>
+                {/* 3. História do Cultivo */}
+                <section>
+                    <RevealSection className="mb-6">
+                        <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-1">Histórico</p>
+                        <h2 className="font-outfit text-2xl sm:text-3xl font-bold text-stone-900">História do Cultivo</h2>
                     </RevealSection>
 
-                    <div className="relative">
-                        {/* The Vertical Dashed Line */}
-                        <div className="absolute left-8 md:left-1/2 top-0 bottom-0 w-px border-l border-dashed border-[var(--editorial-soil)]/20 md:-translate-x-1/2" />
-
-                        <div className="space-y-24 relative">
-                            {historico_manejo && historico_manejo.map((item, index) => (
-                                <RevealSection key={index} className={cn(
-                                    "flex flex-col md:flex-row items-center gap-8 md:gap-0",
-                                    index % 2 === 0 ? "" : "md:flex-row-reverse"
-                                )}>
-                                    {/* Content side */}
-                                    <div className={cn(
-                                        "w-full md:w-[45%] pl-20 md:pl-0",
-                                        index % 2 === 0 ? "md:text-right md:pr-16" : "md:text-left md:pl-16"
-                                    )}>
-                                        <p className="text-xs font-bold text-[var(--editorial-clay)] mb-2 tracking-widest">{formatDateBR(item.data, { day: '2-digit', month: '2-digit', year: 'numeric' })}</p>
-                                        <h5 className="text-2xl font-serif-editorial text-[var(--editorial-forest)] mb-2">{item.atividade}</h5>
-                                        <p className="text-sm text-[var(--editorial-soil)]/60 font-medium italic">"{item.produto}"</p>
-                                    </div>
-
-                                    {/* Central dot */}
-                                    <div className="absolute left-8 md:left-1/2 -ml-2.5 md:-ml-2.5 w-5 h-5 rounded-full bg-[var(--editorial-paper)] border-2 border-[var(--editorial-forest)] z-30 shadow-[0_0_0_8px_var(--editorial-paper)]" />
-
-                                    {/* Empty Spacer side */}
-                                    <div className="hidden md:block md:w-[45%]" />
-                                </RevealSection>
-                            ))}
-                        </div>
+                    <div className="space-y-3">
+                        {historico_manejo && historico_manejo.map((item, index) => (
+                            <RevealSection key={index} className="grid grid-cols-1 sm:grid-cols-[130px_1fr] gap-1 sm:gap-5 items-start">
+                                <time className="text-xs font-semibold text-stone-500 sm:pt-4">
+                                    {formatDateBR(item.data, { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                </time>
+                                <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
+                                    <h3 className="font-outfit text-lg font-bold text-stone-900">{item.atividade}</h3>
+                                    <p className="mt-1 text-sm text-stone-600">{item.produto}</p>
+                                </div>
+                            </RevealSection>
+                        ))}
                     </div>
                 </section>
 
-                {/* 4. FINAL GUARANTEE: Editorial Footer */}
-                <RevealSection className="mt-40 p-16 bg-[var(--editorial-forest)] text-white rounded-[3rem] relative overflow-hidden text-center">
-                    <Quote className="absolute top-12 left-12 text-white/5" size={120} />
-                    <div className="relative z-10 max-w-2xl mx-auto">
-                        <div className="w-16 h-16 bg-[var(--editorial-accent)] text-[var(--editorial-forest)] rounded-full flex items-center justify-center mx-auto mb-8 shadow-xl">
-                            <Leaf size={32} />
-                        </div>
-                        <h2 className="text-3xl font-serif-editorial mb-6">Do Campo até Você</h2>
-                        <p className="text-lg text-white/70 font-serif-editorial leading-relaxed italic mb-12">
-                            As informações desta página foram registradas pelo produtor no Manejo<span className="text-agro-ouro">Org</span>. Elas mostram a história do cultivo e não substituem o certificado orgânico.
-                        </p>
-                        <div className="pt-8 border-t border-white/10 flex flex-col items-center gap-2">
-                             <p className="text-[10px] font-bold uppercase tracking-[0.4em] opacity-40">Manejo<span className="text-agro-ouro">Org</span> Platform v0.15</p>
-                        </div>
+                {/* 4. Rodapé informativo */}
+                <RevealSection className="p-6 sm:p-8 bg-white border border-stone-200 rounded-2xl text-center">
+                    <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <Leaf size={24} />
                     </div>
+                    <h2 className="font-outfit text-xl font-bold text-stone-900 mb-2">Do Campo até Você</h2>
+                    <p className="text-sm text-stone-600 leading-relaxed max-w-xl mx-auto mb-4">
+                        <Quote className="inline-block w-4 h-4 text-stone-400 mr-1 -mt-0.5" aria-hidden />
+                        As informações desta página foram registradas pelo produtor no Manejo<span className="font-bold text-emerald-700">ORG</span>. Elas mostram a história do cultivo e não substituem o certificado orgânico.
+                    </p>
+                    <p className="text-xs font-semibold text-stone-500">
+                        Manejo<span className="text-emerald-700">ORG</span>
+                    </p>
                 </RevealSection>
-
             </main>
         </div>
     );

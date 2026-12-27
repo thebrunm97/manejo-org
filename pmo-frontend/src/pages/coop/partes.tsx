@@ -23,21 +23,21 @@ export const CabecalhoOrganizacao: React.FC<CabecalhoProps> = ({ slug, organizac
     const { navigateTo } = useAppNavigation();
     return (
         <header className="mb-6">
-            <button type="button" onClick={() => navigateTo(SCREENS.COOP_ORGANIZACOES)} className={cn('-ml-1 inline-flex min-h-11 items-center gap-2 px-1 text-sm font-medium text-slate-700 hover:text-agro-floresta', foco)}>
+            <button type="button" onClick={() => navigateTo(SCREENS.COOP_ORGANIZACOES)} className={cn('-ml-1 inline-flex min-h-11 items-center gap-2 px-1 text-sm font-semibold text-stone-700 hover:text-emerald-700 transition-colors', foco)}>
                 <ArrowLeft size={16} aria-hidden /> Todas as organizações
             </button>
-            <h1 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-agro-floresta [overflow-wrap:anywhere] md:text-[2rem]">
+            <h1 className="mt-1 font-outfit text-2xl font-bold leading-tight tracking-tight text-stone-900 [overflow-wrap:anywhere] md:text-[2rem]">
                 {organizacao?.nome ?? 'Carregando…'}
             </h1>
-            <p className="mt-1 text-sm text-slate-700">
+            <p className="mt-1 text-sm text-stone-600">
                 {organizacao && `${nomeDoTipo[organizacao.tipo] ?? 'Organização'}, ${organizacao.cnpj ? `CNPJ ${organizacao.cnpj}` : 'sem CNPJ cadastrado'}`}
             </p>
-            <nav aria-label="Partes da organização" data-guia="org-abas" className="mt-5 flex border-b border-slate-300">
+            <nav aria-label="Partes da organização" data-guia="org-abas" className="mt-5 flex border-b border-stone-200">
                 {ABAS.map(a => (
                     <button key={a.id} type="button" aria-current={a.id === aba ? 'page' : undefined}
                         onClick={() => navigateTo(a.tela, { slug })}
-                        className={cn('-mb-px min-h-11 flex-1 border-b-[3px] px-3 text-base font-semibold sm:flex-none sm:px-5', foco,
-                            a.id === aba ? 'border-agro-ouro text-agro-floresta' : 'border-transparent text-slate-600 hover:text-agro-floresta')}>
+                        className={cn('-mb-px min-h-11 flex-1 border-b-[3px] px-3 text-base font-semibold transition-colors sm:flex-none sm:px-5', foco,
+                            a.id === aba ? 'border-emerald-700 text-emerald-800' : 'border-transparent text-stone-600 hover:text-stone-900')}>
                         {a.nome}
                     </button>
                 ))}
@@ -63,15 +63,15 @@ export const Janela: React.FC<JanelaProps> = ({ titulo, descricao, onClose, chil
     }, [onClose]);
 
     return createPortal(
-        <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-stone-900/50 sm:items-center sm:p-4">
             <div role="dialog" aria-modal="true" aria-labelledby="titulo-janela"
-                className={cn('max-h-[92dvh] w-full overflow-y-auto rounded-t-xl bg-white shadow-xl sm:rounded-lg', larga ? 'sm:max-w-2xl' : 'sm:max-w-lg')}>
-                <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                className={cn('max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl border border-stone-200 bg-white shadow-xl sm:rounded-2xl', larga ? 'sm:max-w-2xl' : 'sm:max-w-lg')}>
+                <div className="flex items-start justify-between gap-3 border-b border-stone-200 px-5 py-4">
                     <div className="min-w-0">
-                        <h2 id="titulo-janela" className="text-xl font-bold text-agro-floresta [overflow-wrap:anywhere]">{titulo}</h2>
-                        {descricao && <p className="mt-0.5 text-sm text-slate-700">{descricao}</p>}
+                        <h2 id="titulo-janela" className="font-outfit text-xl font-bold text-stone-900 [overflow-wrap:anywhere]">{titulo}</h2>
+                        {descricao && <p className="mt-0.5 text-sm text-stone-600">{descricao}</p>}
                     </div>
-                    <button type="button" onClick={onClose} aria-label="Fechar" className={cn('-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100', foco)}>
+                    <button type="button" onClick={onClose} aria-label="Fechar" className={cn('-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100', foco)}>
                         <X size={20} aria-hidden />
                     </button>
                 </div>

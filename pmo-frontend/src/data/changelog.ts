@@ -34,6 +34,12 @@ export const changelogData: ChangelogEntry[] = [
                 ]
             },
             {
+                type: "Improvements",
+                items: [
+                    "Telas de Cooperativa, Rastreabilidade pública e páginas legais alinhadas ao visual limpo da tela de talhões."
+                ]
+            },
+            {
                 type: "Fixes",
                 items: [
                     "Dados da Propriedade: as alterações não eram salvas. Agora são."
