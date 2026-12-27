@@ -599,6 +599,231 @@ const AbateMz: Arte = ({ f }) => (
   </>
 );
 
+// Compostagem: pilha de composto em camadas com termômetro e joaninha andando em marcha real (tripé alternado).
+// Cada perna apoiada fica parada no ponto de contato sobre o morro enquanto o corpo passa por cima;
+// depois levanta em arco e dá o passo à frente. Nada escorrega nem volta.
+const topoPilha = (x: number) => 1265 + 430 * Math.pow((x - 540) / 620, 2) + 10 * Math.sin(x / 72);
+const arcoPilha = (desl: number, base = 1920) =>
+  `M-40 ${base}L${Array.from({ length: 60 }, (_, i) => {
+    const x = -40 + (1160 * i) / 59;
+    return `${x.toFixed(1)} ${(topoPilha(x) + desl).toFixed(1)}`;
+  }).join("L")}L1120 ${base}Z`;
+
+const Joaninha: React.FC<{ f: number }> = ({ f }) => {
+  const x0 = 115;
+  const vel = 1.38; // px/quadro: sobe da encosta esquerda até o cume em ~11s
+  const ciclo = 30; // quadros por ciclo completo de marcha
+  const passo = vel * ciclo;
+  const bx = x0 + vel * f;
+  const byChao = topoPilha(bx);
+  const decl = (topoPilha(bx + 3) - topoPilha(bx - 3)) / 6;
+  const ang = Math.atan(decl);
+  const cos = Math.cos(ang);
+  const sin = Math.sin(ang);
+  // normal apontando para fora (para cima da superfície da pilha)
+  const nx = sin;
+  const ny = -cos;
+  // micro-cadência vertical acompanhando cada pisada (sem balançar para trás)
+  const cadencia = 2.6 * Math.abs(Math.sin((Math.PI * f) / (ciclo / 2)));
+  const altCorpo = 41 + cadencia;
+  const cx = bx + nx * altCorpo;
+  const cy = byChao + ny * altCorpo;
+
+  const perna = (offX: number, fase: number, fundo: boolean) => {
+    const u = f / ciclo + fase;
+    const k = Math.floor(u);
+    const t = u - k;
+    let xPe: number;
+    let levanta = 0;
+    if (t < 0.5) {
+      // fase de apoio: o pé fica fixo no mesmo ponto da pilha enquanto o corpo avança
+      xPe = x0 + (k + 0.25) * passo + offX;
+    } else {
+      // fase de balanço: levanta em arco e avança até o próximo apoio
+      const p = (t - 0.5) * 2;
+      const e = 0.5 - 0.5 * Math.cos(Math.PI * p);
+      xPe = x0 + (k + 0.25 + e) * passo + offX;
+      levanta = 22 * Math.sin(Math.PI * p);
+    }
+    const yChao = topoPilha(xPe);
+    const dPe = (topoPilha(xPe + 2) - topoPilha(xPe - 2)) / 4;
+    const aPe = Math.atan(dPe);
+    const px = xPe + Math.sin(aPe) * levanta;
+    const py = yChao - Math.cos(aPe) * levanta;
+    // quadril preso ao ventre escuro (alinhado ao scale 1.22 do corpo)
+    const qx = cx + cos * (offX * 0.85) - nx * 12;
+    const qy = cy + sin * (offX * 0.85) - ny * 12;
+    // joelho articulado logo abaixo da borda do casco: traseira dobra para trás, dianteira para frente
+    const dirJoelho = offX > 10 ? 11 : offX < -10 ? -11 : 3;
+    const mx = (qx + px) / 2 + nx * 10 + cos * dirJoelho;
+    const my = (qy + py) / 2 + ny * 10 + sin * dirJoelho;
+    return (
+      <path
+        key={`${offX}-${fundo ? "b" : "f"}`}
+        d={`M${qx.toFixed(1)} ${qy.toFixed(1)}L${mx.toFixed(1)} ${my.toFixed(1)}L${px.toFixed(1)} ${py.toFixed(1)}`}
+        stroke={COR.noite}
+        strokeWidth={fundo ? 5.5 : 7}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        opacity={fundo ? 0.55 : 0.96}
+      />
+    );
+  };
+
+  const antena = 6 * Math.sin(f / 11);
+  return (
+    <g>
+      {/* sombra projetada sob a joaninha seguindo a superfície da pilha */}
+      <g transform={`translate(${bx.toFixed(1)} ${(byChao + 4).toFixed(1)}) rotate(${((ang * 180) / Math.PI).toFixed(2)})`}>
+        <ellipse cx={2} cy={0} rx={68} ry={10} fill={COR.noite} opacity={0.32} />
+      </g>
+      {/* pernas do lado de trás (fases opostas) */}
+      {perna(-34, 0.5, true)}
+      {perna(2, 0, true)}
+      {perna(36, 0.5, true)}
+      {/* pernas da frente saindo por baixo da borda do casco (tripé alternado real) */}
+      {perna(-34, 0, false)}
+      {perna(2, 0.5, false)}
+      {perna(36, 0, false)}
+      {/* corpo alinhado à tangente da curva */}
+      <g transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${((ang * 180) / Math.PI).toFixed(2)}) scale(1.22)`}>
+        {/* antenas tateando suavemente para frente */}
+        <path d={`M54 -8Q74 ${-26 + antena} 84 ${-20 + antena}`} stroke={COR.noite} strokeWidth={3.6} fill="none" strokeLinecap="round" />
+        <path d={`M56 -2Q76 ${-12 - antena * 0.6} 88 ${-6 - antena * 0.6}`} stroke={COR.noite} strokeWidth={3.2} fill="none" strokeLinecap="round" opacity={0.75} />
+        <circle cx={85} cy={-20 + antena} r={3.5} fill={COR.noite} />
+        {/* cabeça e pronoto */}
+        <path d="M34 4C34 -28 60 -26 62 0C62 12 48 16 34 12Z" fill={COR.noite} />
+        <ellipse cx={45} cy={-11} rx={6} ry={4.5} fill={COR.creme} opacity={0.9} />
+        <circle cx={55} cy={-5} r={2.6} fill={COR.creme} />
+        {/* ventre escuro sob o élitro */}
+        <path d="M-54 6Q0 17 44 10Q0 4 -54 6Z" fill={COR.noite} />
+        {/* casco (élitro) com sombra na borda inferior e luz no dorso seguindo o próprio contorno */}
+        <path d="M-58 6C-56 -36 -18 -54 22 -44C40 -40 44 -16 42 8Q-8 14 -58 6Z" fill={COR.telha} />
+        <path d="M-58 6C-54 -4 -8 4 42 8C42 12 -8 16 -58 6Z" opacity={0.48} filter="url(#g-vinho)" />
+        <path d="M-40 -26C-22 -46 10 -46 28 -36C12 -30 -18 -24 -40 -26Z" opacity={0.5} filter="url(#g-sol)" />
+        {/* pintinhas características */}
+        {[[-36, -6, 9], [-14, -28, 10.5], [14, -26, 9.5], [-6, -5, 8.5], [22, -6, 8]].map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y} r={r} fill={COR.noite} />
+        ))}
+      </g>
+    </g>
+  );
+};
+
+const Compostagem: Arte = ({ f }) => (
+  <>
+    {/* vapor morno subindo continuamente (apenas para cima, sem ir e voltar) */}
+    {[
+      { x: 350, off: 0.05, amp: 18 },
+      { x: 470, off: 0.35, amp: 22 },
+      { x: 565, off: 0.68, amp: 16 },
+      { x: 645, off: 0.22, amp: 20 },
+    ].map((v, i) => {
+      const t = (v.off + f / 108) % 1;
+      const yBase = topoPilha(v.x) - 18;
+      const y = yBase - t * 235;
+      const op = Math.sin(Math.PI * t);
+      const d = `M${v.x} ${y + 72}C${v.x - v.amp} ${y + 48} ${v.x + v.amp} ${y + 22} ${v.x - 4} ${y}`;
+      return (
+        <g key={i}>
+          <path d={d} stroke={COR.madeira} strokeWidth={18} strokeLinecap="round" fill="none" opacity={0.14 * op} />
+          <path d={d} stroke={COR.creme} strokeWidth={11} strokeLinecap="round" fill="none" opacity={0.78 * op} />
+        </g>
+      );
+    })}
+
+    {/* folhas e galhos saindo pelas laterais da pilha */}
+    <g transform={`rotate(${1.5 * Math.sin(f / 18)} 150 1560)`}>
+      <Folha x={150} y={1560} giro={-58} alt={180} larg={54} cor="folha" escura="noite" nervos={4} />
+    </g>
+    <g transform={`rotate(${1.4 * Math.sin(f / 20 + 1)} 955 1545)`}>
+      <Folha x={955} y={1545} giro={52} alt={195} larg={58} cor="mata" escura="noite" nervos={4} />
+    </g>
+
+    {/* termômetro de compostagem cravado no núcleo quente da pilha */}
+    <g transform={`translate(782 1318) rotate(20) scale(${salto(f, -8)})`}>
+      {/* haste */}
+      <Forma d="M-12 -140H12V240H-12Z" cor="ceu" escura="azul" clara="creme" sombra="lado" />
+      {/* mostrador */}
+      <path d={oval(10, -210, 128)} fill="#000" filter="url(#g-terra)" opacity={0.42} />
+      <Forma d={oval(0, -220, 126)} cor="brasa" escura="telha" clara="sol" />
+      <Papel d={oval(0, -220, 102)} cor="#fff6dd" relevo={0.35} fibra={0.14} />
+      {/* arco de zona quente (50–65°C) */}
+      <path d="M22 -306A86 86 0 0 1 84 -216" stroke={COR.telha} strokeWidth={13} strokeLinecap="round" fill="none" opacity={0.85} />
+      {/* marcas do mostrador */}
+      {Array.from({ length: 9 }, (_, i) => (
+        <path
+          key={i}
+          d="M0 -88V-74"
+          transform={`translate(0 -220) rotate(${-120 + i * 30})`}
+          stroke={COR.noite}
+          strokeWidth={i % 2 === 0 ? 7 : 4.5}
+          strokeLinecap="round"
+        />
+      ))}
+      {/* ponteiro marcando 55°C */}
+      <g transform={`translate(0 -220) rotate(${48 + 3 * Math.sin(f / 28)})`}>
+        <path d="M0 12V-66" stroke={COR.telha} strokeWidth={9} strokeLinecap="round" />
+      </g>
+      <circle cx={0} cy={-220} r={11} fill={COR.noite} />
+      <text x={0} y={-158} textAnchor="middle" fontFamily={theme.font} fontWeight={800} fontSize={36} letterSpacing="-1" fill={COR.noite}>
+        55°C
+      </text>
+    </g>
+
+    {/* pilha de composto em camadas visíveis */}
+    <g>
+      <path d={arcoPilha(0)} fill={COR.terra} />
+      <path d={arcoPilha(0)} fill="url(#pe)" filter="url(#g-noite)" />
+      <path d={arcoPilha(0)} fill="url(#topo)" filter="url(#g-tronco)" opacity={0.5} />
+      <path d={arcoPilha(0)} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
+    </g>
+    {/* faixa de palha seca */}
+    <g>
+      <path d={arcoPilha(125)} fill={COR.palha} />
+      <path d={arcoPilha(125)} fill="url(#pe)" filter="url(#g-madeira)" />
+      <path d={arcoPilha(125)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
+    </g>
+    {/* faixa de folhas e matéria verde */}
+    <g>
+      <path d={arcoPilha(230)} fill={COR.mata} />
+      <path d={arcoPilha(230)} fill="url(#pe)" filter="url(#g-noite)" />
+      <path d={arcoPilha(230)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
+    </g>
+    {/* base de húmus maduro */}
+    <g>
+      <path d={arcoPilha(345)} fill={COR.tronco} />
+      <path d={arcoPilha(345)} fill="url(#pe)" filter="url(#g-terra)" />
+      <path d={arcoPilha(345)} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
+    </g>
+    {/* chão de terra firme */}
+    <path d={onda(1795, 10, 2)} fill={COR.terra} />
+    <path d={onda(1795, 10, 2)} fill="url(#pe)" filter="url(#g-noite)" />
+
+    {/* fiapos de palha na faixa dourada para leitura imediata de camadas */}
+    <g stroke={COR.madeira} strokeWidth={5} strokeLinecap="round" opacity={0.65}>
+      {[[160, 1545, 58, -14], [320, 1460, 64, -10], [510, 1420, 72, 2], [685, 1455, 62, 12], [840, 1530, 56, 18]].map(([x, y, w, g], i) => (
+        <path key={i} d={`M${x} ${y}l${w} ${g}`} />
+      ))}
+    </g>
+
+    {/* broto novo nascendo do composto no pé direito */}
+    <g transform={`rotate(${1.6 * Math.sin(f / 18)} 930 1790)`}>
+      <Broto x={930} y={1790} k={1.35} />
+    </g>
+    <g transform={`rotate(${1.3 * Math.sin(f / 21 + 1.2)} 1020 1825)`}>
+      <Broto x={1020} y={1825} k={1.0} />
+    </g>
+
+    {/* joaninha caminhando pela encosta esquerda da pilha */}
+    <Joaninha f={f} />
+
+    {/* rótulo da pilha (entra depois da abertura) */}
+    <Rotulo x={265} y={1710} w={250} texto="Pilha 01" em={42} f={f} giro={-2.5} size={46} />
+  </>
+);
+
 type Cena = Fundo & { Arte: Arte; cor: string; corSub?: string; linhas: string[]; sub: string[]; top?: number; size?: number; vao?: number; marca?: number };
 const { noite, creme, sol } = COR;
 export const CENAS = {
@@ -622,6 +847,7 @@ export const CENAS = {
   "abate": { Arte: Abate, papel: "#2c5d8f", borda: "marinho", forca: 0.95, fibra: 0.2, cor: creme, corSub: sol, linhas: ["Dia de", "abate?"], sub: ["Registre as aves e o peso."], size: 164 },
   "peso-mz": { Arte: PesoMz, papel: "#f0c04c", borda: "brasa", cor: noite, linhas: ["Frango", "no ponto?"], sub: ["Registe o", "peso médio."], size: 156 },
   "abate-mz": { Arte: AbateMz, papel: "#b8432c", borda: "vinho", forca: 0.9, cor: creme, corSub: sol, linhas: ["Dia de", "abate?"], sub: ["Registe as aves e o peso."], size: 164 },
+  "compostagem": { Arte: Compostagem, papel: "#dfd6b4", borda: "madeira", forca: 0.72, cor: noite, linhas: ["Virou a pilha", "de composto?"], sub: ["Registre a virada", "no WhatsApp."], size: 124 },
 } satisfies Record<string, Cena>;
 export type CenaId = keyof typeof CENAS;
 

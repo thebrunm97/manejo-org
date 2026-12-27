@@ -1108,6 +1108,16 @@
       [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
+  "curta-compostagem": {
+    "cena": "compostagem",
+    "idioma": "pt-br",
+    "antes0": 6,
+    "depois0": 34,
+    "cenas": [
+      [{"tela": "Virou a pilha de composto?", "voz": "Virou a pilha de composto hoje?"}, {"tela": "Registre a virada no WhatsApp.", "voz": "Registre a virada no WhatsApp."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
+    ]
+  },
   "chamada-peso": {
     "cena": "peso",
     "idioma": "pt-br",
