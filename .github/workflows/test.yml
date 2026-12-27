@@ -1,10 +1,18 @@
 name: Tests & Coverage
 
+# Tem de rodar em TODO push na main, sem filtro de pasta: o deploy automático da
+# VPS (deploy/scripts/auto-deploy.sh) só publica o commit com este teste verde.
 on:
   push:
     branches: [ main, develop, feature/* ]
   pull_request:
     branches: [ main, develop ]
+
+# Commit novo no mesmo PR cancela a rodada do anterior. Na main cada commit tem
+# grupo próprio (run_id): nenhuma rodada pode ser cancelada.
+concurrency:
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   frontend:
@@ -46,23 +54,15 @@ jobs:
       - uses: actions/checkout@v4
       
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v5
         with:
           go-version-file: pmo-bot-go/go.mod
-      
-      - name: Cache Go modules
-        uses: actions/cache@v3
-        with:
-          path: ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
-      
-      - name: Run unit tests
-        run: cd pmo-bot-go && go test ./internal/mcp -v
-      
-      - name: Run integration tests (with coverage)
-        run: cd pmo-bot-go && go test ./internal/... -v -cover -coverprofile=coverage.out
+          cache-dependency-path: pmo-bot-go/go.sum
+
+      # -count=1: alguns testes leem arquivos de fora do módulo (migrations e
+      # app), que o cache de resultados do Go não acompanha.
+      - name: Run tests (with coverage)
+        run: cd pmo-bot-go && go test -count=1 ./internal/... -v -cover -coverprofile=coverage.out
 
       - name: Report coverage
         run: |
