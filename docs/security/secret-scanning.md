@@ -62,7 +62,7 @@ Para desinstalar: `git config --unset core.hooksPath`.
 | `.gitleaksignore` | Supressões por fingerprint, para achados únicos. |
 | `.githooks/pre-commit` | Hook local. Escaneia só o que está *staged*. |
 | `scripts/install-git-hooks.sh` | Instalador + teste de fumaça. |
-| `.github/workflows/secret-scan.yml` | Job de CI. Escaneia só o diff do PR/push. |
+| `.github/workflows/test.yml` | Primeiros passos do "Tests & Coverage". Escaneia só o diff do PR/push. Na main, um achado também segura o deploy automático. |
 
 ## O que as regras customizadas cobrem
 
