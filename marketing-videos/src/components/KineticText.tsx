@@ -10,6 +10,7 @@ type Props = {
   highlight?: string[]; // palavras destacadas
   highlightColor?: string;
   weight?: number;
+  align?: "left" | "center";
 };
 
 // Palavras entrando uma a uma, de baixo para cima, com mola.
@@ -22,6 +23,7 @@ export const KineticText: React.FC<Props> = ({
   highlight = [],
   highlightColor = theme.primaryLight,
   weight = 800,
+  align = "center",
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -31,14 +33,14 @@ export const KineticText: React.FC<Props> = ({
       style={{
         display: "flex",
         flexWrap: "wrap",
-        justifyContent: "center",
+        justifyContent: align === "left" ? "flex-start" : "center",
         gap: `0 ${size * 0.28}px`,
         fontFamily: theme.font,
         fontWeight: weight,
         fontSize: size,
         lineHeight: 1.12,
         letterSpacing: "-0.03em",
-        textAlign: "center",
+        textAlign: align,
       }}
     >
       {words.map((w, i) => {
