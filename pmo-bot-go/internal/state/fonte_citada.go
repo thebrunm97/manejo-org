@@ -1,8 +1,10 @@
 package state
 
 import (
+	"encoding/json"
 	"log"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
@@ -88,24 +90,69 @@ func separarFonte(texto string, resultados []string) (corpo, fonte string) {
 	return corpo, fonte
 }
 
-var (
-	reDataDiaMes       = regexp.MustCompile(`\b\d{1,2}/\d{1,2}\b`)
-	reDizQueReferencia = regexp.MustCompile(`\b(?:fao|referencias?|zonas? agroecologicas?)\b`)
+var reDataDiaMes = regexp.MustCompile(`\b\d{1,2}/\d{1,2}\b`)
+
+const (
+	fonteFAO        = "calendário agrícola da FAO"
+	avisoReferencia = "; é uma referência, não uma recomendação oficial"
 )
 
-// fonteDaJanelaMZ: Moçambique não tem zoneamento oficial, e o produtor precisa
-// saber que as datas de sementeira são uma referência. O prompt manda dizer, mas
-// a IA às vezes dá as datas e esquece; aí a fonte entra por aqui.
-func fonteDaJanelaMZ(corpo string, resultados []string) string {
-	if !reDataDiaMes.MatchString(corpo) || reDizQueReferencia.MatchString(utils.Normalize(corpo)) {
-		return ""
+// comFonteDaJanelaMZ: Moçambique não tem zoneamento oficial, e o produtor precisa
+// saber de quem são as datas de sementeira. O prompt manda dizer, mas a IA às
+// vezes esquece; aí a fonte que veio com as datas se junta à que a IA citou.
+func comFonteDaJanelaMZ(corpo, fonte string, resultados []string) string {
+	texto := utils.Normalize(corpo + " " + fonte)
+	if !reDataDiaMes.MatchString(texto) && !reMes.MatchString(texto) {
+		return fonte
 	}
-	for _, r := range resultados {
-		if strings.HasPrefix(r, "consultar_janela_plantio:") && strings.Contains(r, `"janelas_referencia"`) && strings.Contains(r, `"pais":"Moçambique"`) {
-			return "calendário agrícola da FAO; é uma referência, não uma recomendação oficial"
+	var faltam []string
+	for _, f := range fontesDasJanelasMZ(resultados) {
+		nome := utils.Normalize(f)
+		if f == fonteFAO {
+			nome = "fao"
+		}
+		if !strings.Contains(texto, nome) {
+			faltam = append(faltam, f)
 		}
 	}
-	return ""
+	if len(faltam) == 0 {
+		return fonte
+	}
+	if fonte != "" {
+		faltam = append([]string{fonte}, faltam...)
+	}
+	return strings.Join(faltam, "; ") + avisoReferencia
+}
+
+// fontesDasJanelasMZ lê a fonte de cada janela: quase todas são da FAO, mas
+// morango e mandioquinha-salsa vêm da Embrapa/IIAM.
+func fontesDasJanelasMZ(resultados []string) []string {
+	var fontes []string
+	for _, r := range resultados {
+		dados, ok := strings.CutPrefix(r, "consultar_janela_plantio:")
+		if !ok {
+			continue
+		}
+		var res struct {
+			Pais    string `json:"pais"`
+			Janelas []struct {
+				Fonte string `json:"fonte"`
+			} `json:"janelas_referencia"`
+		}
+		if json.Unmarshal([]byte(dados), &res) != nil || res.Pais != "Moçambique" {
+			continue
+		}
+		for _, j := range res.Janelas {
+			f := j.Fonte
+			if strings.HasPrefix(f, "FAO") {
+				f = fonteFAO
+			}
+			if f != "" && !slices.Contains(fontes, f) {
+				fontes = append(fontes, f)
+			}
+		}
+	}
+	return fontes
 }
 
 func comFonte(corpo, fonte string) string {
