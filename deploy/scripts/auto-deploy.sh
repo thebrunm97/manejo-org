@@ -20,6 +20,9 @@
 #   evolution-go (sessão do WhatsApp) e serviços de infra cujo compose mudou.
 #
 # Log: ~/.local/state/pmo-auto-deploy/deploy.log
+# Repo privado (opcional): salve um Fine-grained PAT somente leitura
+# (Contents: Read, Actions: Read) em ~/.local/state/pmo-auto-deploy/github_token
+# (chmod 600) ou passe GH_TOKEN. Sem ele, funciona igual para repo público.
 # Instalação (uma vez): deploy/scripts/auto-deploy.sh --install-cron
 
 set -euo pipefail
@@ -29,6 +32,7 @@ export PATH="/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 STATE_DIR="${STATE_DIR:-$HOME/.local/state/pmo-auto-deploy}"
 GH_REPO="${GH_REPO:-thebrunm97/manejo-org}"
+GH_TOKEN_FILE="${GH_TOKEN_FILE:-$STATE_DIR/github_token}"
 CI_WORKFLOW_NAME="${CI_WORKFLOW_NAME:-Tests & Coverage}"
 COMPOSE=(docker compose --env-file .env.prod -f docker-compose.prod.yml)
 PROJECT="pmo-prod-stack"
@@ -62,7 +66,46 @@ skip() {
   exit 0
 }
 
-git fetch -q origin main
+gh_token="${GH_TOKEN:-}"
+if [ -z "$gh_token" ] && [ -r "$GH_TOKEN_FILE" ]; then
+  gh_token="$(tr -d '\r\n' <"$GH_TOKEN_FILE")"
+fi
+
+git_fetch_main() {
+  local remote_url
+  remote_url="$(git remote get-url origin 2>/dev/null || true)"
+  if [ -n "$gh_token" ] && [[ "$remote_url" == https://github.com/* ]]; then
+    local askpass
+    askpass="$(umask 077 && mktemp)"
+    cat >"$askpass" <<'EOF'
+#!/usr/bin/env sh
+case "$1" in
+  *Username*) printf '%s\n' "x-access-token" ;;
+  *) printf '%s\n' "${PMO_GH_TOKEN:-}" ;;
+esac
+EOF
+    chmod 700 "$askpass"
+    local rc=0
+    GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$askpass" PMO_GH_TOKEN="$gh_token" \
+      git fetch -q origin main || rc=$?
+    rm -f "$askpass"
+    return "$rc"
+  fi
+  git fetch -q origin main
+}
+
+gh_api_get() {
+  local url="$1"
+  if [ -n "$gh_token" ]; then
+    curl -fsS -H "Accept: application/vnd.github+json" \
+      -K <(printf 'header = "Authorization: Bearer %s"\n' "$gh_token") \
+      "$url"
+  else
+    curl -fsS -H "Accept: application/vnd.github+json" "$url"
+  fi
+}
+
+git_fetch_main
 alvo="$(git rev-parse origin/main)"
 ultimo="$(cat "$STATE_DIR/last_deployed" 2>/dev/null || true)"
 [ -n "$ultimo" ] || { log "ERRO: $STATE_DIR/last_deployed ausente — rode --install-cron"; exit 1; }
@@ -75,7 +118,7 @@ ultimo="$(cat "$STATE_DIR/last_deployed" 2>/dev/null || true)"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || skip "há alterações não commitadas no diretório de produção"
 git merge-base --is-ancestor HEAD "$alvo" || skip "HEAD local tem commits que não estão no origin/main"
 
-ci="$(curl -fsS "https://api.github.com/repos/$GH_REPO/actions/runs?head_sha=$alvo&per_page=50" |
+ci="$(gh_api_get "https://api.github.com/repos/$GH_REPO/actions/runs?head_sha=$alvo&per_page=50" |
   python3 -c "
 import sys, json
 runs = [r for r in json.load(sys.stdin).get('workflow_runs', []) if r['name'] == sys.argv[1]]
