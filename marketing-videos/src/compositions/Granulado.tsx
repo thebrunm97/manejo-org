@@ -144,7 +144,8 @@ export const Granulado: React.FC = () => (
       <Galho x={300} y={-150} giro={-8} n={3} k={0.85} cor="broto" />
       <Galho x={800} y={-160} giro={10} n={3} k={0.8} cor="broto" />
 
-      {/* a colheita */}
+      {/* a colheita, dentro da mesma margem do texto */}
+      <g transform="translate(540 1940) scale(.87) translate(-540 -1940)">
       <Couve x={200} y={1610} k={1.05} />
       <Milho x={480} y={1600} giro={-10} />
       <Milho x={610} y={1610} giro={9} />
@@ -153,7 +154,7 @@ export const Granulado: React.FC = () => (
       <Abobora x={770} y={1560} k={0.92} />
       <Cenoura x={545} y={1450} giro={12} k={0.8} />
       <Tomate x={150} y={1590} r={98} />
-      <Tomate x={985} y={1610} r={88} />
+      <Tomate x={945} y={1610} r={88} />
       <Tomate x={520} y={1620} r={84} />
       {/* caixa de madeira */}
       <rect x={40} y={1650} width={1000} height={270} fill={COR.noite} />
@@ -169,12 +170,13 @@ export const Granulado: React.FC = () => (
           {[1677, 1785, 1893].map((y) => <circle key={y} cx={x + 36} cy={y} r={9} fill={COR.tronco} />)}
         </g>
       ))}
+      </g>
     </svg>
-    <div style={{ position: "absolute", top: 640, left: 90, width: 900, fontFamily: theme.font, color: COR.noite }}>
+    <div style={{ position: "absolute", top: 640, left: 96, width: 888, fontFamily: theme.font, color: COR.noite }}>
       <div style={{ fontWeight: 800, fontSize: 176, lineHeight: 0.98, letterSpacing: "-0.045em" }}>Colheu<br />hoje?</div>
       <div style={{ marginTop: 34, fontWeight: 700, fontSize: 56, lineHeight: 1.18, letterSpacing: "-0.02em" }}>Mande um áudio e anote<br />no caderno de campo.</div>
     </div>
-    <div style={{ position: "absolute", left: 90, top: 540, display: "flex", alignItems: "center", gap: 16, color: COR.noite, fontFamily: theme.font, fontWeight: 700, fontSize: 40 }}>
+    <div style={{ position: "absolute", left: 96, top: 540, display: "flex", alignItems: "center", gap: 16, color: COR.noite, fontFamily: theme.font, fontWeight: 700, fontSize: 40 }}>
       <LogoIcon size={66} color={COR.noite} />ManejoORG
     </div>
   </AbsoluteFill>

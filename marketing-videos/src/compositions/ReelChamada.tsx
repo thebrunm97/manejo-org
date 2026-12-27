@@ -4,7 +4,7 @@ import { LogoLockup } from "../components/Logo";
 import meta from "../generated/tutorial-meta.json";
 import { theme } from "../theme";
 import tutoriais from "../tutoriais.json";
-import { CHAMADAS, FundoCaderno, FundoHorta, FundoPlaca } from "./Chamadas";
+import { CHAMADAS, ESQ, FundoCaderno, FundoHorta, FundoPlaca, LARG } from "./Chamadas";
 import { Som, Sons, tempos, Titulo } from "./Tutorial";
 
 // Reel completo: chamada animada, conversa real no WhatsApp e assinatura.
@@ -38,7 +38,7 @@ const MODELOS: Record<ChamadaId, Modelo> = {
   },
 };
 
-const CONVERSA = 1420; // altura da conversa, a partir da borda de baixo
+const CONVERSA = 1330; // altura da conversa
 
 export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
   const f = useCurrentFrame();
@@ -58,14 +58,14 @@ export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
       <Fundo />
       {some < 1 && <AbsoluteFill style={{ opacity: 1 - some }}><Abertura /></AbsoluteFill>}
       {/* título em cima; a conversa ocupa o resto da tela, e só o teclado fica sob a legenda do Instagram */}
-      <div style={{ position: "absolute", top: 232, left: 90, width: 900 }}>
+      <div style={{ position: "absolute", top: 232, left: ESQ, width: LARG }}>
         {legendas.map((x, i) => (
-          <Titulo key={x.arquivo} texto={x.tela} de={de(i)} ate={i + 1 < legendas.length ? de(i + 1) : fim.de} estilo="desenho" cor={cor} tamanho={90} />
+          <Titulo key={x.arquivo} texto={x.tela} de={de(i)} ate={i + 1 < legendas.length ? de(i + 1) : fim.de} estilo="desenho" cor={cor} tamanho={88} />
         ))}
       </div>
       {f >= t.entra && f < fim.de + 10 && (
-        <div style={{ position: "absolute", top: 1920 - CONVERSA, left: 0, transform: `translateY(${((1 - chega) + sai) * (CONVERSA + 80)}px)` }}>
-          <Conversa d={v as unknown as Dados} t={t} altura={CONVERSA} />
+        <div style={{ position: "absolute", top: 1920 - ESQ - CONVERSA, left: ESQ, transform: `translateY(${((1 - chega) + sai) * (CONVERSA + ESQ + 80)}px)` }}>
+          <Conversa d={v as unknown as Dados} t={t} largura={LARG} altura={CONVERSA} />
         </div>
       )}
       {f >= fim.de && (

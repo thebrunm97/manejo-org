@@ -7,14 +7,14 @@ import { Granulado } from "./Granulado";
 // Os modelos 2, 4 e 5 são animados no tempo da voz (src/compositions/ReelChamada.tsx).
 // Dez modelos de tela de abertura ("chamada"). Os textos vêm dos reels e dos
 // tutoriais já escritos. Texto e marca ficam na área que o Instagram não cobre:
-// 90 px à esquerda, 150 px à direita, 230 px em cima e 400 px embaixo.
+// 96 px dos lados, 230 px em cima e 400 px embaixo.
 const MAO = "'Caveat', cursive";
 const CARTAZ = "'Anton', sans-serif";
-const ESQ = 90;
-const LARG = 1080 - ESQ - 150;
+export const ESQ = 96; // margem única, igual dos dois lados e embaixo
+export const LARG = 1080 - 2 * ESQ;
 
-const Marca: React.FC<{ cor?: string; top?: number }> = ({ cor = theme.white, top = 1424 }) => (
-  <div style={{ position: "absolute", left: ESQ, top, display: "flex", alignItems: "center", gap: 18, color: cor, fontFamily: theme.font, fontWeight: 700, fontSize: 38 }}>
+const Marca: React.FC<{ cor?: string; top?: number; left?: number }> = ({ cor = theme.white, top = 1424, left = ESQ }) => (
+  <div style={{ position: "absolute", left, top, display: "flex", alignItems: "center", gap: 18, color: cor, fontFamily: theme.font, fontWeight: 700, fontSize: 38 }}>
     <LogoIcon size={64} color={cor} />
     ManejoORG
   </div>
@@ -61,20 +61,20 @@ const Caderno = () => {
     <AbsoluteFill>
       <FundoCaderno />
       <Marca cor={theme.primaryDark} top={226} />
-      <div style={{ position: "absolute", left: ESQ, top: 340, width: 960, fontFamily: theme.font, fontWeight: 800, fontSize: 102, lineHeight: 1.06, letterSpacing: "-0.035em", wordSpacing: "0.03em", color: theme.primaryDark }}>
+      <div style={{ position: "absolute", left: ESQ, top: 340, width: LARG + 20, fontFamily: theme.font, fontWeight: 800, fontSize: 98, lineHeight: 1.06, letterSpacing: "-0.035em", wordSpacing: "0.03em", color: theme.primaryDark }}>
         <Linha em={-14}>Auditoria</Linha>
         <Linha em={25}>chegando e o</Linha>
         <Linha em={50}>caderno de campo</Linha>
         <Linha em={78}>ainda no papel?</Linha>
       </div>
-      {/* a ficha desce até a borda: embaixo dela fica a legenda do Instagram */}
-      <div style={{ position: "absolute", left: ESQ, top: 876, width: 1080 - 2 * ESQ, height: 1100, boxSizing: "border-box", background: theme.white, border: "2px solid #dfe3da", borderRadius: 24, fontFamily: theme.font, color: theme.slate900, overflow: "hidden" }}>
-        <div style={{ padding: "36px 44px", fontSize: 46, fontWeight: 800, letterSpacing: "-0.02em", borderBottom: "2px solid #dfe3da" }}>Aplicação de insumo</div>
+      {/* as últimas linhas ficam sob a legenda do Instagram */}
+      <div style={{ position: "absolute", left: ESQ, top: 850, width: LARG, height: 1920 - ESQ - 850, boxSizing: "border-box", background: theme.white, border: "2px solid #dfe3da", borderRadius: 24, fontFamily: theme.font, color: theme.slate900, overflow: "hidden" }}>
+        <div style={{ padding: "34px 44px", fontSize: 46, fontWeight: 800, letterSpacing: "-0.02em", borderBottom: "2px solid #dfe3da" }}>Aplicação de insumo</div>
         {CAMPOS.map(([nome, valor, ok], i) => {
           const em = 88 + (ok ? 0 : faltas++) * 7;
           const falta = ok ? 0 : rampa(f, em, em + 10);
           return (
-            <div key={nome} style={{ display: "flex", alignItems: "center", height: 130, padding: "0 44px", fontSize: 48, borderTop: i ? "2px solid #edf0e9" : undefined, background: `rgba(253,236,234,${falta})` }}>
+            <div key={nome} style={{ display: "flex", alignItems: "center", height: 121, padding: "0 44px", fontSize: 46, borderTop: i ? "2px solid #edf0e9" : undefined, background: `rgba(253,236,234,${falta})` }}>
               <span style={{ width: 300, color: theme.slate500, fontWeight: 500 }}>{nome}</span>
               <span style={{ fontWeight: 700, color: ok ? undefined : "#b42318", opacity: ok ? 1 : falta }}>{valor}</span>
             </div>
@@ -122,9 +122,9 @@ const Cartaz = () => {
   return (
     <AbsoluteFill style={{ background: "#f7c948" }}>
       <AbsoluteFill style={{ transform: `translateY(${tremor}px)` }}>
-        <div style={{ position: "absolute", left: 0, top: 1180, width: 1080, height: 740, overflow: "hidden" }}><Foto nome="alface-nova" /><AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(8,20,10,0) 0%, rgba(8,20,10,.5) 34%, rgba(8,20,10,.1) 70%)" }} /></div>
+        <div style={{ position: "absolute", left: ESQ, top: 1190, width: LARG, height: 1920 - ESQ - 1190, borderRadius: 24, overflow: "hidden" }}><Foto nome="alface-nova" /><AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(8,20,10,0) 45%, rgba(8,20,10,.7) 100%)" }} /></div>
         <div style={{ position: "absolute", left: ESQ - 6, top: 216, fontFamily: CARTAZ, fontSize: 330, lineHeight: 1.12, color: "#17301f", letterSpacing: "-0.01em" }}>
-          <div style={{ fontSize: 280, ...bate(f, -3) }}>PLANTOU</div>
+          <div style={{ fontSize: 276, ...bate(f, -3) }}>PLANTOU</div>
           <div style={{ fontSize: 368, marginTop: -34, ...bate(f, 17) }}>HOJE?</div>
         </div>
         <div style={{ position: "absolute", left: ESQ, top: 956, width: 900, fontFamily: theme.font, fontWeight: 800, fontSize: 84, lineHeight: 1.08, letterSpacing: "-0.02em", color: "#17301f" }}>
@@ -134,7 +134,7 @@ const Cartaz = () => {
           })}
         </div>
       </AbsoluteFill>
-      <Marca />
+      <Marca left={ESQ + 44} top={1700} />
     </AbsoluteFill>
   );
 };
@@ -309,11 +309,11 @@ export const FundoPlaca: React.FC = () => (
 
 const Placa = () => {
   const f = useCurrentFrame();
-  const zoom = 1.95 + 0.3 * interpolate(f, [0, 130], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.quad) });
+  const zoom = 1.55 + 0.16 * interpolate(f, [0, 130], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.quad) });
   const chuva = rampa(f, 0, 14) * (1 - rampa(f, 62, 84));
   return (
     <AbsoluteFill>
-      <AbsoluteFill style={{ transform: `translateY(90px) scale(${zoom})`, transformOrigin: "542px 1086px" }}>
+      <AbsoluteFill style={{ transform: `translateY(170px) scale(${zoom})`, transformOrigin: "542px 1086px" }}>
         <Foto nome="placa" />
         {/* a mesma placa, já sem a tinta; cobre só a madeira */}
         <Img src={staticFile("horta/placa-apagada.jpg")} style={{ position: "absolute", left: 360, top: 990, width: 360, height: 190, clipPath: "polygon(7% 14%, 93% 12%, 93% 78%, 7% 82%)", opacity: rampa(f, 26, 62, Easing.inOut(Easing.quad)) }} />
@@ -327,7 +327,7 @@ const Placa = () => {
           return <line key={i} x1={x} y1={y} x2={x - c * 0.12} y2={y + c} stroke="#dcebf2" strokeWidth={2 + (i % 3)} strokeLinecap="round" opacity={0.35 + (i % 4) * 0.15} />;
         })}
       </svg>
-      <div style={{ position: "absolute", left: ESQ, top: 236, width: 960, fontFamily: theme.font, fontWeight: 800, fontSize: 122, lineHeight: 1.06, letterSpacing: "-0.035em", color: theme.white }}>
+      <div style={{ position: "absolute", left: ESQ, top: 236, width: LARG + 20, fontFamily: theme.font, fontWeight: 800, fontSize: 116, lineHeight: 1.06, letterSpacing: "-0.035em", color: theme.white }}>
         <Linha em={-14}>A chuva apaga</Linha>
         <Linha em={28}>a plaquinha.</Linha>
         <div style={{ height: 26 }} />
