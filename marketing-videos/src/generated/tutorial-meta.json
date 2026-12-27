@@ -596,5 +596,82 @@
         ]
       }
     ]
+  },
+  "chamada-colheita": {
+    "total": 746,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 142,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-colheita/vo-0.mp3",
+            "tela": "Colheu hoje?",
+            "de": 8,
+            "dur": 32
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-colheita/vo-1.mp3",
+            "tela": "Registre antes de vender.",
+            "de": 50,
+            "dur": 58
+          }
+        ]
+      },
+      {
+        "de": 142,
+        "dur": 167,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-colheita/vo-2.mp3",
+            "tela": "Mande um áudio no WhatsApp.",
+            "de": 156,
+            "dur": 55
+          },
+          {
+            "arquivo": "audio/tutorial-chamada-colheita/vo-3.mp3",
+            "tela": "Diga o que colheu, quanto e de onde.",
+            "de": 221,
+            "dur": 62
+          }
+        ]
+      },
+      {
+        "de": 309,
+        "dur": 135,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-colheita/vo-4.mp3",
+            "tela": "Confira e responda sim.",
+            "de": 343,
+            "dur": 47
+          }
+        ]
+      },
+      {
+        "de": 444,
+        "dur": 144,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-colheita/vo-5.mp3",
+            "tela": "A colheita ganha um número de lote.",
+            "de": 478,
+            "dur": 80
+          }
+        ]
+      },
+      {
+        "de": 588,
+        "dur": 158,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-chamada-colheita/vo-6.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 610,
+            "dur": 88
+          }
+        ]
+      }
+    ]
   }
 }

@@ -800,5 +800,102 @@
    "SIM",
    " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
   ]
+ },
+ "chamada-colheita": {
+  "chamada": "11-granulado",
+  "antes0": 8,
+  "depois0": 34,
+  "audio": [
+   [
+    "Colhi ",
+    0
+   ],
+   [
+    "12 kg",
+    2
+   ],
+   [
+    " de ",
+    0
+   ],
+   [
+    "tomate",
+    1
+   ],
+   [
+    " no ",
+    0
+   ],
+   [
+    "canteiro 5",
+    3
+   ]
+  ],
+  "pergunta": "Confirma o registro de colheita?",
+  "campos": [
+   [
+    "Cultura",
+    "tomate"
+   ],
+   [
+    "Quantidade",
+    "12 kg"
+   ],
+   [
+    "Data",
+    "26/12/2026"
+   ],
+   [
+    "Local",
+    "canteiro 5"
+   ]
+  ],
+  "sucesso": "Colheita de 12 kg de tomate registrada com sucesso (Lote: COL-20261226-TOM-517).",
+  "cenas": [
+   [
+    {
+     "tela": "Colheu hoje?",
+     "voz": "Colheu hoje?"
+    },
+    {
+     "tela": "Registre antes de vender.",
+     "voz": "Registre antes de vender."
+    }
+   ],
+   [
+    {
+     "tela": "Mande um áudio no WhatsApp.",
+     "voz": "Mande um áudio no WhatsApp."
+    },
+    {
+     "tela": "Diga o que colheu, quanto e de onde.",
+     "voz": "Diga o que colheu, quanto e de onde."
+    }
+   ],
+   [
+    {
+     "tela": "Confira e responda sim.",
+     "voz": "Confira e responda sim."
+    }
+   ],
+   [
+    {
+     "tela": "A colheita ganha um número de lote.",
+     "voz": "Pronto. A colheita já ganha um número de lote."
+    }
+   ],
+   [
+    {
+     "tela": "Seu caderno de campo, pelo WhatsApp.",
+     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+    }
+   ]
+  ],
+  "idioma": "pt-br",
+  "salvar": [
+   "Responda ",
+   "SIM",
+   " para salvar, ou me diga o que corrigir. Ainda não salvei nada."
+  ]
  }
 }

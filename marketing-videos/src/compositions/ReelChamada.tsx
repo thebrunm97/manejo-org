@@ -5,13 +5,14 @@ import meta from "../generated/tutorial-meta.json";
 import { theme } from "../theme";
 import tutoriais from "../tutoriais.json";
 import { CHAMADAS, ESQ, FundoCaderno, FundoHorta, FundoPlaca, LARG } from "./Chamadas";
+import { FundoGranulado } from "./Granulado";
 import { Som, Sons, tempos, Titulo } from "./Tutorial";
 
 // Reel completo: chamada animada, conversa real no WhatsApp e assinatura.
 // Voz e tempos: scripts/gen_audio_tutorial.py --voice pm_santa --only chamada-...
-export type ChamadaId = "chamada-cartaz" | "chamada-couve" | "chamada-caderno" | "chamada-placa";
+export type ChamadaId = "chamada-cartaz" | "chamada-couve" | "chamada-caderno" | "chamada-placa" | "chamada-colheita";
 
-type Modelo = { fundo: React.FC; cor: string; logo?: string; sons: [number, string, number][] };
+type Modelo = { fundo: React.FC; cor: string; logo?: string; compacta?: boolean; sons: [number, string, number][] };
 const MODELOS: Record<ChamadaId, Modelo> = {
   "chamada-cartaz": {
     fundo: () => <AbsoluteFill style={{ background: "#f7c948" }} />,
@@ -24,6 +25,13 @@ const MODELOS: Record<ChamadaId, Modelo> = {
     cor: theme.white,
     logo: theme.white,
     sons: [[0, "whoosh", 0.3], [46, "tick", 0.5], [60, "pop", 0.35]],
+  },
+  "chamada-colheita": {
+    fundo: FundoGranulado,
+    cor: theme.white,
+    logo: "#0a3b2a",
+    compacta: true, // a caixa de colheita ocupa a parte de baixo
+    sons: [[4, "pop", 0.35], [9, "pop", 0.3], [16, "pop", 0.3], [22, "pop", 0.3], [27, "pop", 0.35], [35, "pop", 0.35]],
   },
   "chamada-placa": {
     fundo: FundoPlaca,
@@ -45,7 +53,7 @@ export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
   const v = tutoriais[video];
   const m = meta[video];
   const t = tempos(video);
-  const { fundo: Fundo, cor, logo, sons } = MODELOS[video];
+  const { fundo: Fundo, cor, logo, compacta, sons } = MODELOS[video];
   const Abertura = CHAMADAS[v.chamada as keyof typeof CHAMADAS];
   const [, , , pronto, fim] = m.cenas;
   const legendas = m.cenas.slice(1, 4).flatMap((c) => c.falas);
@@ -69,9 +77,9 @@ export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
         </div>
       )}
       {f >= fim.de && (
-        <div style={{ position: "absolute", top: 330, left: 90, width: 900, display: "flex", flexDirection: "column", alignItems: "center", gap: 60 }}>
-          <LogoLockup size={440} draw delay={fim.de + 2} {...(logo ? { iconColor: logo, textColor: logo } : {})} />
-          <Titulo texto={fim.falas[0].tela} de={fim.de + 26} ate={m.total + 99} estilo="desenho" cor={logo ?? theme.primaryDark} tamanho={78} centro />
+        <div style={{ position: "absolute", top: 330, left: 90, width: 900, display: "flex", flexDirection: "column", alignItems: "center", gap: compacta ? 40 : 60 }}>
+          <LogoLockup size={compacta ? 330 : 440} draw delay={fim.de + 2} {...(logo ? { iconColor: logo, textColor: logo } : {})} />
+          <Titulo texto={fim.falas[0].tela} de={fim.de + 26} ate={m.total + 99} estilo="desenho" cor={logo ?? theme.primaryDark} tamanho={compacta ? 66 : 78} centro />
           <div style={{ fontFamily: theme.font, fontWeight: 600, fontSize: 48, color: logo ?? theme.primaryDark, opacity: rampa(f, fim.de + 40, fim.de + 52) }}>manejo.fyto.io</div>
         </div>
       )}

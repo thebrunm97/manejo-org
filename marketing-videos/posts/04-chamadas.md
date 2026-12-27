@@ -59,3 +59,17 @@ Texto alternativo: a pergunta "Auditoria chegando e o caderno de campo ainda no 
 > #horta #agroecologia #agriculturafamiliar #cadernodecampo #producaoorganica
 
 Texto alternativo: uma plaquinha de madeira no canteiro, com alface, salsa e couve anotadas à mão, perde a tinta na chuva. Depois, uma conversa no WhatsApp registra o plantio de 200 mudas de alface.
+
+## 08: Colheita, "Colheu hoje?" (`Reel-chamada-colheita`)
+
+> Colheu hoje? Registre antes de vender. 🍅
+>
+> Mande um áudio no WhatsApp dizendo o que colheu, quanto e de onde. O ManejoORG mostra o que entendeu, você responde SIM, e a colheita já ganha um número de lote. 📒
+>
+> 👉 Conheça: link na bio
+>
+> 💬 O que saiu da sua horta hoje? Conta aqui 👇
+>
+> #colheita #agroecologia #agriculturafamiliar #cadernodecampo #rastreabilidade
+
+Texto alternativo: ilustração de uma caixa de madeira que se enche de abóbora, beterraba, milho, cenoura e tomate, com a pergunta "Colheu hoje?". Depois, uma conversa no WhatsApp registra a colheita de 12 kg de tomate.

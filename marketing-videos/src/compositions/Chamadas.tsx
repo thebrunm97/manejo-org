@@ -1,8 +1,9 @@
 import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { rampa } from "../components/Conversa";
+import { Linha } from "../components/Linha";
 import { LogoIcon } from "../components/Logo";
 import { theme } from "../theme";
-import { Granulado } from "./Granulado";
+import { Granulado, GranuladoCena, GranuladoCeu } from "./Granulado";
 
 // Os modelos 2, 4 e 5 são animados no tempo da voz (src/compositions/ReelChamada.tsx).
 // Dez modelos de tela de abertura ("chamada"). Os textos vêm dos reels e dos
@@ -39,16 +40,6 @@ const FotoCheia = () => (
     <Marca />
   </AbsoluteFill>
 );
-
-// Linha de título que sobe de trás de uma máscara, no ritmo da fala.
-const Linha: React.FC<{ em: number; children: React.ReactNode }> = ({ em, children }) => {
-  const p = rampa(useCurrentFrame(), em, em + 13, Easing.out(Easing.cubic));
-  return (
-    <div style={{ overflow: "hidden", whiteSpace: "nowrap", padding: "0 0.1em 0.16em 0", marginBottom: "-0.16em" }}>
-      <div style={{ transform: `translateY(${(1 - p) * 120}%)` }}>{children}</div>
-    </div>
-  );
-};
 
 // 2. Ficha de aplicação com campos em branco -------------------------------------
 export const FundoCaderno: React.FC = () => <AbsoluteFill style={{ background: "#f4f5f0" }} />;
@@ -338,4 +329,4 @@ const Placa = () => {
   );
 };
 
-export const CHAMADAS = { "01-foto": FotoCheia, "02-caderno": Caderno, "03-audio": Audio, "04-cartaz": Cartaz, "05-couve": Couve, "06-dividida": Dividida, "07-aviso": Aviso, "08-calendario": Calendario, "09-ficha": Ficha, "10-mapa": Mapa, "11-granulado": Granulado, "12-placa": Placa };
+export const CHAMADAS = { "01-foto": FotoCheia, "02-caderno": Caderno, "03-audio": Audio, "04-cartaz": Cartaz, "05-couve": Couve, "06-dividida": Dividida, "07-aviso": Aviso, "08-calendario": Calendario, "09-ficha": Ficha, "10-mapa": Mapa, "11-granulado": Granulado, "12-placa": Placa, "granulado-ceu": GranuladoCeu, "granulado-cena": GranuladoCena };

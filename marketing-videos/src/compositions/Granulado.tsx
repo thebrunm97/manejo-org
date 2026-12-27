@@ -1,5 +1,8 @@
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, Easing, Img, staticFile, useCurrentFrame } from "remotion";
+import { rampa } from "../components/Conversa";
+import { Linha } from "../components/Linha";
 import { LogoIcon } from "../components/Logo";
+import meta from "../generated/tutorial-meta.json";
 import { theme } from "../theme";
 
 // Ilustração com sombra granulada: cada forma tem uma cor chapada e, por cima,
@@ -128,56 +131,111 @@ const Galho: React.FC<{ x: number; y: number; giro: number; n: number; k?: numbe
   </g>
 );
 
-export const Granulado: React.FC = () => (
-  <AbsoluteFill style={{ background: COR.mata }}>
-    <svg width={1080} height={1920} style={{ position: "absolute" }}>
-      <Filtros />
-      <rect width={1080} height={1920} fill={COR.mata} />
-      <rect width={1080} height={1000} fill="url(#topo)" filter="url(#g-noite)" />
-      {/* clarão do sol, em anéis que se desmancham em pontinhos */}
-      <ellipse cx={540} cy={1130} rx={1130} ry={1010} fill="url(#brilho)" filter="url(#g-folha)" />
-      <ellipse cx={540} cy={1160} rx={1010} ry={890} fill="url(#brilho)" filter="url(#g-broto)" />
-      <ellipse cx={540} cy={1190} rx={930} ry={800} fill="url(#brilho)" filter="url(#g-sol)" />
-      <ellipse cx={540} cy={1210} rx={560} ry={420} fill="url(#brilho)" filter="url(#g-creme)" opacity={0.55} />
-      <Galho x={40} y={-90} giro={-24} n={5} k={1.05} />
-      <Galho x={1050} y={-60} giro={30} n={5} k={1} />
-      <Galho x={300} y={-150} giro={-8} n={3} k={0.85} cor="broto" />
-      <Galho x={800} y={-160} giro={10} n={3} k={0.8} cor="broto" />
-
-      {/* a colheita, dentro da mesma margem do texto */}
-      <g transform="translate(540 1940) scale(.87) translate(-540 -1940)">
-      <Couve x={200} y={1610} k={1.05} />
-      <Milho x={480} y={1600} giro={-10} />
-      <Milho x={610} y={1610} giro={9} />
-      <Couve x={900} y={1610} k={0.95} />
-      <Beterraba x={360} y={1540} r={104} giro={-8} />
-      <Abobora x={770} y={1560} k={0.92} />
-      <Cenoura x={545} y={1450} giro={12} k={0.8} />
-      <Tomate x={150} y={1590} r={98} />
-      <Tomate x={945} y={1610} r={88} />
-      <Tomate x={520} y={1620} r={84} />
-      {/* caixa de madeira */}
-      <rect x={40} y={1650} width={1000} height={270} fill={COR.noite} />
-      {[1630, 1738, 1846].map((y, i) => (
-        <g key={y}>
-          <Forma d={`M30 ${y}H1050V${y + 94}H30Z`} cor="madeira" escura="tronco" clara="sol" sombra="pe" luz="topo" />
-          <path d={`M60 ${y + 30}q240 ${14 - i * 9} 470 4t480 ${-6 + i * 5}M90 ${y + 62}q300 ${-12 + i * 8} 520 2t380 6`} stroke={COR.tronco} strokeWidth={4} fill="none" opacity={0.55} />
-        </g>
-      ))}
-      {[70, 940].map((x) => (
-        <g key={x}>
-          <Forma d={`M${x} 1606H${x + 72}V1930H${x}Z`} cor="madeira" escura="tronco" sombra="lado" />
-          {[1677, 1785, 1893].map((y) => <circle key={y} cx={x + 36} cy={y} r={9} fill={COR.tronco} />)}
-        </g>
-      ))}
-      </g>
-    </svg>
-    <div style={{ position: "absolute", top: 640, left: 96, width: 888, fontFamily: theme.font, color: COR.noite }}>
-      <div style={{ fontWeight: 800, fontSize: 176, lineHeight: 0.98, letterSpacing: "-0.045em" }}>Colheu<br />hoje?</div>
-      <div style={{ marginTop: 34, fontWeight: 700, fontSize: 56, lineHeight: 1.18, letterSpacing: "-0.02em" }}>Mande um áudio e anote<br />no caderno de campo.</div>
-    </div>
-    <div style={{ position: "absolute", left: 96, top: 540, display: "flex", alignItems: "center", gap: 16, color: COR.noite, fontFamily: theme.font, fontWeight: 700, fontSize: 40 }}>
-      <LogoIcon size={66} color={COR.noite} />ManejoORG
-    </div>
-  </AbsoluteFill>
+const Ceu = () => (
+  <>
+    <rect width={1080} height={1920} fill={COR.mata} />
+    <rect width={1080} height={1000} fill="url(#topo)" filter="url(#g-noite)" />
+    {/* clarão do sol, em anéis que se desmancham em pontinhos */}
+    <ellipse cx={540} cy={1130} rx={1130} ry={1010} fill="url(#brilho)" filter="url(#g-folha)" />
+    <ellipse cx={540} cy={1160} rx={1010} ry={890} fill="url(#brilho)" filter="url(#g-broto)" />
+    <ellipse cx={540} cy={1190} rx={930} ry={800} fill="url(#brilho)" filter="url(#g-sol)" />
+    <ellipse cx={540} cy={1210} rx={560} ry={420} fill="url(#brilho)" filter="url(#g-creme)" opacity={0.55} />
+  </>
 );
+
+const Galhos: React.FC<{ f: number }> = ({ f }) => {
+  const vento = (fase: number) => 1.8 * Math.sin(f / 19 + fase);
+  return (
+    <>
+      <Galho x={40} y={-90} giro={-24 + vento(0)} n={5} k={1.05} />
+      <Galho x={1050} y={-60} giro={30 + vento(1.4)} n={5} k={1} />
+      <Galho x={300} y={-150} giro={-8 + vento(0.7)} n={3} k={0.85} cor="broto" />
+      <Galho x={800} y={-160} giro={10 + vento(2.2)} n={3} k={0.8} cor="broto" />
+    </>
+  );
+};
+
+// cada legume sobe de dentro da caixa no quadro `em`
+const Sobe: React.FC<{ f: number; em: number; children: React.ReactNode }> = ({ f, em, children }) => {
+  const p = rampa(f, em, em + 16, Easing.out(Easing.back(1.5)));
+  return p > 0 ? <g transform={`translate(0 ${(1 - p) * 560})`}>{children}</g> : null;
+};
+
+const Colheita: React.FC<{ f: number }> = ({ f }) => (
+  <g transform="translate(540 1940) scale(.87) translate(-540 -1940)">
+    <Couve x={200} y={1610} k={1.05} />
+    <Sobe f={f} em={12}><Milho x={480} y={1600} giro={-10} /></Sobe>
+    <Sobe f={f} em={16}><Milho x={610} y={1610} giro={9} /></Sobe>
+    <Couve x={900} y={1610} k={0.95} />
+    <Sobe f={f} em={4}><Beterraba x={360} y={1540} r={104} giro={-8} /></Sobe>
+    <Sobe f={f} em={9}><Abobora x={770} y={1560} k={0.92} /></Sobe>
+    <Sobe f={f} em={22}><Cenoura x={545} y={1450} giro={12} k={0.8} /></Sobe>
+    <Sobe f={f} em={27}><Tomate x={150} y={1590} r={98} /></Sobe>
+    <Sobe f={f} em={31}><Tomate x={945} y={1610} r={88} /></Sobe>
+    <Sobe f={f} em={35}><Tomate x={520} y={1620} r={84} /></Sobe>
+    {/* caixa de madeira */}
+    <rect x={40} y={1650} width={1000} height={290} fill={COR.noite} />
+    {[1630, 1738, 1846].map((y, i) => (
+      <g key={y}>
+        <Forma d={`M30 ${y}H1050V${y + 94}H30Z`} cor="madeira" escura="tronco" clara="sol" sombra="pe" luz="topo" />
+        <path d={`M60 ${y + 30}q240 ${14 - i * 9} 470 4t480 ${-6 + i * 5}M90 ${y + 62}q300 ${-12 + i * 8} 520 2t380 6`} stroke={COR.tronco} strokeWidth={4} fill="none" opacity={0.55} />
+      </g>
+    ))}
+    {[70, 940].map((x) => (
+      <g key={x}>
+        <Forma d={`M${x} 1606H${x + 72}V1940H${x}Z`} cor="madeira" escura="tronco" sombra="lado" />
+        {[1677, 1785, 1893].map((y) => <circle key={y} cx={x + 36} cy={y} r={9} fill={COR.tronco} />)}
+      </g>
+    ))}
+  </g>
+);
+
+const Quadro: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <svg width={1080} height={1920} style={{ position: "absolute" }}><Filtros />{children}</svg>
+);
+const Imagem: React.FC<{ nome: string; opacidade?: number }> = ({ nome, opacidade = 1 }) => (
+  <Img src={staticFile(`ilustra/${nome}.jpg`)} style={{ position: "absolute", inset: 0, width: 1080, height: 1920, opacity: opacidade }} />
+);
+
+// Os dois fundos parados viram imagem (public/ilustra) para o vídeo não refazer o ruído a cada quadro:
+// npx remotion still src/index.ts Chamada-granulado-ceu public/ilustra/ceu.jpg --image-format=jpeg
+// npx remotion still src/index.ts Chamada-granulado-cena public/ilustra/cena.jpg --image-format=jpeg
+export const GranuladoCeu: React.FC = () => <Quadro><Ceu /></Quadro>;
+export const GranuladoCena: React.FC = () => <Quadro><Ceu /><Galhos f={0} /><Colheita f={999} /></Quadro>;
+
+// Fundo da conversa: só o céu. Na assinatura, a cena completa volta.
+export const FundoGranulado: React.FC = () => {
+  const f = useCurrentFrame();
+  const fim = meta["chamada-colheita"].cenas[4].de;
+  return (
+    <AbsoluteFill>
+      <Imagem nome="ceu" />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(6,40,28,.75) 0%, rgba(6,40,28,.45) 30%, rgba(6,40,28,0) 60%)", opacity: 1 - rampa(f, fim - 6, fim + 8) }} />
+      {f > fim - 8 && <Imagem nome="cena" opacidade={rampa(f, fim - 6, fim + 8)} />}
+    </AbsoluteFill>
+  );
+};
+
+export const Granulado: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ background: COR.mata }}>
+      <Imagem nome="ceu" />
+      <Quadro><Galhos f={f} /><Colheita f={f} /></Quadro>
+      <div style={{ position: "absolute", left: 96, top: 520, display: "flex", alignItems: "center", gap: 16, color: COR.noite, fontFamily: theme.font, fontWeight: 700, fontSize: 40 }}>
+        <LogoIcon size={66} color={COR.noite} />ManejoORG
+      </div>
+      <div style={{ position: "absolute", top: 616, left: 96, width: 908, fontFamily: theme.font, color: COR.noite }}>
+        <div style={{ fontWeight: 800, fontSize: 184, lineHeight: 1, letterSpacing: "-0.045em" }}>
+          <Linha em={-14}>Colheu</Linha>
+          <Linha em={10}>hoje?</Linha>
+        </div>
+        <div style={{ marginTop: 40, fontWeight: 700, fontSize: 66, lineHeight: 1.16, letterSpacing: "-0.025em" }}>
+          <Linha em={REGISTRE}>Registre antes</Linha>
+          <Linha em={REGISTRE + 10}>de vender.</Linha>
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+const REGISTRE = meta["chamada-colheita"].cenas[0].falas[1].de - 4;
