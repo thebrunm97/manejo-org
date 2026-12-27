@@ -182,6 +182,41 @@ const SemSinal: Arte = ({ f }) => (
 );
 
 // Solo em corte
+// Minhoca de verdade não serpenteia: segue a galeria e avança por peristaltismo. Uma onda corre da cabeça
+// para a cauda; onde o corpo encurta ele engrossa e fica parado, onde estica ele afina e avança. Nunca volta.
+const galeria = (x: number) => 1308 + 22 * Math.sin(x / 58) + 7 * Math.sin(x / 27 + 1);
+const Minhoca: React.FC<{ f: number }> = ({ f }) => {
+  const passo = 1.08; // px por quadro
+  const ciclo = 54; // quadros por onda
+  const recuo = (passo * ciclo) / (2 * Math.PI); // com este valor, a parte apoiada fica exatamente parada
+  const fase = (s: number) => (2 * Math.PI * f) / ciclo + 2 * Math.PI * 1.6 * s;
+  const ponto = (s: number) => {
+    const x = 72 + passo * f + 262 * s + recuo * Math.sin(fase(s));
+    const incl = Math.atan2(galeria(x + 2) - galeria(x - 2), 4);
+    const ponta = Math.min(1, Math.sqrt(s / 0.09)) * Math.min(1, Math.sqrt((1 - s) / 0.13));
+    const cinta = 2.2 * Math.exp(-Math.pow((s - 0.72) / 0.055, 2));
+    const r = (15 - 3.2 * Math.cos(fase(s)) + cinta) * ponta;
+    return { x, y: galeria(x), nx: -Math.sin(incl), ny: Math.cos(incl), r };
+  };
+  const lado = (k: number) => Array.from({ length: 81 }, (_, i) => { const q = ponto(i / 80); return `${(q.x + k * q.r * q.nx).toFixed(1)} ${(q.y + k * q.r * q.ny).toFixed(1)}`; });
+  const faixa = (de: number, ate: number) => `M${[...lado(de), ...lado(ate).reverse()].join("L")}Z`;
+  const anel = (s: number) => { const q = ponto(s), r = q.r * 0.86; return `M${q.x - r * q.nx} ${q.y - r * q.ny}Q${q.x + 5} ${q.y} ${q.x + r * q.nx} ${q.y + r * q.ny}`; };
+  const frente = ponto(1).x;
+  const tunel = `M${Array.from({ length: 60 }, (_, i) => { const x = -40 + ((frente + 46) * i) / 59; return `${x.toFixed(1)} ${galeria(x).toFixed(1)}`; }).join("L")}`;
+  return (
+    <>
+      <path d={tunel} stroke="#2a110a" strokeWidth={44} fill="none" strokeLinecap="round" opacity={0.75} />
+      <path d={faixa(-1, 1)} fill={COR.rosa} />
+      {/* sombra na barriga e luz no dorso acompanham o corpo, não a caixa do desenho */}
+      <path d={faixa(0.1, 1)} opacity={0.22} filter="url(#g-vinho)" />
+      <path d={faixa(0.5, 1)} opacity={0.4} filter="url(#g-vinho)" />
+      <path d={faixa(-0.86, -0.3)} opacity={0.4} filter="url(#g-creme)" />
+      <g stroke={COR.vinho} strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.42}>
+        {Array.from({ length: 23 }, (_, i) => 0.06 + i * 0.038).filter((s) => s < 0.65 || s > 0.79).map((s) => <path key={s} d={anel(s)} />)}
+      </g>
+    </>
+  );
+};
 const Solo: Arte = ({ f }) => (
   <>
       <g transform={`rotate(${1.4 * Math.sin(f / 18)} 880 1200)`}><Tomateiro x={890} y={1200} alt={330} frutos={4} /></g>
@@ -195,9 +230,8 @@ const Solo: Arte = ({ f }) => (
         <path d="M880 1196C880 1330 836 1440 858 1600" strokeWidth={17} />
         {["M850 1240C780 1290 740 1300 700 1390", "M852 1290C930 1330 950 1380 1000 1410", "M846 1380C790 1430 780 1470 730 1500", "M848 1450C900 1490 920 1540 960 1560", "M858 1590C850 1640 830 1660 820 1700"].map((d) => <path key={d} d={d} strokeWidth={9} />)}
       </g>
-      {[[90, 1480, 46], [420, 1560, 34], [610, 1740, 62], [980, 1760, 52], [250, 1800, 40], [560, 1330, 24]].map(([x, y, r]) => <Forma key={x} d={oval(x, y, r * 1.25, r)} cor="palha" escura="tronco" clara="creme" />)}
-      <g transform={`translate(${14 * Math.sin(f / 12)} 0) skewX(${8 * Math.sin(f / 9)}) translate(150 0)`}><path d="M120 1318C170 1270 200 1360 250 1316S330 1290 356 1326" stroke={COR.vinho} strokeWidth={32} fill="none" strokeLinecap="round" />
-      <path d="M120 1316C170 1268 200 1358 250 1314S330 1288 356 1324" stroke={COR.rosa} strokeWidth={24} fill="none" strokeLinecap="round" /></g>
+      {[[90, 1480, 46], [420, 1560, 34], [610, 1740, 62], [980, 1760, 52], [250, 1800, 40]].map(([x, y, r]) => <Forma key={x} d={oval(x, y, r * 1.25, r)} cor="palha" escura="tronco" clara="creme" />)}
+      <Minhoca f={f} />
       <Beterraba x={560} y={1236} r={74} />
       <Rotulo x={212} y={1424} w={232} texto="pH 6,0" em={36} f={f} giro={-3} size={48} />
       <Rotulo x={330} y={1660} w={300} texto="Fósforo" em={48} f={f} giro={2} size={48} />

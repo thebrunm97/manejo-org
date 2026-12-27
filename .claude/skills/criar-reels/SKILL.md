@@ -80,6 +80,14 @@ Cuidados:
 - Legenda da conversa: até duas linhas (umas 34 letras); a terceira some atrás do celular.
 - Título com até 13 letras por linha cabe em 134 px. Confira se não passa da margem direita.
 
+## Movimento natural
+
+- **Pense em como a coisa se mexe de verdade** antes de animar. Balançar tudo com `Math.sin` e `skewX` parece defeito: o dono do projeto recusou a minhoca que ia e voltava.
+- **Quem anda vai em uma direção.** O exemplo é a `Minhoca`, em `Funcoes.tsx`: ela segue uma galeria fixa, o corpo encurta e engrossa, depois estica e afina, e a onda corre da cabeça para a cauda. Com `recuo = passo * ciclo / 2π`, a parte apoiada fica parada e nada volta.
+- **Vento e balanço são lentos e pequenos:** 1 a 3 graus, `Math.sin(f / 15)` ou mais devagar.
+- **Sombra em corpo que muda de forma:** desenhe a faixa da barriga com o próprio contorno. O degradê de `Forma` segue a caixa do desenho e muda de lugar a cada quadro.
+- **Para conferir,** recorte 4 a 8 quadros de um ciclo e empilhe. O movimento tem que fazer sentido só olhando os quadros.
+
 ## Texto e voz
 
 - Frases curtas, de conversa. Abra com uma pergunta do dia a dia: "Quantos ovos hoje?", "Vai chover na sua roça?".
