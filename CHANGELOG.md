@@ -7,7 +7,7 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 Telas que cabem no celular, registros que não se perdem sem internet e um financeiro que mostra de onde vem o dinheiro.
 
 ### ✨ Novidades
-* Plano de manejo pelo WhatsApp: peça do seu jeito, e o assistente faz uma pergunta por vez, por texto ou áudio. São cinco partes, da colheita às reclamações, e cada uma só é salva depois do seu SIM.
+* Plano de manejo pelo WhatsApp: peça do seu jeito, e o assistente faz uma pergunta por vez, por texto ou áudio. São cinco partes: escolha pelo número ou pelo nome, e cada uma só é salva depois do seu SIM.
 * Lucro por talhão, canteiro, cultura e tipo de produção, com filtros que podem ser combinados.
 * Vendas e custos anotados no caderno entram sozinhos no financeiro, ligados ao talhão ou canteiro.
 * Sem internet: o aplicativo abre, você registra, e tudo vai para a nuvem quando o sinal voltar.
