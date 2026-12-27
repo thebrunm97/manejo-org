@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, avisoDeRegiao, converterPh, referenciaDaCultura } from '../referenciaSolo';
+import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, avisoDeRegiao, converterPh, referenciaDaCultura, ufDoSolo } from '../referenciaSolo';
 
 describe('referenciaDaCultura', () => {
     it.each([
         ['Tomate Cereja', 'Tomate'], ['alface crespa', 'Alface'], ['Couve-flor', 'Couve'], ['Brócolis', 'Brócolis'],
         ['Cebolinha', 'Folhas e temperos'], ['Cebola', 'Cebola e alho'], ['Morango', 'Morango'], ['Moranga', 'Abóbora e abobrinha'],
         ['Milho verde', 'Milho-verde'], ['MILHO', 'Milho'], ['Feijão', 'Feijão'], ['feijão-vagem', 'Vagem e ervilha'],
-        ['Mandioca', 'Mandioca'], ['Mandioquinha-salsa', 'Batata, inhame e cará'], ['Batata-doce', 'Batata, inhame e cará'],
+        ['Mandioca', 'Mandioca'], ['Mandioquinha-salsa', 'Mandioquinha'], ['Batata-doce', 'Batata'], ['Inhame', 'Inhame e cará'],
         ['Café+Banana+Pupunha', 'Café'], ['Banana + café', 'Banana'], ['Manga', 'Abacate e manga'],
     ])('%s → %s', (cultura, nome) => expect(referenciaDaCultura(cultura)?.nome).toBe(nome));
 
@@ -67,9 +67,20 @@ it('converte o pH nos dois sentidos, e recusa número que não é pH', () => {
     expect(['', '0,5', '52'].map(v => converterPh(v, 'agua'))).toEqual([null, null, null]);
 });
 
-it('avisa quando a propriedade não é de Minas', () => {
-    expect(avisoDeRegiao('MG', 'BR')).toBeNull();
-    expect(avisoDeRegiao(null, 'BR')).toBeNull();
-    expect(avisoDeRegiao('sp', 'BR')).toContain('fica em SP');
-    expect(avisoDeRegiao('L', 'MZ')).toContain('Moçambique');
+describe('tabela do estado', () => {
+    it.each([
+        ['MG', '70 ou mais', '6,0 a 6,5'], ['SP', '80 ou mais', '6,0 a 6,5'], ['RS', '80 ou mais', '6,0 ou mais'], ['BA', '70 ou mais', '6,0 a 6,5'],
+    ])('alface em %s', (uf, v, ph) => {
+        expect(avaliarV('', 'Alface', uf).ideal).toBe(v);
+        expect(avaliarPh('', 'agua', 'Alface', uf).ideal).toBe(ph);
+    });
+    it('sem teto de pH, nunca fica alto', () => expect(avaliarPh('7,2', 'agua', 'Milho', 'SC').texto).toBe('Ideal'));
+    it('o aviso diz de onde vem a comparação', () => {
+        expect(avisoDeRegiao('Alface', 'MG', 'BR')).toBeNull();
+        expect(avisoDeRegiao('Alface', null, 'BR')).toContain('informe o estado');
+        expect(avisoDeRegiao('Alface', 'sp', 'BR')).toContain('Mehlich');
+        expect(avisoDeRegiao('Alface', 'BA', 'BR')).toContain('tabela de BA');
+        expect(avisoDeRegiao('Alface', 'L', 'MZ')).toContain('Moçambique');
+    });
+    it('província de Moçambique não é confundida com estado', () => expect(ufDoSolo('S', 'MZ')).toBeNull());
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import PropertyProfilePage from './PropertyProfilePage';
+import { updatePropriedade } from '../services/propriedadeService';
 
 const auth = vi.hoisted(() => ({ userId: 'dono' }));
 
@@ -52,5 +53,15 @@ describe('Abas do cadastro da propriedade', () => {
         render(<PropertyProfilePage />);
         expect(await screen.findAllByRole('tab')).toHaveLength(6);
         expect(screen.queryByRole('tab', { name: 'Pessoas' })).not.toBeInTheDocument();
+    });
+
+    it('salva o estado e a cidade', async () => {
+        vi.mocked(updatePropriedade).mockResolvedValue({ success: true, data: null });
+        render(<PropertyProfilePage />);
+        fireEvent.click(await screen.findByRole('tab', { name: 'Localização' }));
+        fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'SP' } });
+        fireEvent.change(screen.getByLabelText('Cidade'), { target: { value: 'Ibiúna' } });
+        fireEvent.submit(screen.getByLabelText('Cidade').closest('form')!);
+        await waitFor(() => expect(updatePropriedade).toHaveBeenCalledWith(1, expect.objectContaining({ uf: 'SP', pais: 'BR', cidade: 'Ibiúna' })));
     });
 });

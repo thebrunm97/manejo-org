@@ -7,7 +7,6 @@ import PropertyMap from '../components/PropertyMap/PropertyMap';
 import TalhaoDetailsDrawer from '../components/PropertyMap/TalhaoDetailsDrawer';
 import { locationService } from '../services/locationService';
 import { Talhao } from '../domain/geo/geoTypes';
-import { avisoDeRegiao } from '../utils/referenciaSolo';
 import { isPlanoSemente } from '../utils/limitesCultivo';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { cn } from '../utils/cn';
@@ -239,7 +238,8 @@ const MapaPropriedade: React.FC = () => {
                     onClose={handleCloseDrawer}
                     onEditMap={handleHideDrawer}
                     podeLerLaudo={!isPlanoSemente(profile)}
-                    avisoRegiao={avisoDeRegiao(currentPropriedade?.uf, currentPropriedade?.pais)}
+                    uf={currentPropriedade?.uf}
+                    pais={currentPropriedade?.pais}
                     talhao={selectedTalhao}
                     onDeleteCanteiro={handleDeleteCanteiro}
                     onUpdateCanteiro={handleUpdateCanteiro}

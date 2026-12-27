@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.33.0] - 2026-12-27 - "Solo com a tabela do seu estado"
+
+A comparação do solo agora usa o manual da região da propriedade.
+
+### ✨ Novidades
+* Estado da propriedade: informe no cadastro ou em Dados da Propriedade, aba Localização.
+* Solo ideal por estado: São Paulo, Paraná, Rio Grande do Sul, Santa Catarina e estados do Cerrado, além de Minas Gerais, no aplicativo e no WhatsApp. Quando a cultura não está no manual do estado, o app avisa e usa a de Minas.
+
+### 🐛 Correções
+* Dados da Propriedade: as alterações não eram salvas. Agora são.
+
 ## [0.32.0] - 2026-12-26 - "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp"
 
 Telas que cabem no celular, registros que não se perdem sem internet e um financeiro que mostra de onde vem o dinheiro.
