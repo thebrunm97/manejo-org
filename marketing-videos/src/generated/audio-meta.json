@@ -38,37 +38,37 @@
       }
     },
     "transicao": {
-      "voice": "pm_santa",
-      "totalFrames": 950,
+      "voice": "portugal",
+      "totalFrames": 1098,
       "scenes": {
         "hook": {
           "voDelay": 6,
-          "voFrames": 108,
-          "duration": 124,
+          "voFrames": 114,
+          "duration": 130,
           "text": "Pensando em produzir orgânico… e não sabe por onde começar?"
         },
         "problem": {
           "voDelay": 4,
-          "voFrames": 113,
-          "duration": 127,
+          "voFrames": 140,
+          "duration": 154,
           "text": "Produto permitido, o que anotar, por onde começar… é muita dúvida."
         },
         "chat": {
           "voDelay": 10,
-          "voFrames": 220,
+          "voFrames": 254,
           "duration": 300,
           "text": "Com o Manejo Órg, você pergunta no WhatsApp e confere o insumo com a norma. E cada registro já vai pro seu caderno de campo."
         },
         "benefit": {
           "voDelay": 4,
-          "voFrames": 217,
-          "duration": 231,
+          "voFrames": 251,
+          "duration": 265,
           "text": "Insumos conferidos, registros desde o primeiro dia e a produção paralela sob controle. Sua transição no caminho certo."
         },
         "cta": {
           "voDelay": 14,
-          "voFrames": 144,
-          "duration": 168,
+          "voFrames": 225,
+          "duration": 249,
           "text": "Manejo Órg. Seu manejo agroecológico, organizado pelo WhatsApp. Link na bio."
         }
       }

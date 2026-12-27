@@ -1,6 +1,5 @@
 import { AbsoluteFill, Easing, useCurrentFrame } from "remotion";
 import { Conversa, rampa, type Dados } from "../components/Conversa";
-import { LogoLockup } from "../components/Logo";
 import { MarcaCentro } from "../components/MarcaCentro";
 import meta from "../generated/tutorial-meta.json";
 import { theme } from "../theme";
@@ -13,11 +12,11 @@ import { ASSINATURA } from "./ReelCurto";
 import { Som, Sons, tempos, Titulo } from "./Tutorial";
 
 // Reel completo: chamada animada, conversa real no WhatsApp e assinatura.
-// Voz e tempos: scripts/gen_audio_tutorial.py --voice pm_santa --only chamada-...
+// Voz e tempos: scripts/gen_audio_tutorial.py --voice portugal --only chamada-...
 export type ChamadaId = "chamada-cartaz" | "chamada-couve" | "chamada-caderno" | "chamada-placa" | "chamada-colheita" | AvesId;
 type AvesId = "chamada-ovos" | "chamada-pintinhos" | "chamada-vacina" | "chamada-ovos-mz" | "chamada-pintinhos-mz" | "chamada-vacina-mz" | "chamada-peso" | "chamada-abate" | "chamada-peso-mz" | "chamada-abate-mz";
 
-type Modelo = { fundo: React.FC; cor: string; logo?: string; compacta?: boolean; sons: [number, string, number][] };
+type Modelo = { fundo: React.FC; cor: string; logo?: string; desce?: number; sons: [number, string, number][] };
 const MODELOS: Record<Exclude<ChamadaId, AvesId>, Modelo> = {
   "chamada-cartaz": {
     fundo: () => <AbsoluteFill style={{ background: "#f7c948" }} />,
@@ -29,13 +28,14 @@ const MODELOS: Record<Exclude<ChamadaId, AvesId>, Modelo> = {
     fundo: FundoHorta,
     cor: theme.white,
     logo: theme.white,
+    desce: 290,
     sons: [[0, "whoosh", 0.3], [46, "tick", 0.5], [60, "pop", 0.35]],
   },
   "chamada-colheita": {
     fundo: FundoGranulado,
     cor: theme.white,
     logo: "#0a3b2a",
-    compacta: true, // a caixa de colheita ocupa a parte de baixo
+    desce: 290, // o fecho fica na parte clara, entre as folhas e a caixa
     sons: [[4, "pop", 0.35], [9, "pop", 0.3], [16, "pop", 0.3], [22, "pop", 0.3], [27, "pop", 0.35], [35, "pop", 0.35]],
   },
   "chamada-placa": {
@@ -48,7 +48,6 @@ const MODELOS: Record<Exclude<ChamadaId, AvesId>, Modelo> = {
     fundo: FundoPapel,
     cor: "#0a3b2a",
     logo: "#0a3b2a",
-    compacta: true,
     sons: [[0, "whoosh", 0.3], [20, "click", 0.4], [88, "lapis", 0.45]],
   },
 };
@@ -64,7 +63,7 @@ export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
   const m = meta[video];
   const t = tempos(video);
   const cena = "cena" in v ? (v.cena as CenaId) : undefined;
-  const { fundo: Fundo, cor, logo, compacta, sons } = cena ? daCena(cena) : MODELOS[video as keyof typeof MODELOS];
+  const { fundo: Fundo, cor, logo = cor, desce = 0, sons } = cena ? daCena(cena) : MODELOS[video as keyof typeof MODELOS];
   const Abertura = CHAMADAS[("chamada" in v ? v.chamada : "01-foto") as keyof typeof CHAMADAS];
   const [abre, , , pronto, fim] = m.cenas;
   const legendas = m.cenas.slice(1, 4).flatMap((c) => c.falas);
@@ -95,18 +94,11 @@ export const ReelChamada: React.FC<{ video: ChamadaId }> = ({ video }) => {
           <TextoCena id={cena} linhas={v.idioma === "pt" ? ["O caderno", "de campo da", "sua machamba."] : ASSINATURA} sub={["manejo.fyto.io"]} size={118} em={fim.de + 6} subEm={fim.de + 40} />
         </AbsoluteFill>
       )}
-      {video === "chamada-caderno" && f >= fim.de && (
-        <>
-          <MarcaCentro cor="#0a3b2a" fim={fim.de + 4} />
-          <Texto linhas={ASSINATURA} sub={["manejo.fyto.io"]} cor="#0a3b2a" size={118} em={fim.de + 6} subEm={fim.de + 40} />
-        </>
-      )}
-      {!cena && video !== "chamada-caderno" && f >= fim.de && (
-        <div style={{ position: "absolute", top: 330, left: 90, width: 900, display: "flex", flexDirection: "column", alignItems: "center", gap: compacta ? 40 : 60 }}>
-          <LogoLockup size={compacta ? 330 : 440} draw delay={fim.de + 2} {...(logo ? { iconColor: logo, textColor: logo } : {})} />
-          <Titulo texto={fim.falas[0].tela} de={fim.de + 26} ate={m.total + 99} estilo="desenho" cor={logo ?? theme.primaryDark} tamanho={compacta ? 66 : 78} centro />
-          <div style={{ fontFamily: theme.font, fontWeight: 600, fontSize: 48, color: logo ?? theme.primaryDark, opacity: rampa(f, fim.de + 40, fim.de + 52) }}>manejo.fyto.io</div>
-        </div>
+      {!cena && f >= fim.de && (
+        <AbsoluteFill style={{ transform: `translateY(${desce}px)` }}>
+          <MarcaCentro cor={logo} fim={fim.de + 4} />
+          <Texto linhas={ASSINATURA} sub={["manejo.fyto.io"]} cor={logo} size={118} em={fim.de + 6} subEm={fim.de + 40} />
+        </AbsoluteFill>
       )}
       <Sons video={video} t={t} />
       {sons.map(([em, nome, volume]) => <Som key={`${em}-${nome}`} em={em} nome={nome} volume={volume} />)}

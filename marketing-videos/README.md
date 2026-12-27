@@ -24,6 +24,8 @@ Tudo é gerado offline por `scripts/gen_audio.py`, sem samples de terceiros:
 - **Trilha**: sintetizada em código (pad, arpejo, baixo e bateria), com a entrada da batida alinhada às cenas
 - **Efeitos**: whoosh, pop, teclado, envio, notificação, tick e chime
 
+- **Voz em uso**: a feminina de Portugal, do modelo [kokoro_tts_eu_pt](https://huggingface.co/logus2k/kokoro_tts_eu_pt) (Apache-2.0). `scripts/voz_portugal.sh` grava as falas; depois use `--voice portugal`
+
 A duração de cada cena sai do tamanho da fala (`src/generated/audio-meta.json`), e a trilha abaixa sozinha quando a voz entra.
 
 ```bash
@@ -64,7 +66,7 @@ Vídeos que ensinam a fazer cada registro (`src/compositions/Tutorial.tsx`). Cad
 
 - Textos da tela e da voz: `src/tutoriais.json`. As falas do bot repetem as mensagens reais do `pmo-bot-go`:
   se mudarem lá, mude aqui.
-- Voz, trilha e tempos: `python3 scripts/gen_audio_tutorial.py --only plantio`. Sai um arquivo por frase; para usar
+- Voz, trilha e tempos: `scripts/voz_portugal.sh` e `python3 scripts/gen_audio_tutorial.py --voice portugal --only plantio`. Sai um arquivo por frase; para usar
   a voz de uma pessoa, troque os `vo-N.mp3` e rode com `--manter-voz`, que reposiciona a animação.
 - Vídeo: `npx remotion render src/index.ts Tutorial-plantio-foto out/plantio.mp4`
 - As fotos de `public/horta` são da horta do dono do projeto, com autorização para divulgação.

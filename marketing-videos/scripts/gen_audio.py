@@ -15,6 +15,7 @@ Modelos (baixe uma vez para .models/):
   https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
 """
 import argparse
+import hashlib
 import json
 import math
 import subprocess
@@ -56,6 +57,24 @@ def norm(x, peak=0.9):
 
 
 # --------------------------------------------------------------------------- voz
+class Portugal:
+    """Falas gravadas antes por scripts/voz_portugal.sh, com a mesma interface do Kokoro."""
+
+    def create(self, texto, **_):
+        arq = ROOT / ".ambiente/voz-portugal/falas" / f"{hashlib.sha256(texto.encode()).hexdigest()[:16]}.wav"
+        if not arq.exists():
+            raise SystemExit(f"Falta gravar: {texto!r}. Rode scripts/voz_portugal.sh")
+        return sf.read(arq, dtype="float32")
+
+
+def motor(voz: str, modelos):
+    if voz == "portugal":
+        return Portugal()
+    from kokoro_onnx import Kokoro
+
+    return Kokoro(f"{modelos}/kokoro-v1.0.int8.onnx", f"{modelos}/voices-v1.0.bin")
+
+
 def gen_voice(k, narration: dict, outdir: Path, voice: str, speed: float, minimo: dict):
     out = {}
     for sc in SCENES:
@@ -238,15 +257,12 @@ def gen_sfx():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=str(ROOT / ".models"))
-    ap.add_argument("--voice", default="pf_dora", help="pf_dora | pm_alex | pm_santa")
+    ap.add_argument("--voice", default="pf_dora", help="portugal | pm_santa | pm_alex | pf_dora")
     ap.add_argument("--speed", type=float, default=1.05)
     ap.add_argument("--only", nargs="*", help="ids de variantes (padrão: todas)")
     a = ap.parse_args()
 
-    from kokoro_onnx import Kokoro
-
-    models = Path(a.models)
-    k = Kokoro(str(models / "kokoro-v1.0.int8.onnx"), str(models / "voices-v1.0.bin"))
+    k = motor(a.voice, a.models)
     cfg = json.loads((ROOT / "src" / "variants.json").read_text())
     meta_path = GEN / "audio-meta.json"
     GEN.mkdir(parents=True, exist_ok=True)

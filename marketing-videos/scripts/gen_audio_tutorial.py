@@ -39,8 +39,7 @@ def main():
     ap.add_argument("--manter-voz", action="store_true")
     a = ap.parse_args()
     if not a.manter_voz:
-        from kokoro_onnx import Kokoro
-        k = Kokoro(f"{a.models}/kokoro-v1.0.int8.onnx", f"{a.models}/voices-v1.0.bin")
+        k = g.motor(a.voice, a.models)
     destino = g.GEN / "tutorial-meta.json"
     meta = json.loads(destino.read_text()) if destino.exists() else {}
     for vid, t in json.loads((g.ROOT / "src/tutoriais.json").read_text()).items():

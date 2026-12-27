@@ -11,7 +11,7 @@ Valores e números das ilustrações são exemplos.
 | `curta-sem-sinal` | A roça não tem sinal? 📵 Anote no aplicativo assim mesmo. Fica guardado no aparelho e é enviado quando o sinal volta. | Noite na roça, com um celular que mostra "Guardado neste aparelho". |
 | `curta-solo` | Seu solo está bom para tomate? 🍅 Pergunte no WhatsApp. A resposta usa a sua análise de solo e diz a fonte. As faixas são de Minas Gerais. | Corte do solo com raízes, minhoca e as etiquetas pH, fósforo e V%. |
 | `curta-ajudantes` | Quem ajuda no sítio também anota. 👒 Convide pelo WhatsApp: cada pessoa registra do próprio número. | Três chapéus de palha num cabide e três pares de botas. |
-| `curta-mapa` | Desenhe seus talhões no mapa. 🗺️ Você marca o contorno, e a área sai na hora. | Um lápis risca o contorno de um talhão num mapa de papel. |
+| `curta-mapa` | Desenhe seus talhões no mapa. 🗺️ Você marca o contorno, e vê a área na hora. | Um lápis risca o contorno de um talhão num mapa de papel. |
 | `curta-chuva` | Vai chover na sua roça? ☔ Pergunte no WhatsApp e veja a previsão para a sua propriedade. | Uma nuvem com a marca chove sobre couves protegidas por um guarda-chuva. |
 | `curta-plano` | Plano de manejo, uma pergunta por vez. 🌱 Responda por texto ou áudio. Cada parte só é salva depois do seu SIM. | Cinco degraus de terra, da semente ao tomateiro com frutos. |
 | `curta-aves` | Galinha também entra no caderno. 🐔 Ovos, vacinas, peso e abate, tudo pelo WhatsApp. | Uma galinha ruiva no ninho, com três ovos. |

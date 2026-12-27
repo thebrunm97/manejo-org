@@ -574,7 +574,7 @@ export const CENAS = {
   "sem-sinal": { Arte: SemSinal, papel: "#24497e", borda: "marinho", forca: 0.95, fibra: 0.2, cor: creme, corSub: sol, linhas: ["A roça", "não tem", "sinal?"], sub: ["Anote no app assim mesmo.", "Ele envia quando o sinal volta."], size: 140 },
   "solo": { Arte: Solo, papel: "#b9dfe2", borda: "azul", forca: 0.55, cor: noite, linhas: ["Seu solo", "está bom", "para tomate?"], sub: ["Pergunte", "no WhatsApp."], size: 118 },
   "ajudantes": { Arte: Ajudantes, papel: "#cf4a2c", borda: "vinho", forca: 0.9, cor: creme, corSub: sol, linhas: ["Quem ajuda", "no sítio", "também anota."], sub: ["Convide pelo WhatsApp."], size: 126, top: 850 },
-  "mapa": { Arte: Mapa, papel: "#1f7fae", borda: "marinho", forca: 0.85, fibra: 0.2, cor: creme, corSub: sol, linhas: ["Desenhe seus", "talhões no", "mapa."], sub: ["A área sai na hora."], size: 126, vao: 20 },
+  "mapa": { Arte: Mapa, papel: "#1f7fae", borda: "marinho", forca: 0.85, fibra: 0.2, cor: creme, corSub: sol, linhas: ["Desenhe seus", "talhões no", "mapa."], sub: ["Veja a área na hora."], size: 126, vao: 20 },
   "chuva": { Arte: Chuva, papel: "#7fb4c4", borda: "azul", forca: 0.9, fibra: 0.2, cor: noite, linhas: ["Vai chover", "na sua roça?"], sub: ["Pergunte no WhatsApp."], size: 140, top: 580, marca: 262 },
   "plano": { Arte: Plano, papel: "#8c1f56", borda: "vinho", forca: 0.95, fibra: 0.2, cor: creme, corSub: sol, linhas: ["Plano de", "manejo, uma", "pergunta", "por vez."], sub: ["Responda por", "texto ou áudio."], size: 130 },
   "aves": { Arte: Aves, papel: "#a9d36a", borda: "folha", forca: 0.95, cor: noite, linhas: ["Galinha", "também entra", "no caderno."], sub: ["Ovos, vacinas,", "peso e abate."], size: 132 },

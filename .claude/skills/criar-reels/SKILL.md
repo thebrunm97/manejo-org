@@ -5,7 +5,7 @@ description: Cria reels, vídeos curtos e artes de divulgação do ManejoORG (In
 
 # Criar reels do ManejoORG
 
-Os vídeos são código (Remotion) em `marketing-videos/`. Nada de banco de imagens nem de IA de imagem: a ilustração é SVG desenhado em React, a voz é o Kokoro local e a trilha é sintetizada. Custo zero.
+Os vídeos são código (Remotion) em `marketing-videos/`. Nada de banco de imagens nem de IA de imagem: a ilustração é SVG desenhado em React, a voz é sintetizada na própria máquina (Kokoro) e a trilha é sintetizada. Custo zero.
 
 ## Os dois formatos
 
@@ -25,7 +25,7 @@ Trabalhe num worktree, nunca direto no diretório de produção.
 3. **Prepare a máquina** (uma vez): `scripts/ambiente.sh`, depois `. .ambiente/env.sh`. Com `--ouvir`, instala também o Whisper.
 4. **Escreva o texto** em `src/tutoriais.json`: `tela` é o que aparece, `voz` é o que se fala.
 5. **Gere a voz e os tempos:**
-   `$PY scripts/gen_audio_tutorial.py --voice pm_santa --models $MODELOS --only chamada-ovos`
+   `scripts/voz_portugal.sh && $PY scripts/gen_audio_tutorial.py --voice portugal --only chamada-ovos`
 6. **Confira a pronúncia:** `$PY scripts/ouvir.py chamada-ovos`.
 7. **Desenhe a cena:** um componente `Arte` e uma linha em `CENAS`. Reel completo novo: acrescente o id em `AvesId`/`ChamadaId`, em `ReelChamada.tsx`.
 8. **Monte e confira parado:**
@@ -77,14 +77,20 @@ Cuidados:
 - O quadro 0 é a capa: o título já aparece nele. Use `em` negativo.
 - `sombra` e `luz` seguem a forma; para tábua e faixa, use `sombra="pe"` ou `"lado"`.
 - O papel do fundo é parado e vira imagem (`scripts/fundos.sh`). Refazer o ruído a cada quadro deixa a renderização muito lenta.
+- Legenda da conversa: até duas linhas (umas 34 letras); a terceira some atrás do celular.
 - Título com até 13 letras por linha cabe em 134 px. Confira se não passa da margem direita.
 
 ## Texto e voz
 
 - Frases curtas, de conversa. Abra com uma pergunta do dia a dia: "Quantos ovos hoje?", "Vai chover na sua roça?".
 - Um pedido por vídeo. Feche com "Seu caderno de campo, pelo WhatsApp." e `manejo.fyto.io`.
-- Voz: Kokoro `pm_santa`, velocidade 1.0. Outras foram testadas e recusadas.
-- Escreva como se fala em `voz`: "Manejo Órg", "quiú érre code", "contra a Niucássol", "aplicativo" no lugar de "app".
+- **Voz: a feminina de Portugal** (`--voice portugal`), escolhida pelo dono do projeto para todos os vídeos, no Brasil e em Moçambique. `scripts/voz_portugal.sh` grava as falas novas num contêiner sem internet; leva uns 3 segundos por fala.
+- Pronúncia da marca e do "QR code": tabela `FONEMAS`, em `scripts/voz_portugal.py`. Mudou a tabela? Apague os `.wav` afetados em `.ambiente/voz-portugal/falas/`.
+- Voz brasileira, se pedirem: `--voice pm_santa --models $MODELOS`.
+- Não achamos voz moçambicana liberada para uso comercial. A melhor opção para Moçambique continua sendo uma pessoa de lá gravar.
+- O reconhecedor de `ouvir.py` estranha o sotaque ("cove" para "couve" é normal). Preocupe-se quando a frase inteira virar outra coisa.
+- Pergunta de duas palavras embola ("Colheu hoje?"). Fale uma frase maior ("Colheu alguma coisa hoje?") e deixe a curta na tela.
+- Escreva como se fala em `voz`: "Manejo Órg", "quiú érre code", "aplicativo" no lugar de "app".
 - Se `ouvir.py` entender errado, mude a frase. "Se é corte ou postura" embolou; "se são de corte ou de postura" saiu limpo.
 - Dá para usar a voz de uma pessoa: troque os `vo-N.mp3` e rode `gen_audio_tutorial.py --manter-voz`.
 

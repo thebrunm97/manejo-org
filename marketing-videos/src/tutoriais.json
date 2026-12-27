@@ -98,7 +98,7 @@
    [
     {
      "tela": "Seu caderno de campo, pelo WhatsApp.",
-     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+     "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."
     }
    ]
   ],
@@ -181,14 +181,14 @@
      "voz": "Colheu? Mande um áudio."
     },
     {
-     "tela": "Diga o que colheu, quanto e de onde.",
-     "voz": "Diga o que colheu, quanto e de onde."
+     "tela": "Diga o que colheu, quanto e onde.",
+     "voz": "Diga o que colheu, quanto, e de que canteiro."
     }
    ],
    [
     {
      "tela": "Confira e responda sim.",
-     "voz": "Confira e responda sim."
+     "voz": "Confira, e responda: sim."
     }
    ],
    [
@@ -310,7 +310,7 @@
    [
     {
      "tela": "O caderno de campo da sua machamba, no WhatsApp.",
-     "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."
+     "voz": "Manejo Órg, o caderno de campo da sua machamba, no WhatsApp."
     }
    ]
   ],
@@ -393,14 +393,14 @@
      "voz": "Colheu? Mande um áudio."
     },
     {
-     "tela": "Diga o que colheu, quanto e de onde.",
-     "voz": "Diga o que colheu, quanto e de onde."
+     "tela": "Diga o que colheu, quanto e onde.",
+     "voz": "Diga o que colheu, quanto, e de que canteiro."
     }
    ],
    [
     {
      "tela": "Confira e responda sim.",
-     "voz": "Confira e responda sim."
+     "voz": "Confira, e responda: sim."
     }
    ],
    [
@@ -492,7 +492,7 @@
    [
     {
      "tela": "Confira e responda sim.",
-     "voz": "Confira e responda sim."
+     "voz": "Confira, e responda: sim."
     }
    ],
    [
@@ -504,7 +504,7 @@
    [
     {
      "tela": "Seu caderno de campo, pelo WhatsApp.",
-     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+     "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."
     }
    ]
   ],
@@ -585,7 +585,7 @@
    [
     {
      "tela": "Confira e responda sim.",
-     "voz": "Confira e responda sim."
+     "voz": "Confira, e responda: sim."
     }
    ],
    [
@@ -597,7 +597,7 @@
    [
     {
      "tela": "Seu caderno de campo, pelo WhatsApp.",
-     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+     "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."
     }
    ]
   ],
@@ -681,7 +681,7 @@
    [
     {
      "tela": "Confira e responda sim.",
-     "voz": "Confira e responda sim."
+     "voz": "Confira, e responda: sim."
     }
    ],
    [
@@ -693,7 +693,7 @@
    [
     {
      "tela": "Seu caderno de campo, pelo WhatsApp.",
-     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+     "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."
     }
    ]
   ],
@@ -778,7 +778,7 @@
    [
     {
      "tela": "Confira e responda sim.",
-     "voz": "Confira e responda sim."
+     "voz": "Confira, e responda: sim."
     }
    ],
    [
@@ -790,7 +790,7 @@
    [
     {
      "tela": "Seu caderno de campo, pelo WhatsApp.",
-     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+     "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."
     }
    ]
   ],
@@ -855,7 +855,7 @@
    [
     {
      "tela": "Colheu hoje?",
-     "voz": "Colheu hoje?"
+     "voz": "Colheu alguma coisa hoje?"
     },
     {
      "tela": "Registre antes de vender.",
@@ -868,14 +868,14 @@
      "voz": "Mande um áudio no WhatsApp."
     },
     {
-     "tela": "Diga o que colheu, quanto e de onde.",
-     "voz": "Diga o que colheu, quanto e de onde."
+     "tela": "Diga o que colheu, quanto e onde.",
+     "voz": "Diga o que colheu, quanto, e de que canteiro."
     }
    ],
    [
     {
      "tela": "Confira e responda sim.",
-     "voz": "Confira e responda sim."
+     "voz": "Confira, e responda: sim."
     }
    ],
    [
@@ -887,7 +887,7 @@
    [
     {
      "tela": "Seu caderno de campo, pelo WhatsApp.",
-     "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."
+     "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."
     }
    ]
   ],
@@ -913,7 +913,7 @@
       [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantos ovos recolheu.", "voz": "Diga quantos ovos recolheu."}],
       [{"tela": "Entra direto no caderno.", "voz": "Ovo é registro de todo dia: entra direto no caderno."}],
       [{"tela": "Pergunte e veja o lote inteiro.", "voz": "Depois pergunte, e ele mostra como está o lote inteiro."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "chamada-pintinhos": {
@@ -930,9 +930,9 @@
     "cenas": [
       [{"tela": "Chegaram pintinhos?", "voz": "Chegaram pintinhos?"}, {"tela": "Abra o lote pelo WhatsApp.", "voz": "Abra o lote pelo WhatsApp."}],
       [{"tela": "Mande um áudio.", "voz": "Mande um áudio."}, {"tela": "Diga quantos são: corte ou postura?", "voz": "Diga quantos são, e se são de corte ou de postura."}],
-      [{"tela": "Confira e responda sim.", "voz": "Confira e responda sim."}],
+      [{"tela": "Confira e responda sim.", "voz": "Confira, e responda: sim."}],
       [{"tela": "Lote aberto. Agora é só anotar.", "voz": "Pronto, o lote está aberto. Ovos, vacinas e perdas entram nele."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "chamada-vacina": {
@@ -950,7 +950,7 @@
       [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantas aves e qual vacina.", "voz": "Diga quantas aves, e qual vacina."}],
       [{"tela": "Entra direto no caderno.", "voz": "A vacina entra direto no caderno, com a data."}],
       [{"tela": "Esqueceu o dia? É só perguntar.", "voz": "Esqueceu o dia? É só perguntar."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "chamada-ovos-mz": {
@@ -968,7 +968,7 @@
       [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantos ovos recolheu.", "voz": "Diga quantos ovos recolheu."}],
       [{"tela": "Entra logo no caderno.", "voz": "O registo entra logo no caderno."}],
       [{"tela": "Pergunte e veja o lote inteiro.", "voz": "Depois pergunte, e ele mostra como está o lote inteiro."}],
-      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg, o caderno de campo da sua machamba, no WhatsApp."}]
     ]
   },
   "chamada-pintinhos-mz": {
@@ -985,9 +985,9 @@
     "cenas": [
       [{"tela": "Chegaram os pintos?", "voz": "Chegaram os pintos?"}, {"tela": "Abra o lote pelo WhatsApp.", "voz": "Abra o lote pelo WhatsApp."}],
       [{"tela": "Mande um áudio.", "voz": "Mande um áudio."}, {"tela": "Diga quantos são: corte ou postura?", "voz": "Diga quantos são, e se são de corte ou de postura."}],
-      [{"tela": "Confira e responda sim.", "voz": "Confira e responda sim."}],
+      [{"tela": "Confira e responda sim.", "voz": "Confira, e responda: sim."}],
       [{"tela": "Lote aberto. Agora é só registar.", "voz": "Pronto, o lote está aberto. Vacinas, perdas e peso entram nele."}],
-      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg, o caderno de campo da sua machamba, no WhatsApp."}]
     ]
   },
   "chamada-vacina-mz": {
@@ -1001,11 +1001,11 @@
     "consulta": "Como está o lote?",
     "lote": {"titulo": "Lote 1 · dupla · desde 02/11", "linhas": ["Aves: 40 (entraram 42 · morreram 2)", "Mortalidade: 4,8%", "Última vacina: Newcastle, 27/12"]},
     "cenas": [
-      [{"tela": "Vacinou contra a Newcastle?", "voz": "Vacinou contra a Niucássol?"}, {"tela": "Registe o dia da vacina.", "voz": "Registe o dia da vacina."}],
+      [{"tela": "Vacinou contra a Newcastle?", "voz": "Vacinou contra a Newcastle?"}, {"tela": "Registe o dia da vacina.", "voz": "Registe o dia da vacina."}],
       [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantas aves e qual vacina.", "voz": "Diga quantas aves, e qual vacina."}],
       [{"tela": "Entra logo no caderno.", "voz": "A vacina entra logo no caderno, com a data."}],
       [{"tela": "Esqueceu o dia? É só perguntar.", "voz": "Esqueceu o dia? É só perguntar."}],
-      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg, o caderno de campo da sua machamba, no WhatsApp."}]
     ]
   },
   "curta-lembrete": {
@@ -1015,7 +1015,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "Esqueceu de irrigar?", "voz": "Esqueceu de irrigar?"}, {"tela": "Peça um lembrete no WhatsApp.", "voz": "Peça um lembrete no WhatsApp."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-qrcode": {
@@ -1025,7 +1025,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "De onde veio essa couve?", "voz": "De onde veio essa couve?"}, {"tela": "O quiú érre code da etiqueta conta.", "voz": "O quiú érre code da etiqueta conta."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-lucro": {
@@ -1035,7 +1035,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "Qual canteiro dá mais lucro?", "voz": "Qual canteiro dá mais lucro?"}, {"tela": "O aplicativo separa por área.", "voz": "O aplicativo separa por área."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-sem-sinal": {
@@ -1045,7 +1045,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "A roça não tem sinal?", "voz": "A roça não tem sinal?"}, {"tela": "Anote no aplicativo assim mesmo. Ele envia quando o sinal volta.", "voz": "Anote no aplicativo assim mesmo. Ele envia quando o sinal volta."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-solo": {
@@ -1055,7 +1055,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "Seu solo está bom para tomate?", "voz": "Seu solo está bom para tomate?"}, {"tela": "Pergunte no WhatsApp.", "voz": "Pergunte no WhatsApp."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-ajudantes": {
@@ -1065,7 +1065,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "Quem ajuda no sítio também anota.", "voz": "Quem ajuda no sítio também anota."}, {"tela": "Convide pelo WhatsApp.", "voz": "Convide pelo WhatsApp."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-mapa": {
@@ -1074,8 +1074,8 @@
     "antes0": 6,
     "depois0": 34,
     "cenas": [
-      [{"tela": "Desenhe seus talhões no mapa.", "voz": "Desenhe seus talhões no mapa."}, {"tela": "A área sai na hora.", "voz": "A área sai na hora."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Desenhe seus talhões no mapa.", "voz": "Desenhe seus talhões no mapa."}, {"tela": "Veja a área na hora.", "voz": "E veja a área na hora."}],
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-chuva": {
@@ -1085,7 +1085,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "Vai chover na sua roça?", "voz": "Vai chover na sua roça?"}, {"tela": "Pergunte no WhatsApp.", "voz": "Pergunte no WhatsApp."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-plano": {
@@ -1095,7 +1095,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "Plano de manejo, uma pergunta por vez.", "voz": "Plano de manejo, uma pergunta por vez."}, {"tela": "Responda por texto ou áudio.", "voz": "Responda por texto ou áudio."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "curta-aves": {
@@ -1105,7 +1105,7 @@
     "depois0": 34,
     "cenas": [
       [{"tela": "Galinha também entra no caderno.", "voz": "Galinha também entra no caderno."}, {"tela": "Ovos, vacinas, peso e abate.", "voz": "Ovos, vacinas, peso e abate."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "chamada-peso": {
@@ -1123,7 +1123,7 @@
       [{"tela": "Pese algumas aves.", "voz": "Pese algumas aves e tire a média."}, {"tela": "Mande o peso no WhatsApp.", "voz": "Mande o peso por áudio, no WhatsApp."}],
       [{"tela": "Entra direto no caderno.", "voz": "O peso entra direto no caderno, com a data."}],
       [{"tela": "Pergunte e veja o lote inteiro.", "voz": "Depois pergunte, e ele mostra como está o lote inteiro."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "chamada-abate": {
@@ -1141,7 +1141,7 @@
       [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantas aves e o peso médio.", "voz": "Diga quantas aves, e o peso médio."}],
       [{"tela": "Ele desconta do lote na hora.", "voz": "Ele desconta as aves do lote na hora."}],
       [{"tela": "Pergunte e veja quantas ficaram.", "voz": "Depois pergunte, e veja quantas ficaram."}],
-      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg. Seu caderno de campo, pelo WhatsApp."}]
+      [{"tela": "Seu caderno de campo, pelo WhatsApp.", "voz": "Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
     ]
   },
   "chamada-peso-mz": {
@@ -1159,7 +1159,7 @@
       [{"tela": "Pese algumas aves.", "voz": "Pese algumas aves e tire a média."}, {"tela": "Mande o peso no WhatsApp.", "voz": "Mande o peso por áudio, no WhatsApp."}],
       [{"tela": "Entra logo no caderno.", "voz": "O peso entra logo no caderno, com a data."}],
       [{"tela": "Pergunte e veja o lote inteiro.", "voz": "Depois pergunte, e ele mostra como está o lote inteiro."}],
-      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg, o caderno de campo da sua machamba, no WhatsApp."}]
     ]
   },
   "chamada-abate-mz": {
@@ -1177,7 +1177,7 @@
       [{"tela": "Mande um áudio no WhatsApp.", "voz": "Mande um áudio no WhatsApp."}, {"tela": "Diga quantas aves e o peso médio.", "voz": "Diga quantas aves, e o peso médio."}],
       [{"tela": "Ele desconta do lote na hora.", "voz": "Ele desconta as aves do lote na hora."}],
       [{"tela": "Pergunte e veja quantas ficaram.", "voz": "Depois pergunte, e veja quantas ficaram."}],
-      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg. O caderno de campo da sua machamba, no WhatsApp."}]
+      [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg, o caderno de campo da sua machamba, no WhatsApp."}]
     ]
   }
 }
