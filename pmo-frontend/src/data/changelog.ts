@@ -34,6 +34,12 @@ export const changelogData: ChangelogEntry[] = [
                 ]
             },
             {
+                type: "Improvements",
+                items: [
+                    "Quem chega pelo Instagram, TikTok ou Facebook é recebido com uma apresentação curta no WhatsApp e já começa o cadastro."
+                ]
+            },
+            {
                 type: "Fixes",
                 items: [
                     "Dados da Propriedade: as alterações não eram salvas. Agora são."
