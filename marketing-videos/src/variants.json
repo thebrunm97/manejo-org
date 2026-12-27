@@ -82,8 +82,8 @@
           "Dá pra começar por uma área?",
           "Quanto tempo de conversão?"
         ],
-        "chatTitle": "Pergunta no zap.",
-        "chatHighlight": "zap",
+        "chatTitle": "Pergunte no WhatsApp.",
+        "chatHighlight": "WhatsApp",
         "userMessage": "Posso usar calda bordalesa no tomate? 🍅",
         "userMessageIsAudio": false,
         "botReply": "✅ Pode, com autorização da certificadora ou OCS e limite de cobre. Quando aplicar, me avisa que eu anoto no seu caderno.",
