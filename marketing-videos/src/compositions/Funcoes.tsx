@@ -186,12 +186,12 @@ const SemSinal: Arte = ({ f }) => (
 // para a cauda; onde o corpo encurta ele engrossa e fica parado, onde estica ele afina e avança. Nunca volta.
 const galeria = (x: number) => 1308 + 22 * Math.sin(x / 58) + 7 * Math.sin(x / 27 + 1);
 const Minhoca: React.FC<{ f: number }> = ({ f }) => {
-  const passo = 1.08; // px por quadro
+  const passo = 0.92; // px por quadro: em 10 s, a cabeça vai da borda até uns 100 px antes da beterraba
   const ciclo = 54; // quadros por onda
   const recuo = (passo * ciclo) / (2 * Math.PI); // com este valor, a parte apoiada fica exatamente parada
   const fase = (s: number) => (2 * Math.PI * f) / ciclo + 2 * Math.PI * 1.6 * s;
   const ponto = (s: number) => {
-    const x = 72 + passo * f + 262 * s + recuo * Math.sin(fase(s));
+    const x = -122 + passo * f + 262 * s + recuo * Math.sin(fase(s));
     const incl = Math.atan2(galeria(x + 2) - galeria(x - 2), 4);
     const ponta = Math.min(1, Math.sqrt(s / 0.09)) * Math.min(1, Math.sqrt((1 - s) / 0.13));
     const cinta = 2.2 * Math.exp(-Math.pow((s - 0.72) / 0.055, 2));
@@ -202,7 +202,7 @@ const Minhoca: React.FC<{ f: number }> = ({ f }) => {
   const faixa = (de: number, ate: number) => `M${[...lado(de), ...lado(ate).reverse()].join("L")}Z`;
   const anel = (s: number) => { const q = ponto(s), r = q.r * 0.86; return `M${q.x - r * q.nx} ${q.y - r * q.ny}Q${q.x + 5} ${q.y} ${q.x + r * q.nx} ${q.y + r * q.ny}`; };
   const frente = ponto(1).x;
-  const tunel = `M${Array.from({ length: 60 }, (_, i) => { const x = -40 + ((frente + 46) * i) / 59; return `${x.toFixed(1)} ${galeria(x).toFixed(1)}`; }).join("L")}`;
+  const tunel = `M${Array.from({ length: 60 }, (_, i) => { const x = -60 + ((frente + 66) * i) / 59; return `${x.toFixed(1)} ${galeria(x).toFixed(1)}`; }).join("L")}`;
   return (
     <>
       <path d={tunel} stroke="#2a110a" strokeWidth={44} fill="none" strokeLinecap="round" opacity={0.75} />
