@@ -20,7 +20,7 @@ export const formatDate = (data: string) =>
 // Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
     {
-        version: "0.33.0",
+        version: "0.34.0",
         date: "2026-12-27",
         title: "Solo com a tabela do seu estado",
         description: "A comparação do solo agora usa o manual da região da propriedade.",
@@ -29,6 +29,7 @@ export const changelogData: ChangelogEntry[] = [
                 type: "New",
                 items: [
                     "Estado da propriedade: informe no cadastro ou em Dados da Propriedade, aba Localização.",
+                    "Resumo semanal no WhatsApp: mande \"quero resumo semanal\" e receba todo sábado, às 8h, o que você anotou na semana. Para parar, mande \"parar resumo\".",
                     "Solo ideal por estado: São Paulo, Paraná, Rio Grande do Sul, Santa Catarina e estados do Cerrado, além de Minas Gerais, no aplicativo e no WhatsApp. Quando a cultura não está no manual do estado, o app avisa e usa a de Minas."
                 ]
             },
