@@ -210,6 +210,8 @@ const Sidebar = ({ mobileOpen = false, onClose, user, logout }: SidebarProps) =>
               active = currentPath === '/dashboard' || currentPath === '/';
             } else if (targetPath === '/admin') {
               active = currentPath === '/admin';
+            } else if (item.path === SCREENS.COOP_ORGANIZACOES) {
+              active = currentPath.startsWith('/coop/'); // vale também dentro de uma organização
             } else {
               active = targetPath.length > 1 && currentPath.startsWith(targetPath);
             }

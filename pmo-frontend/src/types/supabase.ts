@@ -2828,6 +2828,7 @@ export type Database = {
           cultura: string | null
           fill_color: string | null
           fosforo: number | null
+          fosforo_metodo: string | null
           geometry: Json | null
           id: number
           materia_organica: number | null
@@ -2859,6 +2860,7 @@ export type Database = {
           cultura?: string | null
           fill_color?: string | null
           fosforo?: number | null
+          fosforo_metodo?: string | null
           geometry?: Json | null
           id?: number
           materia_organica?: number | null
@@ -2890,6 +2892,7 @@ export type Database = {
           cultura?: string | null
           fill_color?: string | null
           fosforo?: number | null
+          fosforo_metodo?: string | null
           geometry?: Json | null
           id?: number
           materia_organica?: number | null

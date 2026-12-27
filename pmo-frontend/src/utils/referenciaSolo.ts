@@ -1,13 +1,18 @@
+import tabela from '../data/referenciaSolo.json';
 import { lerNumero } from './lerNumero';
 
 /**
  * Faixas de referência da análise de solo por cultura.
+ * Os números ficam em data/referenciaSolo.json, igual ao do assistente
+ * (pmo-bot-go/internal/solo/referencia_solo.json); um teste cobra que sejam iguais.
  *
  * MG       = Recomendações para o uso de corretivos e fertilizantes em Minas Gerais, 5ª Aproximação (CFSEMG, 1999)
  * pH       = sempre em ÁGUA. Laudo em CaCl2 é comparado descontando DIFERENCA_CACL2.
- * Fósforo  = extrator Mehlich-1, o usado em Minas.
+ * Fósforo  = Mehlich-1 pela tabela de MG, conforme a argila; resina pelo Boletim 100
+ *            (IAC), que não depende da argila. Um método não se converte no outro.
  */
 export type MetodoPh = 'agua' | 'cacl2';
+export type MetodoFosforo = 'mehlich' | 'resina';
 
 interface Referencia {
     nome: string;
@@ -28,53 +33,9 @@ export interface Situacao {
 }
 
 /** Em média, o pH em CaCl2 dá 0,6 a menos que em água (Ciência Rural, 1996; Embrapa, morango). */
-const DIFERENCA_CACL2 = 0.6;
+const DIFERENCA_CACL2 = tabela.diferencaCacl2;
 
-const MG = 'manual de Minas Gerais';
-const phHortalica = { ph: [6, 6.5] as [number, number], fontePh: 'Embrapa Hortaliças, faixa geral de hortaliças' };
-const phGeral = { ph: [5.5, 6] as [number, number], fontePh: `${MG}, faixa geral` };
-
-const hortalica = (nome: string, termo: RegExp, v = 70): Referencia => ({ nome, termo, v, ...phHortalica, hortalica: true });
-const raiz = (nome: string, termo: RegExp): Referencia => ({ nome, termo, v: 60, ...phGeral, hortalica: true });
-const lavoura = (nome: string, termo: RegExp, v: number, vMax?: number): Referencia => ({ nome, termo, v, vMax, ...phGeral, hortalica: false });
-
-const CULTURAS: Referencia[] = [
-    { ...hortalica('Tomate', /\btomate/), fontePh: MG },
-    hortalica('Alface', /\balface/),
-    hortalica('Cenoura', /\bcenoura/, 60),
-    hortalica('Couve', /\bcouve/),
-    { ...hortalica('Repolho', /\brepolho/), fontePh: 'Embrapa Roraima' },
-    { ...hortalica('Brócolis', /\bbrocol/), ph: [6.5, 7], fontePh: 'Embrapa Hortaliças' },
-    hortalica('Quiabo', /\bquiabo/),
-    { ...hortalica('Berinjela', /\bberinjela/), ph: [5.5, 6.5], fontePh: 'Embrapa Hortaliças' },
-    { ...hortalica('Abóbora e abobrinha', /\b(abobora|abobrinha|moranga)/), ph: [5.5, 6.8], fontePh: 'Embrapa Hortaliças' },
-    { ...hortalica('Morango', /\bmorangos?\b|\bmorangueiro/), ph: [5, 6], fontePh: 'Embrapa, sistema de produção do morango' },
-    hortalica('Almeirão e chicória', /\b(almeirao|chicoria|escarola)/),
-    hortalica('Folhas e temperos', /\b(cebolinha|coentro|rucula|agriao|salsa|salsinha)\b/),
-    hortalica('Pimentão e pimenta', /\bpiment(a|ao|oes)/),
-    hortalica('Jiló', /\bjilo/),
-    hortalica('Cebola e alho', /\b(cebolas?|alhos?)\b/),
-    hortalica('Beterraba', /\bbeterraba/, 65),
-    hortalica('Pepino', /\bpepino/, 75),
-    hortalica('Melancia', /\bmelancia/, 65),
-    hortalica('Chuchu e melão', /\b(chuchu|melao|meloes)/, 80),
-    hortalica('Vagem e ervilha', /\b(vagem|vagens|ervilha)/),
-    raiz('Batata, inhame e cará', /\b(batata|inhame|cara|mandioquinha)\b/),
-    { ...lavoura('Milho-verde', /\bmilho[ -]verde/, 60), hortalica: true },
-    lavoura('Milho', /\bmilho(?![ -]verde)\b/, 50, 60),
-    lavoura('Feijão', /\bfeij(ao|oes)\b(?![ -]vagem)/, 50, 60),
-    { ...lavoura('Soja', /\bsoja/, 50, 60), fontePh: 'Embrapa Soja' },
-    lavoura('Arroz e sorgo', /\b(arroz|sorgo)\b/, 50),
-    lavoura('Mandioca', /\b(mandioca|aipim|macaxeira)\b/, 40),
-    lavoura('Café', /\bcafe/, 60),
-    lavoura('Cana', /\bcana\b/, 60),
-    lavoura('Banana', /\bbanan/, 70),
-    lavoura('Citros', /\b(citros|laranja|limao|tangerina|mexerica)/, 70),
-    lavoura('Maracujá e goiaba', /\b(maracuja|goiaba)/, 70),
-    lavoura('Abacate e manga', /\b(abacate|mangas?\b|mangueira)/, 60),
-    lavoura('Mamão e uva', /\b(mamao|mamoeiro|uvas?\b|videira)/, 80),
-    lavoura('Abacaxi', /\babacaxi/, 50),
-];
+const CULTURAS: Referencia[] = tabela.culturas.map(c => ({ ...c, ph: c.ph as [number, number], termo: new RegExp(c.termo) }));
 
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const SEM_CULTURA = new Set(['', 'nao informada', 'nao informado', 'sem cultura']);
@@ -104,6 +65,13 @@ const comparar = (valor: string, min: number, max: number | undefined, ideal: st
     if (n < min) return { texto: 'Baixo', tom: 'alerta', ideal };
     if (max !== undefined && n > max) return { texto: 'Alto', tom: 'alerta', ideal };
     return { texto: 'Ideal', tom: 'bom', ideal };
+};
+
+/** Estimativa: a diferença varia de solo para solo. Serve para comparar, nunca para trocar o número do laudo. */
+export const converterPh = (valor: string, de: MetodoPh): string | null => {
+    const n = lerNumero(valor);
+    if (n < 3 || n > 10) return null;
+    return br1(Math.round((de === 'agua' ? n - DIFERENCA_CACL2 : n + DIFERENCA_CACL2) * 10) / 10);
 };
 
 export const avaliarPh = (valor: string, metodo: MetodoPh | null, cultura?: string | null): Situacao => {
@@ -137,14 +105,24 @@ const fosforoCritico = (argila: number, daHortalica: boolean): number => {
     return daHortalica ? geral * 4 : geral;
 };
 
-export const avaliarFosforo = (valor: string, argila: string, cultura?: string | null): Situacao => {
+export const avaliarFosforo = (valor: string, metodo: MetodoFosforo | null, argila: string, cultura?: string | null): Situacao => {
     const n = lerNumero(valor);
     const ref = referenciaDaCultura(cultura);
     if (!ref) return n ? semReferencia(cultura) : semDado;
+    if (!metodo) return n ? { texto: 'Falta o método', tom: 'neutro' } : semDado;
     const teor = lerNumero(argila);
-    if (teor === 0) return n ? { texto: 'Falta argila', tom: 'neutro' } : semDado;
-    const critico = fosforoCritico(teor, ref.hortalica);
+    if (metodo === 'mehlich' && teor === 0) return n ? { texto: 'Falta argila', tom: 'neutro' } : semDado;
+    const critico = metodo === 'resina'
+        ? tabela.fosforoResina[ref.hortalica ? 'hortalica' : 'lavoura']
+        : fosforoCritico(teor, ref.hortalica);
     const ideal = `acima de ${br(critico)}`;
     if (n === 0) return { ...semDado, ideal };
     return n > critico ? { texto: 'Ideal', tom: 'bom', ideal } : { texto: 'Baixo', tom: 'alerta', ideal };
+};
+
+/** As faixas vêm de Minas; fora de lá servem de ponto de partida, e a pessoa precisa saber disso. */
+export const avisoDeRegiao = (uf?: string | null, pais?: string | null): string | null => {
+    if (pais === 'MZ') return 'Estas faixas são do Brasil. Em Moçambique, confirme com um técnico da região.';
+    const sigla = uf?.trim().toUpperCase();
+    return sigla && sigla !== 'MG' ? `Estas faixas são de Minas Gerais e a sua propriedade fica em ${sigla}. Confirme com um técnico da região.` : null;
 };

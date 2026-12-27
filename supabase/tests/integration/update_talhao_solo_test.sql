@@ -17,9 +17,9 @@ BEGIN
     PERFORM set_config('request.jwt.claim.sub', v_dono::text, true);
 
     -- A: grava tudo que o formulário envia
-    t := public.update_talhao(v_id, '{"ph_agua":null,"ph_solo":5.4,"v_percent":60,"materia_organica":3.1,"fosforo":50,"potassio":80,"teor_argila":40,"silte":20,"areia":40}');
-    IF (t.ph_agua, t.ph_solo, t.v_percent, t.materia_organica, t.fosforo, t.potassio, t.teor_argila, t.silte, t.areia)
-       IS DISTINCT FROM (NULL::numeric, 5.4, 60::numeric, 3.1, 50::numeric, 80::numeric, 40::numeric, 20::numeric, 40::numeric) THEN
+    t := public.update_talhao(v_id, '{"ph_agua":null,"ph_solo":5.4,"v_percent":60,"materia_organica":3.1,"fosforo":50,"fosforo_metodo":"resina","potassio":80,"teor_argila":40,"silte":20,"areia":40}');
+    IF (t.fosforo_metodo, t.ph_agua, t.ph_solo, t.v_percent, t.materia_organica, t.fosforo, t.potassio, t.teor_argila, t.silte, t.areia)
+       IS DISTINCT FROM ('resina'::text, NULL::numeric, 5.4, 60::numeric, 3.1, 50::numeric, 80::numeric, 40::numeric, 20::numeric, 40::numeric) THEN
         RAISE EXCEPTION 'FALHA A: %', t; END IF;
 
     -- B: trocar o método limpa o outro pH

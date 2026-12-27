@@ -28,6 +28,8 @@ var assuntos = []struct {
 		[]string{"registrar_venda", "consultar_balanco_financeiro", "consultar_registros"}},
 	{"manejo", regexp.MustCompile(`\b(apli(c|qu)|adub|pulveri|borrif|calda|capin|carpi|sach|mond|rocad|roce|poda|podei|desbast|irrig|reguei|regamos|rega\b|esterco|torta de|estrume|bioferti|fertiliz|npk|ureia|calcario|calagem|cobertura|insumo|manejo|trat(ei|amos|amento))`),
 		[]string{"registrar_manejo_campo", "calcular_recomendacao_adubacao", "adicionar_insumo_pmo"}},
+	{"solo", regexp.MustCompile(`\b(solo|ph|cacl2?|laudo|calagem|calcario|argila|fosforo|mehlich|resina|v%|saturacao|acidez|acid[oa]s?|materia organica)`),
+		[]string{"consultar_solo_ideal", "consultar_dados_fazenda", "registrar_manejo_campo"}},
 	{"duvida", regexp.MustCompile(`\b(pragas?|lagartas?|pulgao|pulgoes|piolhos?|formigas?|doencas?|fungos?|ferrugem|manchas?|recomenda|agrotoxicos?|como (cuid|faz|faco|control|trat)|(sabe|fale|duvida)s? (sobre|em relacao)|o que (voce )?sabe)`),
 		[]string{"consultar_base_conhecimento", "registrar_manejo_campo", "ConsultarLeiOrganica_RAG"}},
 	{"compostagem", regexp.MustCompile(`\b(compost|pilha|leira|palhada|bokashi|humus)`),

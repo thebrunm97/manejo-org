@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, referenciaDaCultura } from '../referenciaSolo';
+import { avaliarFosforo, avaliarMateriaOrganica, avaliarPh, avaliarV, avisoDeRegiao, converterPh, referenciaDaCultura } from '../referenciaSolo';
 
 describe('referenciaDaCultura', () => {
     it.each([
@@ -42,12 +43,33 @@ describe('avaliarV', () => {
 
 describe('avaliarFosforo', () => {
     it.each([['65', 32], ['60', 48], ['35', 48], ['34,9', 80], ['15', 80], ['14', 120]])('argila %s: hortaliça acima de %i', (argila, critico) => {
-        expect(avaliarFosforo(String(critico), argila, 'Tomate').texto).toBe('Baixo');
-        expect(avaliarFosforo(String(critico + 1), argila, 'Tomate').texto).toBe('Ideal');
+        expect(avaliarFosforo(String(critico), 'mehlich', argila, 'Tomate').texto).toBe('Baixo');
+        expect(avaliarFosforo(String(critico + 1), 'mehlich', argila, 'Tomate').texto).toBe('Ideal');
     });
-    it('lavoura exige um quarto', () => expect(avaliarFosforo('13', '40', 'Milho')).toMatchObject({ texto: 'Ideal', ideal: 'acima de 12' }));
-    it('sem argila, pede a argila', () => expect(avaliarFosforo('50', '', 'Alface').texto).toBe('Falta argila'));
+    it('lavoura exige um quarto', () => expect(avaliarFosforo('13', 'mehlich', '40', 'Milho')).toMatchObject({ texto: 'Ideal', ideal: 'acima de 12' }));
+    it('resina usa a régua do IAC e não precisa da argila', () => {
+        expect(avaliarFosforo('60', 'resina', '', 'Tomate')).toMatchObject({ texto: 'Baixo', ideal: 'acima de 60' });
+        expect(avaliarFosforo('50,9', 'resina', '', 'Milho')).toMatchObject({ texto: 'Ideal', ideal: 'acima de 40' });
+    });
+    it('sem método, não julga', () => expect(avaliarFosforo('50', null, '40', 'Tomate').texto).toBe('Falta o método'));
+    it('sem argila, pede a argila', () => expect(avaliarFosforo('50', 'mehlich', '', 'Alface').texto).toBe('Falta argila'));
 });
 
 it('matéria orgânica segue as classes gerais de Minas', () =>
     expect(['', '2', '4', '4,1'].map(v => avaliarMateriaOrganica(v).texto)).toEqual(['Sem dado', 'Baixo', 'Médio', 'Ideal']));
+
+it('app e assistente do WhatsApp usam a mesma tabela', () =>
+    expect(readFileSync('src/data/referenciaSolo.json', 'utf8')).toBe(readFileSync('../pmo-bot-go/internal/solo/referencia_solo.json', 'utf8')));
+
+it('converte o pH nos dois sentidos, e recusa número que não é pH', () => {
+    expect(converterPh('5,2', 'cacl2')).toBe('5,8');
+    expect(converterPh('5,8', 'agua')).toBe('5,2');
+    expect(['', '0,5', '52'].map(v => converterPh(v, 'agua'))).toEqual([null, null, null]);
+});
+
+it('avisa quando a propriedade não é de Minas', () => {
+    expect(avisoDeRegiao('MG', 'BR')).toBeNull();
+    expect(avisoDeRegiao(null, 'BR')).toBeNull();
+    expect(avisoDeRegiao('sp', 'BR')).toContain('fica em SP');
+    expect(avisoDeRegiao('L', 'MZ')).toContain('Moçambique');
+});

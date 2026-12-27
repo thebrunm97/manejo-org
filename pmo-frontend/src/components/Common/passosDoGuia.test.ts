@@ -28,7 +28,9 @@ describe('guia do painel', () => {
     it('o botão "?" só aparece onde há tutorial', () => {
         expect(temGuia('/mapa/')).toBe(true);
         expect(temGuia('/coop/organizacoes')).toBe(true);
-        expect(temGuia('/coop/organizacao/minha')).toBe(false);
+        expect(temGuia('/coop/organizacao/minha')).toBe(true);
+        expect(temGuia('/coop/organizacao/minha/demandas')).toBe(true);
+        expect(temGuia('/coop/organizacao/minha/outra')).toBe(false);
         expect(temGuia('/changelog')).toBe(false);
     });
 });

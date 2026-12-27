@@ -423,10 +423,10 @@ body {
 /* ------------------------------------------- */
 /* D. TABELAS NO CELULAR                       */
 /* ------------------------------------------- */
-/* Tabela larga não cabe no celular e escondia colunas e botões. Abaixo de 768px
+/* Tabela larga não cabe no celular nem no tablet e escondia colunas e botões. Abaixo de 1024px
    cada linha vira um cartão: a célula com data-rotulo mostra o nome da coluna à
    esquerda; a que não tem ocupa a linha inteira, como título. */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .tabela-empilhada,
   .tabela-empilhada tbody,
   .tabela-empilhada tr {

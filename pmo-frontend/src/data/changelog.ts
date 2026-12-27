@@ -20,7 +20,7 @@ export const formatDate = (data: string) =>
 // Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
     {
-        version: "0.30.2",
+        version: "0.32.0",
         date: "2026-12-26",
         title: "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp",
         description: "Telas que cabem no celular, registros que não se perdem sem internet e um financeiro que mostra de onde vem o dinheiro.",
@@ -28,6 +28,9 @@ export const changelogData: ChangelogEntry[] = [
             {
                 type: "New",
                 items: [
+                    "Consulta de solo no WhatsApp: pergunte se o seu solo está bom para uma cultura. A resposta usa a mesma faixa e a mesma fonte do aplicativo.",
+                    "Laudo de solo em PDF (plano Pro): o aplicativo lê e preenche a análise, e você confere antes de salvar. Por enquanto, só laudos da Ubersolo.",
+                    "Conversão de pH entre água e CaCl₂, e fósforo por Mehlich ou por resina, cada um com a sua tabela.",
                     "Plano de manejo pelo WhatsApp: peça do seu jeito, e o assistente faz uma pergunta por vez, por texto ou áudio. São cinco partes: escolha pelo número ou pelo nome, e cada uma só é salva depois do seu SIM.",
                     "Lucro por talhão, canteiro, cultura e tipo de produção, com filtros que podem ser combinados.",
                     "Vendas e custos anotados no caderno entram sozinhos no financeiro, ligados ao talhão ou canteiro.",
@@ -40,6 +43,8 @@ export const changelogData: ChangelogEntry[] = [
             {
                 type: "Improvements",
                 items: [
+                    "Painel da cooperativa refeito em três abas (membros, demandas e produção), com tutorial em cada uma.",
+                    "Saúde do solo: avisa quando a propriedade fica fora de Minas Gerais, de onde vêm as faixas.",
                     "Talhões: o painel e os cartões mostram o desenho do próprio talhão, visível em qualquer cor, com botões com nome e números mais fáceis de ler.",
                     "Telas do celular refeitas: diário de campo, plano de manejo, cooperativa, cadastro e troca de propriedade.",
                     "Corrigir, cancelar ou apagar um registro acerta o financeiro junto.",
@@ -50,6 +55,9 @@ export const changelogData: ChangelogEntry[] = [
             {
                 type: "Fixes",
                 items: [
+                    "Nova demanda: a unidade (kg, caixas) não fica mais cortada pelo campo de preço.",
+                    "Cooperativa: a área soma os talhões quando falta no cadastro, em vez de mostrar 0 ha.",
+                    "Assistente: a consulta aos talhões do plano falhava. Agora ele vê a cultura, a área e a análise de solo.",
                     "Plano de manejo: editar um plano que já existia não salvava. Agora salva, sem apagar o que mudou pelo WhatsApp ou em outro aparelho.",
                     "Registros feitos pelo WhatsApp que não apareciam no Diário de Campo agora aparecem.",
                     "Os dados da análise de solo e as cores do talhão agora ficam salvos.",

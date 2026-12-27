@@ -96,13 +96,33 @@ const MURAL: PassoDoGuia[] = [
 const COOPERATIVA: PassoDoGuia[] = [
     { alvo: 'cooperativa-nova', titulo: 'Cadastre uma organização', texto: 'Pode ser cooperativa, associação, grupo de certificação ou grupo informal.' },
     { alvo: 'cooperativa-busca', titulo: 'Encontre a sua', texto: 'Procure pelo nome ou pelo CNPJ.' },
-    { alvo: 'cooperativa-cartao', titulo: 'Entre na organização', texto: 'Toque no cartão para ver os detalhes e os membros.' },
+    { alvo: 'cooperativa-cartao', titulo: 'Entre na organização', texto: 'Toque no nome para ver os membros, as demandas e a produção.' },
     { alvo: 'cooperativa-vazio', titulo: 'As organizações aparecem aqui', texto: 'Ainda não há nenhuma para mostrar.' },
+];
+
+const COOPERATIVA_MEMBROS: PassoDoGuia[] = [
+    { alvo: 'org-abas', titulo: 'Três partes', texto: 'Membros são as propriedades do grupo. Demandas são os pedidos. Produção mostra o que o grupo planta e colhe.' },
+    { alvo: 'org-vincular', titulo: 'Junte as propriedades', texto: 'Quem entra no grupo passa a ver as demandas no mural e recebe o aviso no WhatsApp.' },
+    { alvo: 'org-lista', titulo: 'Quem participa', texto: 'Aqui ficam o responsável e a área de cada propriedade. Remover tira do grupo, mas não apaga nada dela.' },
+];
+
+const COOPERATIVA_DEMANDAS: PassoDoGuia[] = [
+    { alvo: 'demandas-nova', titulo: 'Publique o que o grupo precisa', texto: 'Diga produto, quantidade e data. Os produtores são avisados no WhatsApp.' },
+    { alvo: 'demandas-lista', titulo: 'Acompanhe os pedidos', texto: 'Cada demanda mostra quanto já foi aceito, a data de entrega e a situação.' },
+    { alvo: 'demandas-ofertas', titulo: 'Responda às ofertas', texto: 'Veja quem se ofereceu e quanto pode entregar. Só conta o que você aceitar. Aqui também se encerra a demanda.' },
+];
+
+const COOPERATIVA_PRODUCAO: PassoDoGuia[] = [
+    { alvo: 'producao-resumo', titulo: 'O tamanho do grupo', texto: 'Quantas propriedades participam e a área somada do cadastro delas.' },
+    { alvo: 'producao-culturas', titulo: 'O que o grupo planta', texto: 'A área de cada cultura vem dos talhões. Ajuda a saber se dá para atender um pedido.' },
+    { alvo: 'producao-colheitas', titulo: 'O que saiu do campo', texto: 'As colheitas que os membros anotaram no caderno ou no WhatsApp.' },
+    { alvo: 'producao-exportar', titulo: 'Leve os dados', texto: 'Baixa um arquivo com cadernos, planos, talhões e insumos de todas as propriedades. Guarde com cuidado.' },
 ];
 
 export type TelaComGuia =
     | 'painel' | 'caderno' | 'mapa' | 'desenho' | 'planos'
-    | 'financeiro' | 'propriedade' | 'perfil' | 'mural' | 'cooperativa';
+    | 'financeiro' | 'propriedade' | 'perfil' | 'mural' | 'cooperativa'
+    | 'cooperativaMembros' | 'cooperativaDemandas' | 'cooperativaProducao';
 
 export const GUIAS: Record<TelaComGuia, { passos: PassoDoGuia[]; chave: string }> = {
     // A chave do painel é a antiga: quem já viu o guia não o recebe de novo.
@@ -116,6 +136,9 @@ export const GUIAS: Record<TelaComGuia, { passos: PassoDoGuia[]; chave: string }
     perfil: { passos: PERFIL, chave: 'guiaVisto:perfil' },
     mural: { passos: MURAL, chave: 'guiaVisto:mural' },
     cooperativa: { passos: COOPERATIVA, chave: 'guiaVisto:cooperativa' },
+    cooperativaMembros: { passos: COOPERATIVA_MEMBROS, chave: 'guiaVisto:cooperativa-membros' },
+    cooperativaDemandas: { passos: COOPERATIVA_DEMANDAS, chave: 'guiaVisto:cooperativa-demandas' },
+    cooperativaProducao: { passos: COOPERATIVA_PRODUCAO, chave: 'guiaVisto:cooperativa-producao' },
 };
 
 const TELAS_COM_GUIA = [
@@ -124,7 +147,8 @@ const TELAS_COM_GUIA = [
 ];
 
 /** Telas em que o botão "?" aparece. */
-export const temGuia = (caminho: string): boolean => TELAS_COM_GUIA.includes(caminho.replace(/\/$/, ''));
+export const temGuia = (caminho: string): boolean =>
+    TELAS_COM_GUIA.includes(caminho.replace(/\/$/, '')) || /^\/coop\/organizacao\/[^/]+(\/(dashboard|demandas))?\/?$/.test(caminho);
 
 export const abrirGuia = () => window.dispatchEvent(new Event(EVENTO_ABRIR_GUIA));
 
