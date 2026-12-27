@@ -2,11 +2,17 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
-## [0.32.1] - 2026-12-27 - "Atualização suave do aplicativo"
+## [0.34.0] - 2026-12-27 - "Solo com a tabela do seu estado"
 
-O aplicativo agora se atualiza sozinho quando uma nova versão entra no ar.
+A comparação do solo agora usa o manual da região da propriedade.
+
+### ✨ Novidades
+* Estado da propriedade: informe no cadastro ou em Dados da Propriedade, aba Localização.
+* Resumo semanal no WhatsApp: mande "quero resumo semanal" e receba todo sábado, às 8h, o que você anotou na semana. Para parar, mande "parar resumo".
+* Solo ideal por estado: São Paulo, Paraná, Rio Grande do Sul, Santa Catarina e estados do Cerrado, além de Minas Gerais, no aplicativo e no WhatsApp. Quando a cultura não está no manual do estado, o app avisa e usa a de Minas.
 
 ### 🐛 Correções
+* Dados da Propriedade: as alterações não eram salvas. Agora são.
 * Depois de uma atualização do site, abrir uma tela nova recarrega o aplicativo automaticamente em vez de mostrar a tela de erro.
 
 ## [0.32.0] - 2026-12-26 - "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp"

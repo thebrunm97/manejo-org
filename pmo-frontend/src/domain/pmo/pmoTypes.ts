@@ -444,6 +444,7 @@ export interface Propriedade {
     endereco_cadastral?: string;
     latitude?: number;
     longitude?: number;
+    cidade?: string | null;
     uf?: string | null;
     pais?: string | null;
 }

@@ -47,15 +47,32 @@ func (s *Server) handleConsultarSoloIdeal(_ context.Context, args map[string]int
 		}
 		return v
 	}
+	pais := s.paisDoTenant(tenant)
+	uf := ""
+	if pais != "MZ" {
+		uf = s.ufDoTenant(tenant)
+	}
 	resposta := respostaSolo(dadosSolo{
 		cultura: texto("cultura"), ph: numero("ph"), metodoPH: metodoDe(texto("metodo_ph")), v: numero("v_percent"),
 		fosforo: numero("fosforo"), metodoP: metodoFosforoDe(texto("metodo_fosforo")),
-		argila: numero("argila"), mo: numero("materia_organica"),
+		argila: numero("argila"), mo: numero("materia_organica"), uf: uf,
 	})
-	if s.paisDoTenant(tenant) == "MZ" {
+	if pais == "MZ" {
 		resposta += "\nEstas faixas são do Brasil (Minas Gerais e São Paulo). DIGA isso e oriente confirmar com um técnico da região."
 	}
 	return resposta, nil
+}
+
+// ufDoTenant devolve a UF da propriedade ativa, ou "" quando não está no cadastro.
+func (s *Server) ufDoTenant(tenant TenantCtx) string {
+	if s.supabase == nil || tenant.PropriedadeID == 0 {
+		return ""
+	}
+	loc, err := s.supabase.GetPropriedadeLocalizacao(tenant.PropriedadeID)
+	if err != nil {
+		return ""
+	}
+	return strings.ToUpper(strings.TrimSpace(loc.UF))
 }
 
 type dadosSolo struct {
@@ -63,6 +80,7 @@ type dadosSolo struct {
 	ph, v, fosforo, argila, mo float64
 	metodoPH                   solo.Metodo
 	metodoP                    string
+	uf                         string
 }
 
 func metodoFosforoDe(t string) string {
@@ -100,7 +118,7 @@ func respostaSolo(d dadosSolo) string {
 	}
 	falta := "FALTA SABER como o pH foi medido. PERGUNTE: \"O pH foi medido em água ou em CaCl2? Está escrito no laudo, ao lado do pH.\" Não diga se o pH está bom antes da resposta."
 
-	ref := solo.DaCultura(d.cultura)
+	ref := solo.DaCulturaEm(d.cultura, d.uf)
 	if ref == nil {
 		if d.ph > 0 && d.metodoPH == "" {
 			ad("%s", falta)
@@ -121,9 +139,9 @@ func respostaSolo(d dadosSolo) string {
 		ad("%s", falta)
 	case d.ph > 0:
 		min, max := ref.FaixaPH(d.metodoPH)
-		ad("pH %s %s: %s. Ideal %s: %s a %s (fonte: %s).", solo.Num1(d.ph), d.metodoPH.Nome(), solo.Comparar(d.ph, min, max), d.metodoPH.Nome(), solo.Num1(min), solo.Num1(max), ref.FontePH)
+		ad("pH %s %s: %s. Ideal %s: %s (fonte: %s).", solo.Num1(d.ph), d.metodoPH.Nome(), solo.Comparar(d.ph, min, max), d.metodoPH.Nome(), solo.Faixa(min, max), ref.FontePH)
 	default:
-		ad("pH ideal: %s a %s em água, ou cerca de %s a %s em CaCl2 (fonte: %s).", solo.Num1(aMin), solo.Num1(aMax), solo.Num1(cMin), solo.Num1(cMax), ref.FontePH)
+		ad("pH ideal: %s em água, ou cerca de %s em CaCl2 (fonte: %s).", solo.Faixa(aMin, aMax), solo.Faixa(cMin, cMax), ref.FontePH)
 	}
 
 	faixaV := solo.Num(ref.V) + "% ou mais"
@@ -131,9 +149,9 @@ func respostaSolo(d dadosSolo) string {
 		faixaV = fmt.Sprintf("%s%% a %s%%", solo.Num(ref.V), solo.Num(ref.VMax))
 	}
 	if d.v > 0 {
-		ad("V%% de %s: %s. Ideal: %s (fonte: manual de Minas Gerais, 5ª Aproximação).", solo.Num(d.v), solo.Comparar(d.v, ref.V, ref.VMax), faixaV)
+		ad("V%% de %s: %s. Ideal: %s (fonte: %s).", solo.Num(d.v), solo.Comparar(d.v, ref.V, ref.VMax), faixaV, ref.FonteV)
 	} else {
-		ad("V%% ideal: %s (fonte: manual de Minas Gerais, 5ª Aproximação).", faixaV)
+		ad("V%% ideal: %s (fonte: %s).", faixaV, ref.FonteV)
 	}
 
 	fosforo := func(critico float64, base string) {
@@ -159,6 +177,9 @@ func respostaSolo(d dadosSolo) string {
 	}
 	if d.mo > 0 {
 		ad("Matéria orgânica %s%%: %s. Ideal: acima de 4%% (classe geral de Minas, igual para todas as culturas).", solo.Num(d.mo), solo.ClasseMateriaOrganica(d.mo))
+	}
+	if d.uf != "" && !ref.DoEstado {
+		ad("A propriedade fica em %s e ainda não há tabela desse estado para %s: a comparação usa a de Minas Gerais. DIGA isso e oriente confirmar com um técnico da região.", d.uf, ref.Nome)
 	}
 	ad("São referências de análise, não dose. Para calcário e adubo, oriente procurar um técnico.")
 	return strings.Join(l, "\n")

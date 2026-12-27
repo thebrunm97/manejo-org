@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
@@ -19,7 +20,7 @@ import (
 //go:embed referencia_solo.json
 var tabelaJSON []byte
 
-// Referencia é a faixa de uma cultura. O pH é sempre em água.
+// Referencia é a faixa de uma cultura. O pH é sempre em água; PH[1] 0 = sem teto.
 type Referencia struct {
 	Nome      string     `json:"nome"`
 	Termo     string     `json:"termo"`
@@ -28,7 +29,23 @@ type Referencia struct {
 	PH        [2]float64 `json:"ph"`
 	FontePH   string     `json:"fontePh"`
 	Hortalica bool       `json:"hortalica"`
-	re        *regexp.Regexp
+	FonteV    string     `json:"-"`
+	// DoEstado: o V% veio do manual do estado da propriedade.
+	DoEstado bool `json:"-"`
+	re       *regexp.Regexp
+}
+
+// regiao troca o V% e o pH das culturas que o manual do estado cita.
+type regiao struct {
+	UFs      []string `json:"ufs"`
+	FonteV   string   `json:"fonteV"`
+	FontePH  string   `json:"fontePh"`
+	Culturas map[string]struct {
+		V      float64     `json:"v"`
+		VMax   float64     `json:"vMax"`
+		PH     *[2]float64 `json:"ph"`
+		FonteV string      `json:"fonteV"`
+	} `json:"culturas"`
 }
 
 var tabela = func() (t struct {
@@ -38,12 +55,14 @@ var tabela = func() (t struct {
 		Lavoura   float64 `json:"lavoura"`
 	} `json:"fosforoResina"`
 	Culturas []Referencia `json:"culturas"`
+	Regioes  []regiao     `json:"regioes"`
 }) {
 	if err := json.Unmarshal(tabelaJSON, &t); err != nil {
 		panic(fmt.Sprintf("solo: referencia_solo.json inválido: %v", err))
 	}
 	for i := range t.Culturas {
 		t.Culturas[i].re = regexp.MustCompile(t.Culturas[i].Termo)
+		t.Culturas[i].FonteV = "manual de Minas Gerais, 5ª Aproximação"
 	}
 	return t
 }()
@@ -69,6 +88,32 @@ func DaCultura(cultura string) *Referencia {
 	return melhor
 }
 
+// DaCulturaEm usa a tabela do estado (sigla da UF). Quando o manual do estado
+// não cita a cultura, devolve a de Minas com DoEstado=false.
+func DaCulturaEm(cultura, uf string) *Referencia {
+	base := DaCultura(cultura)
+	if base == nil {
+		return nil
+	}
+	ref := *base
+	uf = strings.ToUpper(strings.TrimSpace(uf))
+	ref.DoEstado = uf == "MG"
+	for _, r := range tabela.Regioes {
+		local, ok := r.Culturas[ref.Nome]
+		if !ok || !slices.Contains(r.UFs, uf) {
+			continue
+		}
+		ref.V, ref.VMax, ref.FonteV, ref.DoEstado = local.V, local.VMax, r.FonteV, true
+		if local.FonteV != "" {
+			ref.FonteV = local.FonteV
+		}
+		if local.PH != nil {
+			ref.PH, ref.FontePH = *local.PH, r.FontePH
+		}
+	}
+	return &ref
+}
+
 func umaCasa(n float64) float64 { return math.Round(n*10) / 10 }
 
 // ConverterPH estima o pH no outro método. É média de vários solos: serve para
@@ -82,10 +127,22 @@ func ConverterPH(valor float64, de Metodo) (float64, Metodo) {
 
 // FaixaPH devolve a faixa ideal na escala do método.
 func (r *Referencia) FaixaPH(m Metodo) (float64, float64) {
+	min, max := r.PH[0], r.PH[1]
 	if m == CaCl2 {
-		return umaCasa(r.PH[0] - tabela.DiferencaCaCl2), umaCasa(r.PH[1] - tabela.DiferencaCaCl2)
+		min = umaCasa(min - tabela.DiferencaCaCl2)
+		if max > 0 {
+			max = umaCasa(max - tabela.DiferencaCaCl2)
+		}
 	}
-	return r.PH[0], r.PH[1]
+	return min, max
+}
+
+// Faixa escreve "6,0 a 6,5", ou "6,0 ou mais" quando não há teto.
+func Faixa(min, max float64) string {
+	if max == 0 {
+		return Num1(min) + " ou mais"
+	}
+	return Num1(min) + " a " + Num1(max)
 }
 
 // FosforoCritico é o teto da classe "médio" (Mehlich-1), conforme a argila em %.
