@@ -154,7 +154,7 @@ const Lucro: Arte = ({ f }) => (
 const SemSinal: Arte = ({ f }) => (
   <>
       {Array.from({ length: 34 }, (_, i) => ({ i, x: (i * 313) % 1080, y: 40 + ((i * 197) % 1050) })).filter((e) => e.y < 210 || e.x > 990 || e.y > 950).map(({ i }) => <circle key={i} cx={(i * 313) % 1080} cy={40 + ((i * 197) % 1050)} r={3 + (i % 3) * 1.6} fill={COR.creme} opacity={0.75} />)}
-      <Forma d={oval(890, 560, 104)} cor="creme" escura="sol" clara="creme" />
+      <Forma d={oval(930, 742, 82)} cor="creme" escura="sol" clara="creme" />
       <path d={onda(1230, 46, 0.4)} fill={COR.azul} /><path d={onda(1230, 46, 0.4)} fill="url(#pe)" filter="url(#g-marinho)" />
       <path d={onda(1390, 54, 2.6)} fill={COR.mata} /><path d={onda(1390, 54, 2.6)} fill="url(#pe)" filter="url(#g-noite)" />
       {/* casa */}
