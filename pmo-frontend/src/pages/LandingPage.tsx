@@ -66,14 +66,17 @@ const LandingPage: React.FC = () => {
                         <h2 className={`${titulo} mb-10`}>Como funciona</h2>
                         <div className="grid lg:grid-cols-[1.8fr_1fr] gap-10 lg:gap-12 items-center">
                             <VideoDemonstracao />
-                            <ol className="grid md:grid-cols-3 lg:grid-cols-1 gap-8 md:gap-10 lg:gap-8">
-                                {PASSOS.map((p, i) => (
-                                    <li key={p.titulo} className="border-t-2 border-emerald-700 pt-4">
-                                        <h3 className="text-xl font-bold mb-2">{i + 1}. {p.titulo}</h3>
-                                        <p className="text-lg leading-relaxed">{p.texto}</p>
-                                    </li>
-                                ))}
-                            </ol>
+                            <div>
+                                <ol className="grid md:grid-cols-3 lg:grid-cols-1 gap-8 md:gap-10 lg:gap-8">
+                                    {PASSOS.map((p, i) => (
+                                        <li key={p.titulo} className="border-t-2 border-emerald-700 pt-4">
+                                            <h3 className="text-xl font-bold mb-2">{i + 1}. {p.titulo}</h3>
+                                            <p className="text-lg leading-relaxed">{p.texto}</p>
+                                        </li>
+                                    ))}
+                                </ol>
+                                <div className="mt-10 lg:mt-8">{chamada}</div>
+                            </div>
                         </div>
                     </div>
                 </section>

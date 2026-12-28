@@ -27,7 +27,7 @@ export const changelogData: ChangelogEntry[] = [
         sections: [
             {
                 type: "New",
-                items: ["Página inicial: vídeo de 38 segundos mostrando como usar, em \"Como funciona\"."]
+                items: ["Página inicial: vídeo de 41 segundos mostrando como usar, em \"Como funciona\"."]
             },
             {
                 type: "Fixes",
