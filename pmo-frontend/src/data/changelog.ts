@@ -29,6 +29,7 @@ export const changelogData: ChangelogEntry[] = [
                 type: "Fixes",
                 items: [
                     "Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.",
+                    "Etiqueta do lote: dizia \"Certificação Ativa\" para todo mundo, mesmo sem certificado. Agora diz \"Origem registrada\".",
                     "Painel: a data do dia voltou a ser escrita com minúsculas nos meses e dias da semana."
                 ]
             }
