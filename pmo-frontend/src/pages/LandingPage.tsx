@@ -56,7 +56,7 @@ const LandingPage: React.FC = () => {
                         <p className="text-lg lg:text-xl leading-relaxed max-w-xl mb-8">
                             Diga o que plantou, aplicou ou colheu, por texto ou áudio. O ManejoORG organiza tudo no caderno de campo da sua produção orgânica.
                         </p>
-                        {chamada}
+                        <div className="flex justify-center">{chamada}</div>
                     </div>
                     <ConversaDeExemplo />
                 </section>
