@@ -47,7 +47,12 @@ type zapContado struct {
 	textos []string
 }
 
+// O aviso "Processando..." sai numa goroutine à parte: chega em qualquer ordem e,
+// gravado junto com a resposta, fazia uma das duas sumir de `textos`. Fica de fora.
 func (z *zapContado) Send(_ context.Context, e ports.OutboundEnvelope) error {
+	if e.Text == MsgProcessando(e.To) {
+		return nil
+	}
 	z.textos = append(z.textos, e.Text)
 	return nil
 }

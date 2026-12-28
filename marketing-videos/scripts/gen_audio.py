@@ -15,6 +15,7 @@ Modelos (baixe uma vez para .models/):
   https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
 """
 import argparse
+import hashlib
 import json
 import math
 import subprocess
@@ -32,6 +33,7 @@ FPS = 30
 # Textos de narração vêm de src/variants.json (um conjunto por público).
 # "base" = duração mínima da cena em frames (a animação precisa desse tempo);
 # "delay" = frame em que a fala começa dentro da cena.
+# "minFrames" em variants.json alonga uma cena com muito texto para ler.
 SCENES = [
     {"id": "hook", "base": 110, "delay": 6},
     {"id": "problem", "base": 80, "delay": 4},
@@ -55,7 +57,25 @@ def norm(x, peak=0.9):
 
 
 # --------------------------------------------------------------------------- voz
-def gen_voice(k, narration: dict, outdir: Path, voice: str, speed: float):
+class Portugal:
+    """Falas gravadas antes por scripts/voz_portugal.sh, com a mesma interface do Kokoro."""
+
+    def create(self, texto, **_):
+        arq = ROOT / ".ambiente/voz-portugal/falas" / f"{hashlib.sha256(texto.encode()).hexdigest()[:16]}.wav"
+        if not arq.exists():
+            raise SystemExit(f"Falta gravar: {texto!r}. Rode scripts/voz_portugal.sh")
+        return sf.read(arq, dtype="float32")
+
+
+def motor(voz: str, modelos):
+    if voz == "portugal":
+        return Portugal()
+    from kokoro_onnx import Kokoro
+
+    return Kokoro(f"{modelos}/kokoro-v1.0.int8.onnx", f"{modelos}/voices-v1.0.bin")
+
+
+def gen_voice(k, narration: dict, outdir: Path, voice: str, speed: float, minimo: dict):
     out = {}
     for sc in SCENES:
         text = narration[sc["id"]]
@@ -67,7 +87,7 @@ def gen_voice(k, narration: dict, outdir: Path, voice: str, speed: float):
         samples = norm(samples, 0.95)
         to_mp3(samples, outdir / f"vo-{sc['id']}.mp3", sr)
         frames = math.ceil(len(samples) / sr * FPS)
-        dur = max(sc["base"], sc["delay"] + frames + TAIL)
+        dur = max(sc["base"], minimo.get(sc["id"], 0), sc["delay"] + frames + TAIL)
         out[sc["id"]] = {"voDelay": sc["delay"], "voFrames": frames, "duration": dur, "text": text}
         print(f"  vo-{sc['id']}: {frames / FPS:.2f}s → cena {dur} frames")
     return out
@@ -237,15 +257,12 @@ def gen_sfx():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=str(ROOT / ".models"))
-    ap.add_argument("--voice", default="pf_dora", help="pf_dora | pm_alex | pm_santa")
+    ap.add_argument("--voice", default="pf_dora", help="portugal | pm_santa | pm_alex | pf_dora")
     ap.add_argument("--speed", type=float, default=1.05)
     ap.add_argument("--only", nargs="*", help="ids de variantes (padrão: todas)")
     a = ap.parse_args()
 
-    from kokoro_onnx import Kokoro
-
-    models = Path(a.models)
-    k = Kokoro(str(models / "kokoro-v1.0.int8.onnx"), str(models / "voices-v1.0.bin"))
+    k = motor(a.voice, a.models)
     cfg = json.loads((ROOT / "src" / "variants.json").read_text())
     meta_path = GEN / "audio-meta.json"
     GEN.mkdir(parents=True, exist_ok=True)
@@ -258,7 +275,7 @@ def main():
         outdir.mkdir(parents=True, exist_ok=True)
         narration = {**cfg["common"]["narration"], **v["narration"]}
         print(f"[{vid}] narração…")
-        scenes = gen_voice(k, narration, outdir, a.voice, a.speed)
+        scenes = gen_voice(k, narration, outdir, a.voice, a.speed, v.get("minFrames", {}))
         total = sum(s["duration"] for s in scenes.values())
         print(f"[{vid}] trilha ({total / FPS:.1f}s)…")
         gen_music(scenes, total / FPS, outdir)

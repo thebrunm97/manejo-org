@@ -13,5 +13,5 @@ export const theme = {
   danger: "#dc2626",
   whatsappBg: "#efeae2",
   whatsappOut: "#d9fdd3",
-  font: "'Plus Jakarta Sans', sans-serif",
+  font: "'Plus Jakarta Sans', 'Noto Color Emoji', sans-serif",
 };
