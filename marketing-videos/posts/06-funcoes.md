@@ -15,6 +15,7 @@ Valores e números das ilustrações são exemplos.
 | `curta-chuva` | Vai chover na sua roça? ☔ Pergunte no WhatsApp e veja a previsão para a sua propriedade. | Uma nuvem com a marca chove sobre couves protegidas por um guarda-chuva. |
 | `curta-plano` | Plano de manejo, uma pergunta por vez. 🌱 Responda por texto ou áudio. Cada parte só é salva depois do seu SIM. | Cinco degraus de terra, da semente ao tomateiro com frutos. |
 | `curta-aves` | Galinha também entra no caderno. 🐔 Ovos, vacinas, peso e abate, tudo pelo WhatsApp. | Uma galinha ruiva no ninho, com três ovos. |
+| `curta-compostagem` | Virou a pilha de composto hoje? 🌱 Registre no WhatsApp a montagem, a virada, a água e a temperatura de cada pilha. Fica salvo no caderno depois do seu SIM. | Pilha de composto em camadas com termômetro marcando 55°C e vapor no topo, e um tatuzinho-de-jardim em destaque andando na base fria e úmida do composto. |
 
 Fecho de todas:
 

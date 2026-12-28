@@ -1793,5 +1793,40 @@
         ]
       }
     ]
+  },
+  "curta-compostagem": {
+    "total": 315,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 168,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-compostagem/vo-0.mp3",
+            "tela": "Virou a pilha de composto?",
+            "de": 6,
+            "dur": 58
+          },
+          {
+            "arquivo": "audio/tutorial-curta-compostagem/vo-1.mp3",
+            "tela": "Registre a virada no WhatsApp.",
+            "de": 74,
+            "dur": 60
+          }
+        ]
+      },
+      {
+        "de": 168,
+        "dur": 147,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-curta-compostagem/vo-2.mp3",
+            "tela": "Seu caderno de campo, pelo WhatsApp.",
+            "de": 184,
+            "dur": 87
+          }
+        ]
+      }
+    ]
   }
 }
