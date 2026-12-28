@@ -47,10 +47,10 @@ const LandingPage: React.FC = () => {
             </header>
 
             <main>
-                <section className="max-w-6xl mx-auto px-6 py-12 lg:py-20 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+                <section className="max-w-6xl mx-auto px-6 py-12 lg:py-16 grid md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-2 gap-10 lg:gap-16 items-center">
                     <div>
                         <p className="font-semibold text-emerald-800 mb-4">Caderno de campo pelo WhatsApp</p>
-                        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold leading-[1.08] tracking-tight mb-6">
+                        <h1 className="text-4xl sm:text-5xl md:text-[2.75rem] lg:text-6xl font-serif font-bold leading-[1.08] tracking-tight mb-6">
                             Mandou no WhatsApp, está anotado.
                         </h1>
                         <p className="text-lg lg:text-xl leading-relaxed max-w-xl mb-8">

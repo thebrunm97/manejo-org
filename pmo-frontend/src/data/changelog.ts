@@ -27,7 +27,7 @@ export const changelogData: ChangelogEntry[] = [
         sections: [
             {
                 type: "New",
-                items: ["Página inicial: vídeo de 41 segundos mostrando como usar, em \"Como funciona\"."]
+                items: ["Página inicial: vídeo de 41 segundos mostrando como usar, em \"Como funciona\".", "Página inicial: cinco exemplos de conversa no celular: plantio, colheita, tempo, saldo e lembrete."]
             },
             {
                 type: "Fixes",

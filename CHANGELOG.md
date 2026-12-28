@@ -8,6 +8,7 @@ Correção na página pública que mostra a origem do lote.
 
 ### ✨ Novidades
 * Página inicial: vídeo de 41 segundos mostrando como usar, em "Como funciona".
+* Página inicial: cinco exemplos de conversa no celular: plantio, colheita, tempo, saldo e lembrete.
 
 ### 🐛 Correções
 * Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.
