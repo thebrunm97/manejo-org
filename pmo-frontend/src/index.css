@@ -133,6 +133,11 @@
     transform: translateY(2rem);
     transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
   }
+  /* Sem esta regra o texto entra escondido e nunca aparece. */
+  .animate-reveal.active {
+    opacity: 1;
+    transform: none;
+  }
 
   /* Rolagem sem barra visível: o conteúdo continua rolando (roda, toque,
      teclado), mas a barra some. Usada nos painéis flutuantes sobre o mapa,

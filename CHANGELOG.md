@@ -2,6 +2,14 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.34.1] - 2026-12-28 - "Página do lote de volta"
+
+Correção na página pública que mostra a origem do lote.
+
+### 🐛 Correções
+* Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.
+* Painel: a data do dia voltou a ser escrita com minúsculas nos meses e dias da semana.
+
 ## [0.34.0] - 2026-12-27 - "Solo com a tabela do seu estado"
 
 A comparação do solo agora usa o manual da região da propriedade.

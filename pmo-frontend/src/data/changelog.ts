@@ -20,6 +20,21 @@ export const formatDate = (data: string) =>
 // Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.34.1",
+        date: "2026-12-28",
+        title: "Página do lote de volta",
+        description: "Correção na página pública que mostra a origem do lote.",
+        sections: [
+            {
+                type: "Fixes",
+                items: [
+                    "Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.",
+                    "Painel: a data do dia voltou a ser escrita com minúsculas nos meses e dias da semana."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.34.0",
         date: "2026-12-27",
         title: "Solo com a tabela do seu estado",

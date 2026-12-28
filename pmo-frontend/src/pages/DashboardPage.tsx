@@ -153,7 +153,7 @@ const DashboardPage: React.FC = () => {
           <h2 className="font-outfit text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
             {obterSaudacao()}, <span className="text-emerald-700">{profile?.nome?.split(' ')[0] || 'Produtor'}</span>!
           </h2>
-          <p className="text-sm text-stone-600 font-medium capitalize">{hoje}</p>
+          <p className="text-sm text-stone-600 font-medium first-letter:uppercase">{hoje}</p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:flex">
           <button type="button" onClick={() => navigate("/planos")} className="flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-left leading-tight sm:px-4 rounded-lg border border-stone-300 bg-white text-sm text-stone-800 font-semibold hover:bg-stone-100 transition-colors">
