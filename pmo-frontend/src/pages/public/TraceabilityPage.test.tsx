@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,5 +36,19 @@ describe('página pública do lote', () => {
         expect(container.textContent).not.toMatch(/ativo|e-cert|validad|garanti|criptogr/i);
         // "certificado" só na frase que diz que a página não é um.
         expect(container.textContent?.match(/certificad/gi)).toHaveLength(1);
+    });
+
+    // A página ficou em branco no ar: o texto entrava escondido e o estilo que o mostra não existia.
+    it('o texto fica visível quando entra na tela', async () => {
+        vi.stubGlobal('IntersectionObserver', class {
+            constructor(private avisa: (e: { isIntersecting: boolean }[]) => void) {}
+            observe() { this.avisa([{ isIntersecting: true }]); }
+            unobserve() {}
+            disconnect() {}
+        });
+        abrir('ORGANICO');
+        const secao = (await screen.findByText('Orgânico')).closest('.animate-reveal');
+        expect(secao).toHaveClass('active');
+        expect(readFileSync('src/index.css', 'utf8')).toMatch(/\.animate-reveal\.active\s*{[^}]*opacity:\s*1/);
     });
 });
