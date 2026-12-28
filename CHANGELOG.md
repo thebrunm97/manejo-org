@@ -6,6 +6,9 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 Correção na página pública que mostra a origem do lote.
 
+### ✨ Novidades
+* Página inicial: vídeo de 41 segundos mostrando como usar, em "Como funciona".
+
 ### 🐛 Correções
 * Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.
 * Etiqueta do lote: dizia "Certificação Ativa" para todo mundo, mesmo sem certificado. Agora diz "Origem registrada".
