@@ -4,6 +4,7 @@ import { ArrowRight, CloudSun, Map as MapIcon, NotebookPen, Printer, Wallet } fr
 import { useAuth } from '../context/AuthContext';
 import ConversaDeExemplo from '../components/Landing/ConversaDeExemplo';
 import Simbolo from '../components/Landing/Simbolo';
+import VideoDemonstracao from '../components/Landing/VideoDemonstracao';
 
 // Tudo o que esta página promete precisa existir no app ou no bot.
 
@@ -63,14 +64,17 @@ const LandingPage: React.FC = () => {
                 <section className="bg-white border-y border-agro-floresta/10">
                     <div className="max-w-6xl mx-auto px-6 py-14 lg:py-20">
                         <h2 className={`${titulo} mb-10`}>Como funciona</h2>
-                        <ol className="grid md:grid-cols-3 gap-8 md:gap-10">
-                            {PASSOS.map((p, i) => (
-                                <li key={p.titulo} className="border-t-2 border-emerald-700 pt-4">
-                                    <h3 className="text-xl font-bold mb-2">{i + 1}. {p.titulo}</h3>
-                                    <p className="text-lg leading-relaxed">{p.texto}</p>
-                                </li>
-                            ))}
-                        </ol>
+                        <div className="grid lg:grid-cols-[1.8fr_1fr] gap-10 lg:gap-12 items-center">
+                            <VideoDemonstracao />
+                            <ol className="grid md:grid-cols-3 lg:grid-cols-1 gap-8 md:gap-10 lg:gap-8">
+                                {PASSOS.map((p, i) => (
+                                    <li key={p.titulo} className="border-t-2 border-emerald-700 pt-4">
+                                        <h3 className="text-xl font-bold mb-2">{i + 1}. {p.titulo}</h3>
+                                        <p className="text-lg leading-relaxed">{p.texto}</p>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
                     </div>
                 </section>
 

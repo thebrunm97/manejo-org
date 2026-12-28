@@ -26,6 +26,10 @@ export const changelogData: ChangelogEntry[] = [
         description: "Correção na página pública que mostra a origem do lote.",
         sections: [
             {
+                type: "New",
+                items: ["Página inicial: vídeo de 38 segundos mostrando como usar, em \"Como funciona\"."]
+            },
+            {
                 type: "Fixes",
                 items: [
                     "Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.",
