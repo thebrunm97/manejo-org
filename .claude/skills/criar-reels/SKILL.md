@@ -1,6 +1,6 @@
 ---
 name: criar-reels
-description: Cria reels, vídeos curtos e artes de divulgação do ManejoORG (Instagram, TikTok, WhatsApp) no estilo papel com sombra granulada, com narração, conversa real do bot e versões para Brasil e Moçambique. Use quando pedirem vídeo, reel, chamada, post animado, tutorial em vídeo ou uma nova cena ilustrada, e para corrigir os que existem.
+description: Cria reels, vídeos curtos e artes de divulgação do ManejoORG (Instagram, TikTok, WhatsApp) no estilo papel com sombra granulada, com narração em português do Brasil e conversa real do bot. Use quando pedirem vídeo, reel, chamada, post animado, tutorial em vídeo ou uma nova cena ilustrada, e para corrigir os que existem.
 ---
 
 # Criar reels do ManejoORG
@@ -24,8 +24,9 @@ Trabalhe num worktree, nunca direto no diretório de produção.
 2. **Copie as mensagens reais do bot** (ver "Fidelidade").
 3. **Prepare a máquina** (uma vez): `scripts/ambiente.sh`, depois `. .ambiente/env.sh`. Com `--ouvir`, instala também o Whisper.
 4. **Escreva o texto** em `src/tutoriais.json`: `tela` é o que aparece, `voz` é o que se fala.
-5. **Gere a voz e os tempos:**
-   `scripts/voz_portugal.sh && $PY scripts/gen_audio_tutorial.py --voice portugal --only chamada-ovos`
+5. **Gere a voz e os tempos (português do Brasil):**
+   `$PY scripts/gen_audio_tutorial.py --voice pf_dora --models "$MODELOS" --only chamada-ovos`
+   (ou `--voice pm_alex` / `--voice pm_santa` para voz masculina).
 6. **Confira a pronúncia:** `$PY scripts/ouvir.py chamada-ovos`.
 7. **Desenhe a cena:** um componente `Arte` e uma linha em `CENAS`. Reel completo novo: acrescente o id em `AvesId`/`ChamadaId`, em `ReelChamada.tsx`.
 8. **Monte e confira parado:**
@@ -92,11 +93,9 @@ Cuidados:
 
 - Frases curtas, de conversa. Abra com uma pergunta do dia a dia: "Quantos ovos hoje?", "Vai chover na sua roça?".
 - Um pedido por vídeo. Feche com "Seu caderno de campo, pelo WhatsApp." e `manejo.fyto.io`.
-- **Voz: a feminina de Portugal** (`--voice portugal`), escolhida pelo dono do projeto para todos os vídeos, no Brasil e em Moçambique. `scripts/voz_portugal.sh` grava as falas novas num contêiner sem internet; leva uns 3 segundos por fala.
-- Pronúncia da marca e do "QR code": tabela `FONEMAS`, em `scripts/voz_portugal.py`. Mudou a tabela? Apague os `.wav` afetados em `.ambiente/voz-portugal/falas/`.
-- Voz brasileira, se pedirem: `--voice pm_santa --models $MODELOS`.
-- Não achamos voz moçambicana liberada para uso comercial. A melhor opção para Moçambique continua sendo uma pessoa de lá gravar.
-- O reconhecedor de `ouvir.py` estranha o sotaque ("cove" para "couve" é normal). Preocupe-se quando a frase inteira virar outra coisa.
+- **Voz padrão: brasileira (Kokoro `pt-br`):** `--voice pf_dora --models $MODELOS` (feminina; opções masculinas: `pm_alex` e `pm_santa`). Roda direto na máquina, sem contêiner.
+- A voz de Portugal (`--voice portugal` via `scripts/voz_portugal.sh`, tabela `FONEMAS` em `scripts/voz_portugal.py`) fica só como legado/opcional se algum dia pedirem.
+- Confira sempre com `ouvir.py`. Se alguma palavra embolar, ajuste a grafia em `voz` (ou mude a frase).
 - Pergunta de duas palavras embola ("Colheu hoje?"). Fale uma frase maior ("Colheu alguma coisa hoje?") e deixe a curta na tela.
 - Escreva como se fala em `voz`: "Manejo Órg", "quiú érre code", "aplicativo" no lugar de "app".
 - Se `ouvir.py` entender errado, mude a frase. "Se é corte ou postura" embolou; "se são de corte ou de postura" saiu limpo.
@@ -113,21 +112,10 @@ A conversa do vídeo tem que ser a que a pessoa vai ver:
 - Insumo: a calda bordalesa só pode ser usada no orgânico com autorização da certificadora ou da OCS e com limite de cobre. Diga isso na legenda.
 - Abate: mostre as aves vivas, nunca a cena.
 
-## Brasil e Moçambique
+## Idioma e foco (Brasil)
 
-Cada país tem o seu vídeo (id terminado em `-mz`, `idioma: "pt"`). Não basta trocar palavra: a cena também muda.
-
-| Brasil | Moçambique |
-|---|---|
-| registre, registro | registe, registo |
-| roça, sítio | machamba |
-| pintinhos | pintos |
-| salvar, "me diga" | guardar, "diga-me" |
-| R$ | MT |
-
-- Moçambique leva a faixa `Capulana` em cima e embaixo, e galinha landim (`LANDIM`).
-- Não use em Moçambique: plano de manejo orgânico e faixas de solo, que são regras e dados brasileiros.
-- Antes de divulgar, um moçambicano precisa assistir.
+- **Por hora, produzimos apenas vídeos em português do Brasil** (`idioma: "pt-br"`).
+- As versões de Moçambique (`-mz`) estão **pausadas**: não crie novos roteiros ou cenas `-mz` a menos que o dono do projeto peça para retomar (os exemplos antigos com `Capulana` e `LANDIM` ficam no repositório como referência).
 
 ## Limites
 

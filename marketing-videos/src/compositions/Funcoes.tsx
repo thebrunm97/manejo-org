@@ -599,113 +599,199 @@ const AbateMz: Arte = ({ f }) => (
   </>
 );
 
-// Compostagem: pilha de composto em camadas com termômetro e joaninha andando em marcha real (tripé alternado).
-// Cada perna apoiada fica parada no ponto de contato sobre o morro enquanto o corpo passa por cima;
-// depois levanta em arco e dá o passo à frente. Nada escorrega nem volta.
-const topoPilha = (x: number) => 1265 + 430 * Math.pow((x - 540) / 620, 2) + 10 * Math.sin(x / 72);
-const arcoPilha = (desl: number, base = 1920) =>
+// Compostagem: pilha quente em camadas com termômetro ao fundo e, na base fria e úmida em primeiro plano,
+// um tatuzinho-de-jardim em destaque andando com onda metácrona real (7 pares de pernas).
+// Cada perna apoiada fica travada no mesmo ponto do chão enquanto o corpo desliza por cima;
+// depois levanta em arco e avança em onda da cauda para a cabeça. Nada escorrega nem volta.
+const topoPilha = (x: number) => 1140 + 360 * Math.pow((x - 560) / 680, 2) + 8 * Math.sin(x / 74);
+const arcoPilha = (desl: number, base = 1640) =>
   `M-40 ${base}L${Array.from({ length: 60 }, (_, i) => {
     const x = -40 + (1160 * i) / 59;
     return `${x.toFixed(1)} ${(topoPilha(x) + desl).toFixed(1)}`;
   }).join("L")}L1120 ${base}Z`;
 
-const Joaninha: React.FC<{ f: number }> = ({ f }) => {
-  const x0 = 115;
-  const vel = 1.38; // px/quadro: sobe da encosta esquerda até o cume em ~11s
-  const ciclo = 30; // quadros por ciclo completo de marcha
+const chaoFrio = (x: number) => 1552 - 20 * Math.sin((x - 100) / 310) + 6 * Math.cos(x / 115);
+const faixaChao = (desl = 0, ondaExtra = 0, base = 1920) =>
+  `M-40 ${base}L${Array.from({ length: 60 }, (_, i) => {
+    const x = -40 + (1160 * i) / 59;
+    const varY = ondaExtra * Math.sin(x / 145 + 0.8) + (ondaExtra * 0.45) * Math.cos(x / 68);
+    return `${x.toFixed(1)} ${(chaoFrio(x) + desl + varY).toFixed(1)}`;
+  }).join("L")}L1120 ${base}Z`;
+
+// Perfil liso e abaulado da carapaça do tatuzinho (sem serrilhado no dorso)
+const dorsoTatu = (x: number) => -118 * Math.sqrt(Math.max(0.03, 1 - Math.pow((x + 6) / 172, 2)));
+// 7 pereonitos sobrepostos da cauda para a cabeça, em destaque
+const PLACAS_TATU = [
+  { xA: -132, xB: -90, legX: -108 },
+  { xA: -98, xB: -56, legX: -74 },
+  { xA: -64, xB: -20, legX: -39 },
+  { xA: -28, xB: 16, legX: -4 },
+  { xA: 8, xB: 52, legX: 31 },
+  { xA: 44, xB: 86, legX: 65 },
+  { xA: 78, xB: 118, legX: 98 },
+];
+
+const Tatuzinho: React.FC<{ f: number }> = ({ f }) => {
+  const x0 = 248;
+  const vel = 1.4; // px/quadro: atravessa a base fria até encostar perto do broto à direita
+  const ciclo = 28; // quadros por passo completo de cada perna
   const passo = vel * ciclo;
+  const apoio = 0.58; // 58% do ciclo apoiado no solo, 42% no ar
   const bx = x0 + vel * f;
-  const byChao = topoPilha(bx);
-  const decl = (topoPilha(bx + 3) - topoPilha(bx - 3)) / 6;
+  const byChao = chaoFrio(bx);
+  const decl = (chaoFrio(bx + 3) - chaoFrio(bx - 3)) / 6;
   const ang = Math.atan(decl);
   const cos = Math.cos(ang);
   const sin = Math.sin(ang);
-  // normal apontando para fora (para cima da superfície da pilha)
+  // normal apontando para cima da superfície do chão frio
   const nx = sin;
   const ny = -cos;
-  // micro-cadência vertical acompanhando cada pisada (sem balançar para trás)
-  const cadencia = 2.6 * Math.abs(Math.sin((Math.PI * f) / (ciclo / 2)));
-  const altCorpo = 41 + cadencia;
+  // corpo suspenso com folga clara para ler as 7 fileiras de pernas em onda
+  const altCorpo = 50;
   const cx = bx + nx * altCorpo;
   const cy = byChao + ny * altCorpo;
 
-  const perna = (offX: number, fase: number, fundo: boolean) => {
-    const u = f / ciclo + fase;
+  const perna = (i: number, offX: number, fundo: boolean) => {
+    // onda metácrona direta: a perna traseira levanta primeiro e a onda corre para a cabeça
+    const phi = i * 0.24 + (fundo ? 0.5 : 0);
+    const u = f / ciclo - phi;
     const k = Math.floor(u);
     const t = u - k;
     let xPe: number;
     let levanta = 0;
-    if (t < 0.5) {
-      // fase de apoio: o pé fica fixo no mesmo ponto da pilha enquanto o corpo avança
-      xPe = x0 + (k + 0.25) * passo + offX;
+    if (t < apoio) {
+      // fase de apoio: pé travado no mesmo ponto do solo (zero deslize)
+      xPe = x0 + (k + apoio / 2 + phi) * passo + offX;
     } else {
-      // fase de balanço: levanta em arco e avança até o próximo apoio
-      const p = (t - 0.5) * 2;
+      // fase de balanço: levanta em arco suave e avança até o próximo apoio
+      const p = (t - apoio) / (1 - apoio);
       const e = 0.5 - 0.5 * Math.cos(Math.PI * p);
-      xPe = x0 + (k + 0.25 + e) * passo + offX;
-      levanta = 22 * Math.sin(Math.PI * p);
+      xPe = x0 + (k + apoio / 2 + phi + e) * passo + offX;
+      levanta = 24 * Math.sin(Math.PI * p);
     }
-    const yChao = topoPilha(xPe);
-    const dPe = (topoPilha(xPe + 2) - topoPilha(xPe - 2)) / 4;
+    const yChao = chaoFrio(xPe);
+    const dPe = (chaoFrio(xPe + 2) - chaoFrio(xPe - 2)) / 4;
     const aPe = Math.atan(dPe);
     const px = xPe + Math.sin(aPe) * levanta;
     const py = yChao - Math.cos(aPe) * levanta;
-    // quadril preso ao ventre escuro (alinhado ao scale 1.22 do corpo)
-    const qx = cx + cos * (offX * 0.85) - nx * 12;
-    const qy = cy + sin * (offX * 0.85) - ny * 12;
-    // joelho articulado logo abaixo da borda do casco: traseira dobra para trás, dianteira para frente
-    const dirJoelho = offX > 10 ? 11 : offX < -10 ? -11 : 3;
-    const mx = (qx + px) / 2 + nx * 10 + cos * dirJoelho;
-    const my = (qy + py) / 2 + ny * 10 + sin * dirJoelho;
+    // quadril escondido sob a saia da carapaça
+    const qx = cx + cos * offX - nx * 4;
+    const qy = cy + sin * offX - ny * 4;
+    // joelho articulado logo abaixo da aba da carapaça
+    const dir = i >= 4 ? 11 : i <= 1 ? -10 : 3;
+    const mx = (qx + px) / 2 + nx * 12 + cos * dir;
+    const my = (qy + py) / 2 + ny * 12 + sin * dir;
     return (
       <path
-        key={`${offX}-${fundo ? "b" : "f"}`}
+        key={`${i}-${fundo ? "b" : "f"}`}
         d={`M${qx.toFixed(1)} ${qy.toFixed(1)}L${mx.toFixed(1)} ${my.toFixed(1)}L${px.toFixed(1)} ${py.toFixed(1)}`}
-        stroke={COR.noite}
-        strokeWidth={fundo ? 5.5 : 7}
+        stroke={fundo ? COR.noite : COR.marinho}
+        strokeWidth={fundo ? 5.5 : 7.4}
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
-        opacity={fundo ? 0.55 : 0.96}
+        opacity={fundo ? 0.44 : 0.96}
       />
     );
   };
 
-  const antena = 6 * Math.sin(f / 11);
+  // antenas articuladas (cotovelo típico do tatuzinho) tateando o caminho à frente
+  const ant1 = 10 * Math.sin(f / 9.5);
+  const ant2 = 9 * Math.sin(f / 9.5 + 1.9);
+
   return (
     <g>
-      {/* sombra projetada sob a joaninha seguindo a superfície da pilha */}
-      <g transform={`translate(${bx.toFixed(1)} ${(byChao + 4).toFixed(1)}) rotate(${((ang * 180) / Math.PI).toFixed(2)})`}>
-        <ellipse cx={2} cy={0} rx={68} ry={10} fill={COR.noite} opacity={0.32} />
+      {/* sombra projetada rente ao chão frio, acompanhando o relevo */}
+      <g transform={`translate(${bx.toFixed(1)} ${(byChao + 5).toFixed(1)}) rotate(${((ang * 180) / Math.PI).toFixed(2)})`}>
+        <ellipse cx={-2} cy={0} rx={172} ry={16} fill={COR.noite} opacity={0.4} />
       </g>
-      {/* pernas do lado de trás (fases opostas) */}
-      {perna(-34, 0.5, true)}
-      {perna(2, 0, true)}
-      {perna(36, 0.5, true)}
-      {/* pernas da frente saindo por baixo da borda do casco (tripé alternado real) */}
-      {perna(-34, 0, false)}
-      {perna(2, 0.5, false)}
-      {perna(36, 0, false)}
-      {/* corpo alinhado à tangente da curva */}
-      <g transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${((ang * 180) / Math.PI).toFixed(2)}) scale(1.22)`}>
-        {/* antenas tateando suavemente para frente */}
-        <path d={`M54 -8Q74 ${-26 + antena} 84 ${-20 + antena}`} stroke={COR.noite} strokeWidth={3.6} fill="none" strokeLinecap="round" />
-        <path d={`M56 -2Q76 ${-12 - antena * 0.6} 88 ${-6 - antena * 0.6}`} stroke={COR.noite} strokeWidth={3.2} fill="none" strokeLinecap="round" opacity={0.75} />
-        <circle cx={85} cy={-20 + antena} r={3.5} fill={COR.noite} />
-        {/* cabeça e pronoto */}
-        <path d="M34 4C34 -28 60 -26 62 0C62 12 48 16 34 12Z" fill={COR.noite} />
-        <ellipse cx={45} cy={-11} rx={6} ry={4.5} fill={COR.creme} opacity={0.9} />
-        <circle cx={55} cy={-5} r={2.6} fill={COR.creme} />
-        {/* ventre escuro sob o élitro */}
-        <path d="M-54 6Q0 17 44 10Q0 4 -54 6Z" fill={COR.noite} />
-        {/* casco (élitro) com sombra na borda inferior e luz no dorso seguindo o próprio contorno */}
-        <path d="M-58 6C-56 -36 -18 -54 22 -44C40 -40 44 -16 42 8Q-8 14 -58 6Z" fill={COR.telha} />
-        <path d="M-58 6C-54 -4 -8 4 42 8C42 12 -8 16 -58 6Z" opacity={0.48} filter="url(#g-vinho)" />
-        <path d="M-40 -26C-22 -46 10 -46 28 -36C12 -30 -18 -24 -40 -26Z" opacity={0.5} filter="url(#g-sol)" />
-        {/* pintinhas características */}
-        {[[-36, -6, 9], [-14, -28, 10.5], [14, -26, 9.5], [-6, -5, 8.5], [22, -6, 8]].map(([x, y, r], i) => (
-          <circle key={i} cx={x} cy={y} r={r} fill={COR.noite} />
-        ))}
+
+      {/* pernas do lado oposto (profundidade, metade da fase deslocada) */}
+      {PLACAS_TATU.map((pl, i) => perna(i, pl.legX, true))}
+
+      {/* pernas do lado da frente saindo por baixo das placas articuladas */}
+      {PLACAS_TATU.map((pl, i) => perna(i, pl.legX, false))}
+
+      {/* corpo articulado em destaque, alinhado ao relevo do chão */}
+      <g transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${((ang * 180) / Math.PI).toFixed(2)})`}>
+        {/* ventre escuro sob a carapaça */}
+        <path d="M-158 10Q0 25 144 12Q0 2 -158 10Z" fill={COR.marinho} />
+
+        {/* antena de trás (cotovelo dobrado tateando) */}
+        <path
+          d={`M150 -20L${(186 + ant2 * 0.35).toFixed(1)} ${(-42 + ant2 * 0.5).toFixed(1)}L${(222 + ant2 * 0.4).toFixed(1)} ${(-14 + ant2).toFixed(1)}`}
+          stroke={COR.marinho}
+          strokeWidth={6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+          opacity={0.62}
+        />
+
+        {/* placa traseira (pleotélson / cauda lisa e arredondada seguindo o arco do dorso) */}
+        <g>
+          <path d={`M-174 14C-174 -32 -152 ${dorsoTatu(-132).toFixed(1)} -124 ${dorsoTatu(-124).toFixed(1)}L-118 14Q-148 22 -174 14Z`} fill="#618296" />
+          <path d="M-174 14C-158 4 -138 6 -118 14Q-148 22 -174 14Z" opacity={0.58} filter="url(#g-marinho)" />
+          <path d={`M-164 -16C-154 -44 -140 ${(dorsoTatu(-132) + 8).toFixed(1)} -124 ${(dorsoTatu(-124) + 6).toFixed(1)}C-134 -34 -148 -24 -164 -16Z`} opacity={0.72} filter="url(#g-ceu)" />
+          <path d={`M-174 14C-174 -32 -152 ${dorsoTatu(-132).toFixed(1)} -124 ${dorsoTatu(-124).toFixed(1)}`} stroke={COR.marinho} strokeWidth={3.8} fill="none" strokeLinecap="round" />
+        </g>
+
+        {/* 7 placas dorsais sobrepostas formando dorso liso e contínuo de tatuzinho */}
+        {PLACAS_TATU.map((pl, i) => {
+          const dy = 1.6 * Math.sin(2 * Math.PI * (f / ciclo - i * 0.24));
+          const xM = (pl.xA + pl.xB) / 2;
+          const yA = dorsoTatu(pl.xA) + dy;
+          const yM = dorsoTatu(xM) + dy;
+          const yB = dorsoTatu(pl.xB) + dy;
+          const botA = 14 + dy;
+          const botB = 12 + dy;
+          // borda traseira curva para trás (encaixe em telha); topo acompanha a curva lisa da cúpula
+          const dPlaca = `M${(pl.xA - 6).toFixed(1)} ${botA.toFixed(1)}C${(pl.xA - 12).toFixed(1)} ${(yA * 0.45).toFixed(1)} ${(pl.xA - 4).toFixed(1)} ${(yA + 6).toFixed(1)} ${pl.xA.toFixed(1)} ${yA.toFixed(1)}Q${xM.toFixed(1)} ${(yM - 4).toFixed(1)} ${pl.xB.toFixed(1)} ${yB.toFixed(1)}C${(pl.xB + 2).toFixed(1)} ${(yB * 0.45).toFixed(1)} ${(pl.xB - 2).toFixed(1)} ${(-8 + dy).toFixed(1)} ${(pl.xB - 2).toFixed(1)} ${botB.toFixed(1)}Q${xM.toFixed(1)} ${(19 + dy).toFixed(1)} ${(pl.xA - 6).toFixed(1)} ${botA.toFixed(1)}Z`;
+          // sombra granulada na aba inferior e na borda de sobreposição traseira
+          const dSombra = `M${(pl.xA - 6).toFixed(1)} ${botA.toFixed(1)}C${(pl.xA - 10).toFixed(1)} ${(yA * 0.35).toFixed(1)} ${(pl.xA + 2).toFixed(1)} ${(yA * 0.5).toFixed(1)} ${(pl.xA + 8).toFixed(1)} ${(yA * 0.12).toFixed(1)}Q${xM.toFixed(1)} ${(2 + dy).toFixed(1)} ${(pl.xB - 2).toFixed(1)} ${botB.toFixed(1)}Q${xM.toFixed(1)} ${(19 + dy).toFixed(1)} ${(pl.xA - 6).toFixed(1)} ${botA.toFixed(1)}Z`;
+          // brilho granulado contínuo no terço superior da carapaça
+          const dLuz = `M${(pl.xA - 1).toFixed(1)} ${(yA * 0.72).toFixed(1)}Q${xM.toFixed(1)} ${(yM - 1).toFixed(1)} ${(pl.xB - 1).toFixed(1)} ${(yB * 0.85).toFixed(1)}L${(pl.xB - 2).toFixed(1)} ${(yB * 0.52).toFixed(1)}Q${xM.toFixed(1)} ${(yM * 0.56).toFixed(1)} ${(pl.xA - 4).toFixed(1)} ${(yA * 0.48).toFixed(1)}Z`;
+          return (
+            <g key={i}>
+              <path d={dPlaca} fill={i % 2 === 0 ? "#7094a8" : "#66899d"} />
+              <path d={dSombra} opacity={0.62} filter="url(#g-marinho)" />
+              <path d={dLuz} opacity={0.78} filter="url(#g-ceu)" />
+              <path d={dLuz} fill={COR.creme} opacity={0.2} />
+              {/* borda inferior e costura traseira da placa (encaixe de armadura) */}
+              <path
+                d={`M${pl.xB.toFixed(1)} ${yB.toFixed(1)}Q${xM.toFixed(1)} ${(yM - 4).toFixed(1)} ${pl.xA.toFixed(1)} ${yA.toFixed(1)}C${(pl.xA - 4).toFixed(1)} ${(yA + 6).toFixed(1)} ${(pl.xA - 12).toFixed(1)} ${(yA * 0.45).toFixed(1)} ${(pl.xA - 6).toFixed(1)} ${botA.toFixed(1)}Q${xM.toFixed(1)} ${(19 + dy).toFixed(1)} ${(pl.xB - 2).toFixed(1)} ${botB.toFixed(1)}`}
+                stroke={COR.marinho}
+                strokeWidth={3.8}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+          );
+        })}
+
+        {/* cabeça arredondada (céfalo) acompanhando a curva da carapaça */}
+        <g>
+          <path d={`M114 12C116 ${(dorsoTatu(114) * 0.55).toFixed(1)} 114 ${dorsoTatu(118).toFixed(1)} 122 ${dorsoTatu(122).toFixed(1)}C148 ${(dorsoTatu(122) + 8).toFixed(1)} 166 -32 164 10Q140 20 114 12Z`} fill="#58798d" />
+          <path d="M114 12Q140 0 164 10Q140 20 114 12Z" opacity={0.6} filter="url(#g-marinho)" />
+          <path d="M126 -54C144 -48 156 -34 160 -18Q142 -22 126 -38Z" opacity={0.75} filter="url(#g-ceu)" />
+          <path d={`M114 12C116 ${(dorsoTatu(114) * 0.55).toFixed(1)} 114 ${dorsoTatu(118).toFixed(1)} 122 ${dorsoTatu(122).toFixed(1)}C148 ${(dorsoTatu(122) + 8).toFixed(1)} 166 -32 164 10Q140 20 114 12Z`} stroke={COR.marinho} strokeWidth={3.8} fill="none" />
+          {/* olho composto escuro com pontinho de luz */}
+          <circle cx={148} cy={-20} r={8.5} fill={COR.noite} />
+          <circle cx={151} cy={-23} r={3} fill={COR.creme} />
+        </g>
+
+        {/* antena da frente articulada em cotovelo (marca registrada do tatuzinho) */}
+        <path
+          d={`M158 -12L${(196 + ant1 * 0.4).toFixed(1)} ${(-36 + ant1 * 0.5).toFixed(1)}L${(232 + ant1 * 0.45).toFixed(1)} ${(-4 + ant1).toFixed(1)}`}
+          stroke={COR.marinho}
+          strokeWidth={7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <circle cx={196 + ant1 * 0.4} cy={-36 + ant1 * 0.5} r={4.6} fill={COR.marinho} />
+        <circle cx={232 + ant1 * 0.45} cy={-4 + ant1} r={4.2} fill={COR.marinho} />
       </g>
     </g>
   );
@@ -713,36 +799,36 @@ const Joaninha: React.FC<{ f: number }> = ({ f }) => {
 
 const Compostagem: Arte = ({ f }) => (
   <>
-    {/* vapor morno subindo continuamente (apenas para cima, sem ir e voltar) */}
+    {/* vapor morno subindo apenas do topo quente da pilha (longe do tatuzinho na base) */}
     {[
-      { x: 350, off: 0.05, amp: 18 },
-      { x: 470, off: 0.35, amp: 22 },
-      { x: 565, off: 0.68, amp: 16 },
-      { x: 645, off: 0.22, amp: 20 },
+      { x: 375, off: 0.05, amp: 16 },
+      { x: 475, off: 0.38, amp: 20 },
+      { x: 575, off: 0.72, amp: 15 },
+      { x: 660, off: 0.24, amp: 18 },
     ].map((v, i) => {
       const t = (v.off + f / 108) % 1;
-      const yBase = topoPilha(v.x) - 18;
-      const y = yBase - t * 235;
+      const yBase = topoPilha(v.x) - 16;
+      const y = yBase - t * 185;
       const op = Math.sin(Math.PI * t);
-      const d = `M${v.x} ${y + 72}C${v.x - v.amp} ${y + 48} ${v.x + v.amp} ${y + 22} ${v.x - 4} ${y}`;
+      const d = `M${v.x} ${y + 62}C${v.x - v.amp} ${y + 42} ${v.x + v.amp} ${y + 20} ${v.x - 4} ${y}`;
       return (
         <g key={i}>
           <path d={d} stroke={COR.madeira} strokeWidth={18} strokeLinecap="round" fill="none" opacity={0.14 * op} />
-          <path d={d} stroke={COR.creme} strokeWidth={11} strokeLinecap="round" fill="none" opacity={0.78 * op} />
+          <path d={d} stroke={COR.creme} strokeWidth={10.5} strokeLinecap="round" fill="none" opacity={0.78 * op} />
         </g>
       );
     })}
 
-    {/* folhas e galhos saindo pelas laterais da pilha */}
-    <g transform={`rotate(${1.5 * Math.sin(f / 18)} 150 1560)`}>
-      <Folha x={150} y={1560} giro={-58} alt={180} larg={54} cor="folha" escura="noite" nervos={4} />
+    {/* folhas laterais saindo da pilha ao fundo */}
+    <g transform={`rotate(${1.4 * Math.sin(f / 18)} 115 1390)`}>
+      <Folha x={115} y={1390} giro={-54} alt={165} larg={48} cor="folha" escura="noite" nervos={4} />
     </g>
-    <g transform={`rotate(${1.4 * Math.sin(f / 20 + 1)} 955 1545)`}>
-      <Folha x={955} y={1545} giro={52} alt={195} larg={58} cor="mata" escura="noite" nervos={4} />
+    <g transform={`rotate(${1.3 * Math.sin(f / 20 + 1)} 975 1375)`}>
+      <Folha x={975} y={1375} giro={50} alt={175} larg={52} cor="mata" escura="noite" nervos={4} />
     </g>
 
-    {/* termômetro de compostagem cravado no núcleo quente da pilha */}
-    <g transform={`translate(782 1318) rotate(20) scale(${salto(f, -8)})`}>
+    {/* termômetro de compostagem cravado no núcleo quente (55°C) */}
+    <g transform={`translate(812 1202) rotate(17) scale(${0.88 * salto(f, -8)})`}>
       {/* haste */}
       <Forma d="M-12 -140H12V240H-12Z" cor="ceu" escura="azul" clara="creme" sombra="lado" />
       {/* mostrador */}
@@ -772,7 +858,7 @@ const Compostagem: Arte = ({ f }) => (
       </text>
     </g>
 
-    {/* pilha de composto em camadas visíveis */}
+    {/* pilha de composto em camadas visíveis ao fundo */}
     <g>
       <path d={arcoPilha(0)} fill={COR.terra} />
       <path d={arcoPilha(0)} fill="url(#pe)" filter="url(#g-noite)" />
@@ -781,46 +867,70 @@ const Compostagem: Arte = ({ f }) => (
     </g>
     {/* faixa de palha seca */}
     <g>
-      <path d={arcoPilha(125)} fill={COR.palha} />
-      <path d={arcoPilha(125)} fill="url(#pe)" filter="url(#g-madeira)" />
-      <path d={arcoPilha(125)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
+      <path d={arcoPilha(88)} fill={COR.palha} />
+      <path d={arcoPilha(88)} fill="url(#pe)" filter="url(#g-madeira)" />
+      <path d={arcoPilha(88)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
     </g>
     {/* faixa de folhas e matéria verde */}
     <g>
-      <path d={arcoPilha(230)} fill={COR.mata} />
-      <path d={arcoPilha(230)} fill="url(#pe)" filter="url(#g-noite)" />
-      <path d={arcoPilha(230)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
+      <path d={arcoPilha(166)} fill={COR.mata} />
+      <path d={arcoPilha(166)} fill="url(#pe)" filter="url(#g-noite)" />
+      <path d={arcoPilha(166)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
     </g>
     {/* base de húmus maduro */}
     <g>
-      <path d={arcoPilha(345)} fill={COR.tronco} />
-      <path d={arcoPilha(345)} fill="url(#pe)" filter="url(#g-terra)" />
-      <path d={arcoPilha(345)} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
+      <path d={arcoPilha(246)} fill={COR.tronco} />
+      <path d={arcoPilha(246)} fill="url(#pe)" filter="url(#g-terra)" />
+      <path d={arcoPilha(246)} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
     </g>
-    {/* chão de terra firme */}
-    <path d={onda(1795, 10, 2)} fill={COR.terra} />
-    <path d={onda(1795, 10, 2)} fill="url(#pe)" filter="url(#g-noite)" />
 
-    {/* fiapos de palha na faixa dourada para leitura imediata de camadas */}
+    {/* fiapos de palha na faixa dourada */}
     <g stroke={COR.madeira} strokeWidth={5} strokeLinecap="round" opacity={0.65}>
-      {[[160, 1545, 58, -14], [320, 1460, 64, -10], [510, 1420, 72, 2], [685, 1455, 62, 12], [840, 1530, 56, 18]].map(([x, y, w, g], i) => (
+      {[[165, 1348, 52, -12], [335, 1280, 62, -9], [520, 1255, 68, 1], [705, 1282, 58, 10], [855, 1338, 52, 15]].map(([x, y, w, g], i) => (
         <path key={i} d={`M${x} ${y}l${w} ${g}`} />
       ))}
     </g>
 
-    {/* broto novo nascendo do composto no pé direito */}
-    <g transform={`rotate(${1.6 * Math.sin(f / 18)} 930 1790)`}>
-      <Broto x={930} y={1790} k={1.35} />
+    {/* faixa de solo frio e cobertura morta no pé da pilha (palco claro que destaca as pernas do tatuzinho) */}
+    <g>
+      <path d={faixaChao(0, 0)} fill="#cfa162" />
+      <path d={faixaChao(0, 0)} fill="url(#pe)" filter="url(#g-madeira)" opacity={0.85} />
+      <path d={faixaChao(0, 0)} filter="url(#amassado)" opacity={0.35} style={{ mixBlendMode: "multiply" }} />
     </g>
-    <g transform={`rotate(${1.3 * Math.sin(f / 21 + 1.2)} 1020 1825)`}>
-      <Broto x={1020} y={1825} k={1.0} />
+    {/* terra escura e úmida abaixo da cobertura de palha, com borda irregular orgânica */}
+    <g>
+      <path d={faixaChao(36, 15)} fill={COR.terra} />
+      <path d={faixaChao(36, 15)} fill="url(#topo)" filter="url(#g-tronco)" opacity={0.45} />
+      <path d={faixaChao(36, 15)} fill="url(#pe)" filter="url(#g-noite)" />
+      <path d={faixaChao(36, 15)} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
     </g>
 
-    {/* joaninha caminhando pela encosta esquerda da pilha */}
-    <Joaninha f={f} />
+    {/* pequenos gravetos, pedrinhas e folhas secas caídas no solo frio */}
+    <g opacity={0.75}>
+      <path d="M125 1572l48 -5" stroke={COR.tronco} strokeWidth={5} strokeLinecap="round" />
+      <path d="M492 1554l58 6" stroke={COR.tronco} strokeWidth={4.5} strokeLinecap="round" />
+      <path d="M768 1568l46 -6" stroke={COR.tronco} strokeWidth={5} strokeLinecap="round" />
+      <ellipse cx={395} cy={1576} rx={14} ry={6.5} fill={COR.tronco} />
+      <ellipse cx={645} cy={1579} rx={11} ry={5.5} fill={COR.tronco} />
+      <ellipse cx={835} cy={1582} rx={15} ry={6} fill={COR.mata} opacity={0.7} transform="rotate(-12 835 1582)" />
+    </g>
 
-    {/* rótulo da pilha (entra depois da abertura) */}
-    <Rotulo x={265} y={1710} w={250} texto="Pilha 01" em={42} f={f} giro={-2.5} size={46} />
+    {/* brotos frescos nascendo na beira fria (destino do tatuzinho à direita) */}
+    <g transform={`rotate(${1.6 * Math.sin(f / 18)} 958 1580)`}>
+      <Broto x={958} y={1580} k={1.38} />
+    </g>
+    <g transform={`rotate(${1.3 * Math.sin(f / 21 + 1.2)} 1036 1618)`}>
+      <Broto x={1036} y={1618} k={1.02} />
+    </g>
+    <g transform={`rotate(${1.4 * Math.sin(f / 19 + 0.7)} 72 1598)`}>
+      <Broto x={72} y={1598} k={0.95} />
+    </g>
+
+    {/* tatuzinho-de-jardim em destaque na base fria e úmida da pilha */}
+    <Tatuzinho f={f} />
+
+    {/* rótulo da pilha (entra depois da abertura, no canto inferior esquerdo) */}
+    <Rotulo x={250} y={1705} w={240} texto="Pilha 01" em={40} f={f} giro={-2} size={44} />
   </>
 );
 
