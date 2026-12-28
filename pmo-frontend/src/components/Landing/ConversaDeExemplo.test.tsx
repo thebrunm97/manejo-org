@@ -52,7 +52,9 @@ test('quem pede menos movimento vê a conversa pronta, sem animação', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     render(<ConversaDeExemplo />);
     expect(screen.getByTestId('conversa')).toHaveTextContent('Anotado no seu caderno');
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver de novo' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Vai chover?' }));
+    expect(screen.getByTestId('conversa')).toHaveTextContent('chance de chuva');
 });
 
 test('sair da página no meio não deixa relógio ligado', () => {
@@ -62,4 +64,25 @@ test('sair da página no meio não deixa relógio ligado', () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
     expect(desligou).toBeGreaterThan(0);
+});
+
+test('passa sozinho para o próximo exemplo', () => {
+    render(<ConversaDeExemplo />);
+    act(() => aparecer());
+    passar(15000);
+    expect(screen.getByRole('button', { name: 'Colhi' })).toHaveAttribute('aria-pressed', 'true');
+    act(() => aparecer());
+    passar(7100);
+    expect(screen.getByTestId('conversa')).toHaveTextContent('registrada com sucesso');
+});
+
+test('quem escolhe um exemplo fica nele', () => {
+    render(<ConversaDeExemplo />);
+    act(() => aparecer());
+    passar(600);
+    fireEvent.click(screen.getByRole('button', { name: 'Meu saldo' }));
+    act(() => aparecer());
+    passar(60000);
+    expect(screen.getByTestId('conversa')).toHaveTextContent('R$ 6.210,00');
+    expect(screen.getByRole('button', { name: 'Meu saldo' })).toHaveAttribute('aria-pressed', 'true');
 });
