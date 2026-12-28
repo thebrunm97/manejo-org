@@ -25,13 +25,28 @@ const EMOJI = `'Plus Jakarta Sans', 'Noto Color Emoji', sans-serif`;
 // Ponto exato do mergulho do ferro no quadro 0 e no último quadro (loop sem salto, sempre abaixo do título)
 const MERGULHO_LOOP = 0.5;
 
-// Pilha monumental em corte transversal saindo pelas laterais e por baixo
-const topoGrande = (x: number) => 1078 + 225 * Math.pow((x - 540) / 620, 2) + 8 * Math.sin(x / 84);
+// Pilha monumental em corte transversal saindo pelas laterais e por baixo (preenche a metade inferior da tela)
+const topoGrande = (x: number) => 1008 + 215 * Math.pow((x - 540) / 620, 2) + 8 * Math.sin(x / 84);
 const camadaGrande = (desl: number, base = 1920) =>
   `M-60 ${base}L${Array.from({ length: 64 }, (_, i) => {
     const x = -60 + (1200 * i) / 63;
     return `${x.toFixed(1)} ${(topoGrande(x) + desl).toFixed(1)}`;
   }).join("L")}L1140 ${base}Z`;
+
+// Faixa horizontal orgânica (camadas reais de pilha de compostagem empilhadas na horizontal, tipo lasanha)
+const estratoHorizontal = (yTop: number, espessura: number, fase: number, amp = 14) => {
+  const top = Array.from({ length: 42 }, (_, i) => {
+    const x = -60 + (1200 * i) / 41;
+    const y = yTop + amp * Math.sin(x / 165 + fase) + (amp * 0.4) * Math.cos(x / 72 - fase);
+    return `${x.toFixed(1)} ${y.toFixed(1)}`;
+  });
+  const bot = Array.from({ length: 42 }, (_, i) => {
+    const x = 1140 - (1200 * i) / 41;
+    const y = yTop + espessura + amp * Math.sin(x / 150 + fase + 1.1) + (amp * 0.45) * Math.cos(x / 68 + fase);
+    return `${x.toFixed(1)} ${y.toFixed(1)}`;
+  });
+  return `M${top.join("L")}L${bot.join("L")}Z`;
+};
 
 const BrotoFresco: React.FC<{ x: number; y: number; k?: number }> = ({ x, y, k = 1 }) => (
   <g transform={`translate(${x} ${y}) scale(${k})`}>
@@ -45,22 +60,29 @@ const BlocoTexto: React.FC<{
   linhas: string[];
   sub?: string[];
   size?: number;
+  subSize?: number;
   em: number;
   subEm?: number;
   opacidade?: number;
-}> = ({ linhas, sub, size = 118, em, subEm = em + 26, opacidade = 1 }) => (
+  topo?: number;
+  altura?: number;
+}> = ({ linhas, sub, size = 136, subSize = 64, em, subEm = em + 26, opacidade = 1, topo = 330, altura = 485 }) => (
   <div
     style={{
       position: "absolute",
       left: ESQ,
-      top: 368,
+      top: topo,
       width: LARG,
+      height: altura,
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
       fontFamily: theme.font,
       color: COR.noite,
       opacity: opacidade,
     }}
   >
-    <div style={{ fontWeight: 800, fontSize: size, lineHeight: 1.03, letterSpacing: "-0.042em", wordSpacing: "0.05em", filter: "url(#tinta)" }}>
+    <div style={{ fontWeight: 800, fontSize: size, lineHeight: 1.02, letterSpacing: "-0.044em", wordSpacing: "0.04em", filter: "url(#tinta)" }}>
       {linhas.map((l, i) => (
         <Linha key={l} em={em + i * 7}>
           {l}
@@ -68,7 +90,7 @@ const BlocoTexto: React.FC<{
       ))}
     </div>
     {sub && (
-      <div style={{ marginTop: 28, fontWeight: 700, fontSize: 56, lineHeight: 1.15, letterSpacing: "-0.025em", color: COR.noite }}>
+      <div style={{ marginTop: 32, fontWeight: 700, fontSize: subSize, lineHeight: 1.16, letterSpacing: "-0.025em", color: COR.noite }}>
         {sub.map((l, i) => (
           <Linha key={l} em={subEm + i * 7}>
             {l}
@@ -82,14 +104,14 @@ const BlocoTexto: React.FC<{
 /** Vergalhão de ferro estriado que entra no centro da pilha e esquenta de baixo para cima. */
 const Vergalhao: React.FC<{ mergulho: number; calor: number; f: number; opacidade?: number }> = ({ mergulho, calor, f, opacidade = 1 }) => {
   // mergulho 0 = ponta tocando o topo; 0.5 = entrando abaixo do título (frame 0 e loop); 1 = fundo no miolo
-  const yPonta = interpolate(mergulho, [0, 0.5, 1], [1075, 1285, 1520]);
-  const altura = 585;
+  const yPonta = interpolate(mergulho, [0, 0.5, 1], [1085, 1345, 1515]);
+  const altura = 610;
   const yTopo = yPonta - altura;
   const xBarra = 540;
   // quanto da barra já ficou em brasa subindo do miolo para cima
   const corteQuente = Math.max(0, Math.min(1, calor));
   return (
-    <g transform={`rotate(-6 ${xBarra} 1120)`} opacity={opacidade}>
+    <g transform={`rotate(-6 ${xBarra} 1055)`} opacity={opacidade}>
       <defs>
         <linearGradient id="ferro-quente" x1="0" y1="1" x2="0" y2="0">
           <stop offset="0%" stopColor={COR.sol} />
@@ -162,35 +184,35 @@ const PilhaGrande: React.FC<{
   revirando?: number;
 }> = ({ f, calor, mergulhoFerro = 1, opacidadeFerro = 1, mostraFerro = true, mostraSelo65 = 0, revirando = 0 }) => {
   const respira = 0.92 + 0.08 * Math.sin(f / 14);
-  const dMiolo = camadaGrande(286);
+  const dCasca = camadaGrande(0);
+  const dInterior = camadaGrande(54);
   return (
     <g>
       <defs>
         <clipPath id="clip-miolo-pilha">
-          <path d={dMiolo} />
+          <path d={dInterior} />
         </clipPath>
-        {/* calor interno difuso acompanhando o formato do miolo da pilha (sem borda dura nem círculo chapado) */}
-        <radialGradient id="calor-miolo" cx="51%" cy="38%" r="48%" fx="52%" fy="36%">
+        {/* calor interno difuso nascendo no coração horizontal da pilha (sem círculo chapado) */}
+        <radialGradient id="calor-miolo" cx="51%" cy="46%" r="45%" fx="52%" fy="44%">
           <stop offset="0%" stopColor={COR.brasa} stopOpacity={0.92} />
-          <stop offset="34%" stopColor={COR.telha} stopOpacity={0.72} />
-          <stop offset="68%" stopColor={COR.telha} stopOpacity={0.26} />
+          <stop offset="36%" stopColor={COR.telha} stopOpacity={0.72} />
+          <stop offset="72%" stopColor={COR.telha} stopOpacity={0.22} />
           <stop offset="100%" stopColor={COR.telha} stopOpacity={0} />
         </radialGradient>
-        {/* máscara suave para o granulado quente no coração do miolo */}
-        <radialGradient id="calor-grao-brasa" cx="51%" cy="36%" r="44%">
+        <radialGradient id="calor-grao-brasa" cx="51%" cy="45%" r="42%">
           <stop offset="0%" stopColor="#000" stopOpacity={1} />
-          <stop offset="55%" stopColor="#000" stopOpacity={0.5} />
+          <stop offset="56%" stopColor="#000" stopOpacity={0.48} />
           <stop offset="100%" stopColor="#000" stopOpacity={0} />
         </radialGradient>
-        <radialGradient id="calor-grao-sol" cx="52%" cy="32%" r="28%">
-          <stop offset="0%" stopColor="#000" stopOpacity={0.95} />
-          <stop offset="60%" stopColor="#000" stopOpacity={0.35} />
+        <radialGradient id="calor-grao-sol" cx="52%" cy="44%" r="26%">
+          <stop offset="0%" stopColor="#000" stopOpacity={0.92} />
+          <stop offset="58%" stopColor="#000" stopOpacity={0.32} />
           <stop offset="100%" stopColor="#000" stopOpacity={0} />
         </radialGradient>
         {/* calor concentrado envolvendo a ponta enterrada do ferro */}
         <radialGradient id="calor-ao-redor-ferro" cx="50%" cy="54%" r="50%">
           <stop offset="0%" stopColor={COR.sol} stopOpacity={0.9} />
-          <stop offset="45%" stopColor={COR.brasa} stopOpacity={0.52} />
+          <stop offset="46%" stopColor={COR.brasa} stopOpacity={0.5} />
           <stop offset="100%" stopColor={COR.telha} stopOpacity={0} />
         </radialGradient>
       </defs>
@@ -205,53 +227,86 @@ const PilhaGrande: React.FC<{
         ].map((v, i) => {
           const t = (v.off + f / 88) % 1;
           const yBase = topoGrande(v.x) - 10;
-          const y = yBase - t * 195;
+          const y = yBase - t * 175;
           const op = Math.sin(Math.PI * t) * Math.min(1, calor * 1.2);
-          const d = `M${v.x} ${y + 64}C${v.x - v.amp} ${y + 42} ${v.x + v.amp} ${y + 18} ${v.x - 4} ${y}`;
+          const d = `M${v.x} ${y + 58}C${v.x - v.amp} ${y + 38} ${v.x + v.amp} ${y + 16} ${v.x - 4} ${y}`;
           return (
             <g key={i}>
               <path d={d} stroke={COR.madeira} strokeWidth={18} strokeLinecap="round" fill="none" opacity={0.14 * op} />
-              <path d={d} stroke={COR.creme} strokeWidth={11} strokeLinecap="round" fill="none" opacity={0.78 * op} />
+              <path d={d} stroke={COR.creme} strokeWidth={10.5} strokeLinecap="round" fill="none" opacity={0.78 * op} />
             </g>
           );
         })}
 
-      {/* camada externa (cobertura marrom/fria) */}
+      {/* casca externa isolante (cobertura seca de terra e palha sobre o monte) */}
       <g>
-        <path d={camadaGrande(0)} fill={COR.terra} />
-        <path d={camadaGrande(0)} fill="url(#pe)" filter="url(#g-noite)" />
-        <path d={camadaGrande(0)} fill="url(#topo)" filter="url(#g-tronco)" opacity={0.5} />
-        <path d={camadaGrande(0)} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
+        <path d={dCasca} fill={COR.terra} />
+        <path d={dCasca} fill="url(#pe)" filter="url(#g-noite)" />
+        <path d={dCasca} fill="url(#topo)" filter="url(#g-tronco)" opacity={0.5} />
+        <path d={dCasca} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
       </g>
-      {/* camada de palha seca */}
-      <g>
-        <path d={camadaGrande(96)} fill={COR.palha} />
-        <path d={camadaGrande(96)} fill="url(#pe)" filter="url(#g-madeira)" />
-        <path d={camadaGrande(96)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
-      </g>
-      {/* camada verde (restos vegetais e folhas) */}
-      <g>
-        <path d={camadaGrande(186)} fill={COR.mata} />
-        <path d={camadaGrande(186)} fill="url(#pe)" filter="url(#g-noite)" />
-        <path d={camadaGrande(186)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
-      </g>
-      {/* núcleo interno de composto — aquece por dentro acompanhando o contorno da própria pilha */}
-      <g>
-        <path d={dMiolo} fill={COR.tronco} />
-        <path d={dMiolo} fill="url(#pe)" filter="url(#g-terra)" />
+
+      {/* corte transversal interno: pilha de composto já em maturação (massa terrosa escura, orgânica e simples) */}
+      <g clipPath="url(#clip-miolo-pilha)">
+        {/* corpo principal de composto escuro já bem misturado e maturado */}
+        <path d={dInterior} fill="#5e2f17" />
+        <path d={dInterior} fill="url(#pe)" filter="url(#g-terra)" opacity={0.9} />
+
+        {/* variações orgânicas suaves de umidade/maturação dentro da pilha (sem faixas coloridas artificiais) */}
+        <path d={estratoHorizontal(1120, 125, 0.4, 18)} fill="#6e3a1d" opacity={0.62} />
+        <path d={estratoHorizontal(1120, 125, 0.4, 18)} fill="url(#pe)" filter="url(#g-tronco)" opacity={0.55} />
+
+        <path d={estratoHorizontal(1300, 240, 2.1, 22)} fill="#683318" opacity={0.58} />
+        <path d={estratoHorizontal(1560, 180, 3.6, 18)} fill="#4f2612" opacity={0.78} />
+        <path d={estratoHorizontal(1705, 240, 1.3, 14)} fill={COR.terra} opacity={0.92} />
+        <path d={estratoHorizontal(1705, 240, 1.3, 14)} fill="url(#pe)" filter="url(#g-noite)" opacity={0.85} />
+
+        {/* pequenos torrões escuros, restos discretos de palha escurecida e folhinhas já decompostas */}
+        <g opacity={0.55}>
+          {[
+            [135, 1245, 28, 12, -12],
+            [310, 1178, 22, 9, 10],
+            [470, 1225, 26, 11, -6],
+            [695, 1188, 24, 10, 14],
+            [865, 1255, 30, 12, -10],
+            [215, 1415, 32, 13, 8],
+            [395, 1365, 20, 9, -15],
+            [645, 1390, 24, 10, 11],
+            [825, 1445, 28, 12, -8],
+            [165, 1595, 34, 14, 6],
+            [385, 1625, 26, 11, -12],
+            [610, 1605, 30, 12, 9],
+            [850, 1640, 28, 12, -7],
+            [285, 1765, 34, 14, 5],
+            [560, 1790, 30, 13, -9],
+            [795, 1775, 32, 13, 11],
+          ].map(([x, y, rx, ry, g], i) => (
+            <ellipse key={i} cx={x} cy={y} rx={rx} ry={ry} fill={i % 3 === 0 ? COR.noite : COR.terra} opacity={i % 3 === 0 ? 0.36 : 0.72} transform={`rotate(${g} ${x} ${y})`} />
+          ))}
+        </g>
+        {/* poucos fiapos rústicos de palha já curtida (bem discretos, sem parecer faixa) */}
+        <g stroke="#b88848" strokeWidth={4} strokeLinecap="round" opacity={0.44}>
+          <path d="M195 1190l38 -8M420 1152l42 6M735 1178l36 -7M275 1338l40 8M775 1352l38 -9M325 1548l44 -6M695 1562l40 9" />
+        </g>
+        {/* pontinhos sutis de matéria vegetal já escurecida */}
+        <g fill="#25482e" opacity={0.42}>
+          <ellipse cx={255} cy={1272} rx={17} ry={6.5} transform="rotate(-14 255 1272)" />
+          <ellipse cx={615} cy={1260} rx={16} ry={6} transform="rotate(12 615 1260)" />
+          <ellipse cx={835} cy={1315} rx={18} ry={7} transform="rotate(-9 835 1315)" />
+          <ellipse cx={445} cy={1565} rx={16} ry={6} transform="rotate(16 445 1565)" />
+        </g>
+
+        {/* aquecimento interno difuso nascendo no miolo do composto e envolvendo a ponta do ferro */}
         {calor > 0.01 && (
-          <g clipPath="url(#clip-miolo-pilha)" opacity={calor * respira}>
-            {/* aquecimento orgânico difuso da própria massa interna do composto */}
-            <path d={dMiolo} fill="url(#calor-miolo)" />
-            <path d={dMiolo} fill="url(#calor-grao-brasa)" filter="url(#g-brasa)" opacity={0.85} />
-            <path d={dMiolo} fill="url(#calor-grao-sol)" filter="url(#g-sol)" opacity={0.78} />
-            {/* calor concentrado envolvendo a barra de ferro enterrada no miolo */}
+          <g opacity={calor * respira}>
+            <path d={dInterior} fill="url(#calor-miolo)" />
+            <path d={dInterior} fill="url(#calor-grao-brasa)" filter="url(#g-brasa)" opacity={0.82} />
+            <path d={dInterior} fill="url(#calor-grao-sol)" filter="url(#g-sol)" opacity={0.75} />
             {mostraFerro && opacidadeFerro > 0.01 && (
-              <g transform="rotate(-6 540 1120)" opacity={0.9 * opacidadeFerro}>
-                <ellipse cx={540} cy={1465} rx={128} ry={210} fill="url(#calor-ao-redor-ferro)" />
+              <g transform="rotate(-6 540 1055)" opacity={0.9 * opacidadeFerro}>
+                <ellipse cx={540} cy={1435} rx={124} ry={205} fill="url(#calor-ao-redor-ferro)" />
               </g>
             )}
-            {/* ondas internas de calor subindo de dentro do composto em direção ao topo */}
             {[
               { x: 430, off: 0.15 },
               { x: 515, off: 0.55 },
@@ -259,14 +314,14 @@ const PilhaGrande: React.FC<{
               { x: 675, off: 0.35 },
             ].map((w, i) => {
               const t = (w.off + f / 64) % 1;
-              const y = 1660 - t * 235;
+              const y = 1585 - t * 225;
               const op = Math.sin(Math.PI * t);
               return (
                 <path
                   key={i}
-                  d={`M${w.x} ${y + 72}C${w.x - 18} ${y + 46} ${w.x + 18} ${y + 20} ${w.x - 4} ${y}`}
+                  d={`M${w.x} ${y + 68}C${w.x - 16} ${y + 44} ${w.x + 16} ${y + 18} ${w.x - 4} ${y}`}
                   stroke={COR.sol}
-                  strokeWidth={8}
+                  strokeWidth={7.5}
                   strokeLinecap="round"
                   fill="none"
                   opacity={0.34 * op}
@@ -275,43 +330,17 @@ const PilhaGrande: React.FC<{
             })}
           </g>
         )}
-        {/* textura orgânica sutil de fibras e torrões dentro do composto aquecido */}
-        <g clipPath="url(#clip-miolo-pilha)" opacity={0.32}>
-          {[
-            [295, 1545, 18, 7, -14],
-            [432, 1468, 12, 6, 8],
-            [648, 1502, 16, 6, -9],
-            [772, 1595, 20, 8, 12],
-            [385, 1665, 15, 6, -5],
-            [612, 1692, 14, 6, 15],
-          ].map(([x, y, rx, ry, g], i) => (
-            <ellipse key={i} cx={x} cy={y} rx={rx} ry={ry} fill={COR.terra} transform={`rotate(${g} ${x} ${y})`} />
-          ))}
-          <path d="M352 1568l42 -11M582 1538l46 11M462 1626l38 -7M688 1632l34 -9" stroke={COR.terra} strokeWidth={4.5} strokeLinecap="round" />
-        </g>
-        <path d={dMiolo} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
-      </g>
 
-      {/* fiapos de palha e folhinhas no corte transversal */}
-      <g stroke={COR.madeira} strokeWidth={5.5} strokeLinecap="round" opacity={0.7}>
-        {[
-          [110, 1295, 62, -16],
-          [265, 1245, 72, -10],
-          [445, 1212, 74, -2],
-          [645, 1222, 68, 8],
-          [835, 1272, 64, 16],
-        ].map(([x, y, w, g], i) => (
-          <path key={i} d={`M${x} ${y}l${w} ${g}`} />
-        ))}
+        {/* textura de papel amassado unificando toda a pilha */}
+        <path d={dInterior} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
       </g>
 
       {/* em corte transversal, mostramos a porção enterrada do vergalhão atravessando o corte */}
       {mostraFerro && opacidadeFerro > 0.01 && (
         <g opacity={0.96 * opacidadeFerro}>
           <Vergalhao mergulho={mergulhoFerro} calor={calor} f={f} />
-          {/* pequena abertura/terra mexida no ponto onde o ferro perfura o topo */}
           {mergulhoFerro > 0.1 && (
-            <g transform="translate(542 1086)">
+            <g transform="translate(542 1016)">
               <ellipse cx={0} cy={0} rx={30} ry={10} fill={COR.terra} />
               <circle cx={-34} cy={-6} r={7} fill={COR.terra} />
               <circle cx={32} cy={-4} r={6} fill={COR.tronco} />
@@ -322,7 +351,7 @@ const PilhaGrande: React.FC<{
 
       {/* selo de papel ~65 °C na cena 1 (dado Embrapa) */}
       {mostraSelo65 > 0.01 && (
-        <g transform={`translate(825 1135) rotate(3) scale(${mostraSelo65.toFixed(3)})`}>
+        <g transform={`translate(835 1068) rotate(3) scale(${mostraSelo65.toFixed(3)})`}>
           <path d="M-112 -44H112V44H-112Z" fill="#000" filter="url(#g-terra)" opacity={0.48} transform="translate(8 9)" />
           <Papel d="M-112 -44H112V44H-112Z" cor="#fff6dd" relevo={0.4} fibra={0.14} />
           <circle cx={-74} cy={0} r={14} fill={COR.telha} />
@@ -354,24 +383,24 @@ const AnimacaoRevirada: React.FC<{ f: number }> = ({ f }) => {
   if (u < 0.24) {
     const p = Easing.out(Easing.cubic)(u / 0.24);
     fx = interpolate(p, [0, 1], [150, 225]);
-    fy = interpolate(p, [0, 1], [1040, 1265]);
+    fy = interpolate(p, [0, 1], [975, 1195]);
     rot = interpolate(p, [0, 1], [-38, -26]);
   } else if (u < 0.56) {
     const p = Easing.inOut(Easing.cubic)((u - 0.24) / 0.32);
     fx = interpolate(p, [0, 1], [225, 455]);
-    fy = interpolate(p, [0, 0.5, 1], [1265, 1075, 1185]);
+    fy = interpolate(p, [0, 0.5, 1], [1195, 1005, 1120]);
     rot = interpolate(p, [0, 1], [-26, 28]);
     carrega = 1;
   } else if (u < 0.78) {
     const p = Easing.out(Easing.cubic)((u - 0.56) / 0.22);
     fx = interpolate(p, [0, 1], [455, 485]);
-    fy = interpolate(p, [0, 1], [1185, 1145]);
+    fy = interpolate(p, [0, 1], [1120, 1080]);
     rot = interpolate(p, [0, 1], [28, 56]);
     solta = p;
   } else {
     const p = Easing.inOut(Easing.cubic)((u - 0.78) / 0.22);
     fx = interpolate(p, [0, 1], [485, 150]);
-    fy = interpolate(p, [0, 1], [1145, 1040]);
+    fy = interpolate(p, [0, 1], [1080, 975]);
     rot = interpolate(p, [0, 1], [56, -38]);
   }
 
@@ -379,9 +408,9 @@ const AnimacaoRevirada: React.FC<{ f: number }> = ({ f }) => {
     <g>
       {/* filetes suaves de ar fresco entrando de cima/laterais direto no miolo */}
       {[
-        { sx: 210, sy: 920, cx: 340, cy: 1120, ex: 455, ey: 1410, off: 0.0 },
-        { sx: 540, sy: 875, cx: 530, cy: 1120, ex: 540, ey: 1410, off: 0.33 },
-        { sx: 880, sy: 920, cx: 745, cy: 1120, ex: 625, ey: 1410, off: 0.66 },
+        { sx: 210, sy: 865, cx: 340, cy: 1060, ex: 455, ey: 1350, off: 0.0 },
+        { sx: 540, sy: 830, cx: 530, cy: 1060, ex: 540, ey: 1350, off: 0.33 },
+        { sx: 880, sy: 865, cx: 745, cy: 1060, ex: 625, ey: 1350, off: 0.66 },
       ].map((a, i) => {
         const t = (a.off + f / 52) % 1;
         // ponto ao longo da curva quadrática para uma seta deslizante de ar
@@ -425,30 +454,32 @@ const AnimacaoRevirada: React.FC<{ f: number }> = ({ f }) => {
         );
       })}
 
-      {/* porção da beirada direita fria também girando em arco para o centro */}
+      {/* pequenos torrões escuros da beirada direita fria também girando para o centro */}
       {[0, 0.45].map((off, i) => {
         const t = (off + f / 64) % 1;
-        const x = interpolate(t, [0, 0.5, 1], [910, 745, 575]);
-        const y = interpolate(t, [0, 0.5, 1], [1310, 1185, 1465]);
+        const x = interpolate(t, [0, 0.5, 1], [900, 745, 575]);
+        const y = interpolate(t, [0, 0.5, 1], [1265, 1140, 1425]);
         const op = Math.sin(Math.PI * t);
         return (
-          <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(t * 140).toFixed(1)})`} opacity={0.92 * op}>
-            <path d={oval(0, 0, 34, 22)} fill={COR.mata} />
-            <path d={oval(14, -8, 22, 13)} fill={COR.palha} />
-            <path d="M-24 6l38 -8" stroke={COR.madeira} strokeWidth={5} strokeLinecap="round" />
+          <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(t * 140).toFixed(1)})`} opacity={0.9 * op}>
+            <path d="M-26 6C-30 -12 -14 -24 6 -22C24 -20 32 -6 26 10C20 22 -16 22 -26 6Z" fill={COR.terra} />
+            <circle cx={-8} cy={-4} r={7} fill={COR.tronco} />
+            <path d="M-12 6l22 -6" stroke="#b88848" strokeWidth={3.5} strokeLinecap="round" opacity={0.7} />
           </g>
         );
       })}
 
-      {/* torrão solto caindo no miolo quente na fase de despejo do forcado */}
+      {/* torrão simples de composto maturado caindo no miolo quente na fase de despejo */}
       {solta > 0 && (
         <g
-          transform={`translate(${interpolate(solta, [0, 1], [500, 545]).toFixed(1)} ${interpolate(solta, [0, 1], [1265, 1485]).toFixed(1)}) rotate(${(solta * 95).toFixed(1)})`}
+          transform={`translate(${interpolate(solta, [0, 1], [495, 545]).toFixed(1)} ${interpolate(solta, [0, 1], [1205, 1430]).toFixed(1)}) rotate(${(solta * 90).toFixed(1)})`}
           opacity={1 - solta * 0.85}
         >
-          <path d={oval(0, 0, 56, 36)} fill={COR.terra} />
-          <path d={oval(-18, -10, 34, 20)} fill={COR.palha} />
-          <path d={oval(20, 4, 30, 18)} fill={COR.mata} />
+          <path d="M-56 14C-64 -18 -34 -42 4 -40C44 -38 68 -14 58 18C48 42 -36 42 -56 14Z" fill={COR.terra} />
+          <path d="M-56 14C-64 -18 -34 -42 4 -40C44 -38 68 -14 58 18C48 42 -36 42 -56 14Z" fill="url(#pe)" filter="url(#g-noite)" opacity={0.75} />
+          <circle cx={-16} cy={-8} r={11} fill={COR.tronco} />
+          <circle cx={22} cy={4} r={9} fill={COR.tronco} />
+          <path d="M-28 10l32 -8M6 -16l26 7" stroke="#b88848" strokeWidth={4} strokeLinecap="round" opacity={0.7} />
         </g>
       )}
 
@@ -482,13 +513,24 @@ const AnimacaoRevirada: React.FC<{ f: number }> = ({ f }) => {
             opacity={0.55}
           />
         ))}
-        {/* garfada de palha + folhas frias apoiada nos dentes durante a levantada */}
+        {/* garfada simples de composto escuro já maturado apoiada nos dentes */}
         {carrega > 0 && (
           <g transform="translate(0 78)">
-            <path d={oval(0, 0, 108, 56)} fill={COR.terra} />
-            <path d={oval(-34, -14, 58, 32)} fill={COR.palha} />
-            <path d={oval(38, -8, 54, 30)} fill={COR.mata} />
-            <path d="M-66 10l44 -12M12 -18l48 10" stroke={COR.madeira} strokeWidth={6} strokeLinecap="round" />
+            <path
+              d="M-98 18C-106 -22 -64 -52 -4 -52C62 -52 106 -20 98 18C90 48 44 56 -6 54C-62 52 -92 44 -98 18Z"
+              fill={COR.terra}
+            />
+            <path
+              d="M-98 18C-106 -22 -64 -52 -4 -52C62 -52 106 -20 98 18C90 48 44 56 -6 54C-62 52 -92 44 -98 18Z"
+              fill="url(#pe)"
+              filter="url(#g-noite)"
+              opacity={0.78}
+            />
+            <path d="M-64 -4C-52 -32 -10 -44 36 -36C66 -30 78 -10 68 12Q0 0 -64 -4Z" fill={COR.tronco} opacity={0.68} />
+            <circle cx={-38} cy={8} r={11} fill={COR.tronco} opacity={0.85} />
+            <circle cx={34} cy={-4} r={10} fill={COR.noite} opacity={0.42} />
+            <circle cx={12} cy={22} r={9} fill={COR.tronco} opacity={0.8} />
+            <path d="M-54 14l32 -9M8 -18l34 7M26 22l28 -6" stroke="#b88848" strokeWidth={4.5} strokeLinecap="round" opacity={0.72} />
           </g>
         )}
       </g>
@@ -496,167 +538,241 @@ const AnimacaoRevirada: React.FC<{ f: number }> = ({ f }) => {
   );
 };
 
-/** Cena 3: close expressivo na mão da avó apertando um punhado de composto — úmido na mão, sem escorrer. */
+/** Gera um contorno orgânico ÚNICO e contínuo de dedo articulado (2 falanges sem emenda de cápsula). */
+const contornoDedo = (kx: number, ky: number, l1: number, l2: number, r0: number, r1: number, r2: number, ang1Deg: number, ang2Deg: number) => {
+  const a1 = (ang1Deg * Math.PI) / 180;
+  const a2 = ((ang1Deg + ang2Deg) * Math.PI) / 180;
+  const c1 = Math.cos(a1);
+  const s1 = Math.sin(a1);
+  const c2 = Math.cos(a2);
+  const s2 = Math.sin(a2);
+  // P0 = base na palma, P1 = junta do meio, P2 = ponta do dedo
+  const x1 = kx + c1 * l1;
+  const y1 = ky + s1 * l1;
+  const x2 = x1 + c2 * l2;
+  const y2 = y1 + s2 * l2;
+  // normais para fora (lado dorsal/inferior) e para dentro (lado da palma)
+  const n1x = -s1;
+  const n1y = c1;
+  const n2x = -s2;
+  const n2y = c2;
+  const nmx0 = n1x + n2x;
+  const nmy0 = n1y + n2y;
+  const nml = Math.hypot(nmx0, nmy0) || 1;
+  const nmx = nmx0 / nml;
+  const nmy = nmy0 / nml;
+  // base levemente alargada para fundir na palma sem corte
+  const bOutX = kx + n1x * (r0 * 1.08) - c1 * 18;
+  const bOutY = ky + n1y * (r0 * 1.08) - s1 * 18;
+  const bInX = kx - n1x * (r0 * 1.05) - c1 * 18;
+  const bInY = ky - n1y * (r0 * 1.05) - s1 * 18;
+  // junta externa (arredondada) e interna (dobra)
+  const jOutX = x1 + nmx * (r1 * 1.12);
+  const jOutY = y1 + nmy * (r1 * 1.12);
+  const jInX = x1 - nmx * (r1 * 0.88);
+  const jInY = y1 - nmy * (r1 * 0.88);
+  // ponta arredondada
+  const tOutX = x2 + n2x * r2;
+  const tOutY = y2 + n2y * r2;
+  const tInX = x2 - n2x * r2;
+  const tInY = y2 - n2y * r2;
+  const tipX = x2 + c2 * (r2 * 1.18);
+  const tipY = y2 + s2 * (r2 * 1.18);
+  const d =
+    `M${bOutX.toFixed(1)} ${bOutY.toFixed(1)}` +
+    `Q${jOutX.toFixed(1)} ${jOutY.toFixed(1)} ${tOutX.toFixed(1)} ${tOutY.toFixed(1)}` +
+    `Q${(tipX + n2x * r2 * 0.55).toFixed(1)} ${(tipY + n2y * r2 * 0.55).toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)}` +
+    `Q${(tipX - n2x * r2 * 0.55).toFixed(1)} ${(tipY - n2y * r2 * 0.55).toFixed(1)} ${tInX.toFixed(1)} ${tInY.toFixed(1)}` +
+    `Q${jInX.toFixed(1)} ${jInY.toFixed(1)} ${bInX.toFixed(1)} ${bInY.toFixed(1)}Z`;
+  return { d, x1, y1, x2, y2, c2, s2, n2x, n2y, nmx, nmy, r1, r2 };
+};
+
+const DedoOrganico: React.FC<{
+  kx: number;
+  ky: number;
+  l1: number;
+  l2: number;
+  r0: number;
+  r1: number;
+  r2: number;
+  ang1: number;
+  ang2: number;
+  cor: string;
+  frente?: boolean;
+  semSombra?: boolean;
+}> = ({ kx, ky, l1, l2, r0, r1, r2, ang1, ang2, cor, frente = false, semSombra = false }) => {
+  const g = contornoDedo(kx, ky, l1, l2, r0, r1, r2, ang1, ang2);
+  const angPonta = ang1 + ang2;
+  return (
+    <g>
+      <path d={g.d} fill={cor} />
+      {!semSombra && <path d={g.d} fill="url(#pe)" filter="url(#g-tronco)" opacity={frente ? 0.24 : 0.34} />}
+      {/* vinco bem discreto só na dobra externa da junta — sem linha cortando o dedo em dois */}
+      <path
+        d={`M${(g.x1 + g.nmx * (g.r1 * 0.25)).toFixed(1)} ${(g.y1 + g.nmy * (g.r1 * 0.25)).toFixed(1)}Q${(g.x1 + g.nmx * (g.r1 * 0.72)).toFixed(1)} ${(g.y1 + g.nmy * (g.r1 * 0.72)).toFixed(1)} ${(g.x1 + g.nmx * (g.r1 * 0.92)).toFixed(1)} ${(g.y1 + g.nmy * (g.r1 * 0.92)).toFixed(1)}`}
+        stroke={COR.tronco}
+        strokeWidth={2.4}
+        fill="none"
+        opacity={0.22}
+        strokeLinecap="round"
+      />
+      {frente && (
+        <ellipse
+          cx={(g.x2 + g.n2x * (g.r2 * 0.42)).toFixed(1)}
+          cy={(g.y2 + g.n2y * (g.r2 * 0.42)).toFixed(1)}
+          rx={14}
+          ry={6.5}
+          fill="#f1d9c4"
+          opacity={0.78}
+          transform={`rotate(${angPonta.toFixed(1)} ${(g.x2 + g.n2x * (g.r2 * 0.42)).toFixed(1)} ${(g.y2 + g.n2y * (g.r2 * 0.42)).toFixed(1)})`}
+        />
+      )}
+    </g>
+  );
+};
+
+/** Cena 3: mão em perfil/3/4 em concha — contorno orgânico contínuo sem dedos "colados", apertando o composto por dentro. */
 const CenaMaoComposto: React.FC<{ f: number }> = ({ f }) => {
-  // entra aberta → aperta firme em punho (f = 16..52) → mostra úmido sem escorrer → reabre suave (f = 78..108)
   const entra = rampa(f, 0, 16);
   const fecha = rampa(f, 16, 52, Easing.inOut(Easing.cubic));
-  const abre = rampa(f, 78, 108, Easing.inOut(Easing.cubic));
-  const aperta = Math.max(0, fecha - 0.85 * abre);
-  const brilhoAgua = rampa(f, 38, 56);
-  // transição limpa sem nunca mostrar dedos estendidos e dobrados ao mesmo tempo
-  const opAbertos = 1 - rampa(aperta, 0.42, 0.52);
-  const opDobrados = rampa(aperta, 0.48, 0.58);
+  const abre = rampa(f, 76, 108, Easing.inOut(Easing.cubic));
+  const aperta = Math.max(0, fecha - 0.88 * abre);
+  const brilhoAgua = rampa(f, 38, 54) * (1 - 0.72 * rampa(f, 82, 104));
   const pele = "#dfa377";
-  const peleEscura = "#c98558";
+  const peleFundo = "#c6855b";
+  const peleMeio = "#d19166";
+
+  const a1 = interpolate(aperta, [0, 1], [-18, -104]);
+  const a2 = interpolate(aperta, [0, 1], [-22, -90]);
+
+  const moldado = Math.max(aperta, 0.36 * abre);
+  const sxComp = interpolate(moldado, [0, 1], [1, 0.58]);
+  const syComp = interpolate(moldado, [0, 1], [1, 0.46]);
+  const cxComp = interpolate(aperta, [0, 1], [478, 470]);
+  const cyComp = interpolate(aperta, [0, 1], [1390, 1432]);
+  // punho liso sem bico elevado: o topo do antebraço flui suave direto para a palma em concha
+  const dPalma = "M-90 1444Q150 1436 286 1440C356 1444 456 1456 594 1442C614 1452 612 1492 584 1512C510 1554 378 1564 288 1546L-90 1624Z";
+  const gIndicador = contornoDedo(584, 1468, 116, 96, 23, 19.5, 16.5, a1 + 3, a2 + 3);
+  const gPolegar = contornoDedo(354, 1448, 84, 72, 24, 20.5, 17, interpolate(aperta, [0, 1], [-30, -24]), interpolate(aperta, [0, 1], [-10, 12]));
 
   return (
-    <g transform={`translate(${((1 - entra) * -210).toFixed(1)} ${((1 - entra) * 160).toFixed(1)})`}>
-      {/* sombra macia da mão sobre o papel */}
-      <ellipse cx={565} cy={1735} rx={360} ry={54} fill={COR.terra} opacity={0.2} />
+    <g>
+      {/* topo da terra lá embaixo — espaço limpo entre a mão e o solo mostra claramente "sem escorrer" */}
+      <path d="M-40 1920V1675Q540 1638 1120 1675V1920Z" fill={COR.terra} opacity={0.9} />
+      <path d="M-40 1920V1675Q540 1638 1120 1675V1920Z" fill="url(#pe)" filter="url(#g-noite)" opacity={0.85} />
+      <ellipse cx={545} cy={1738} rx={410} ry={38} fill={COR.noite} opacity={0.34} />
 
-      {/* antebraço e manga da roça entrando pela esquerda inferior */}
-      <g>
-        <path d="M-80 1665L335 1375L470 1585L135 1940H-80Z" fill={pele} />
-        <path d="M-80 1665L335 1375L470 1585L135 1940H-80Z" fill="url(#pe)" filter="url(#g-tronco)" opacity={0.34} />
-        {/* manga azul dobrada no punho com detalhe de barra clara */}
-        <path d="M-80 1645L195 1455L345 1678L75 1940H-80Z" fill={COR.azul} />
-        <path d="M-80 1645L195 1455L345 1678L75 1940H-80Z" fill="url(#pe)" filter="url(#g-marinho)" opacity={0.62} />
-        <path d="M174 1442L364 1664L324 1698L138 1476Z" fill={COR.ceu} />
-        <path d="M174 1442L364 1664L324 1698L138 1476Z" fill="url(#lado)" filter="url(#g-azul)" opacity={0.5} />
-      </g>
+      {/* close grande da mão em perfil entrando pela esquerda (preenche bem a tela sem vazio no meio) */}
+      <g transform={`translate(${(-95 + (1 - entra) * -220).toFixed(1)} ${(-855 + (1 - entra) * 70).toFixed(1)}) scale(1.42)`}>
+        <defs>
+          {/* clip unificado da mão inteira da frente (braço + palma + indicador + polegar): sombra única sem emenda! */}
+          <clipPath id="clip-mao-frente">
+            <path d={dPalma} />
+            <path d={gIndicador.d} />
+            <path d={gPolegar.d} />
+          </clipPath>
+        </defs>
 
-      {/* mão em concha (visão 3/4 natural, grande e expressiva) */}
-      <g transform="translate(560 1350) scale(1.08)">
-        {/* dedos ao fundo estendidos quando a mão está aberta (encolhem em perspectiva antes de dobrar) */}
-        {opAbertos > 0.01 && (
-          <g opacity={opAbertos}>
-            {[
-              { x: -124, y: -118, w: 66, h: 205, ang: -16 },
-              { x: -46, y: -140, w: 68, h: 230, ang: -6 },
-              { x: 34, y: -136, w: 66, h: 218, ang: 4 },
-              { x: 112, y: -112, w: 62, h: 186, ang: 14 },
-            ].map((d, i) => {
-              const encurta = 1 - 0.65 * Math.min(0.55, aperta) / 0.55;
-              const h = d.h * Math.max(0.35, encurta);
+        {/* 1) CAMADA DE TRÁS: borda distante da palma + 3 dedos de trás */}
+        <g>
+          <path d="M286 1442C348 1404 458 1396 575 1428L565 1516C445 1532 336 1510 286 1442Z" fill={peleFundo} />
+          <DedoOrganico kx={546} ky={1432} l1={92} l2={76} r0={18} r1={15.5} r2={13} ang1={a1 - 4} ang2={a2 - 4} cor={peleFundo} />
+          <DedoOrganico kx={562} ky={1444} l1={108} l2={90} r0={20} r1={17} r2={14.5} ang1={a1 - 2} ang2={a2 - 2} cor={peleMeio} />
+          <DedoOrganico kx={576} ky={1456} l1={118} l2={98} r0={21} r1={18} r2={15.5} ang1={a1} ang2={a2} cor={peleMeio} />
+        </g>
+
+        {/* 2) CAMADA DO MEIO: punhado de composto escuro aninhado DENTRO da concha da mão */}
+        <g transform={`translate(${cxComp.toFixed(1)} ${cyComp.toFixed(1)}) scale(${sxComp.toFixed(3)} ${syComp.toFixed(3)})`}>
+          <path
+            d="M-136 42C-146 -18 -96 -86 -10 -94C76 -102 146 -44 148 26C150 86 92 114 -6 112C-96 110 -128 84 -136 42Z"
+            fill={COR.terra}
+          />
+          <path
+            d="M-136 42C-146 -18 -96 -86 -10 -94C76 -102 146 -44 148 26C150 86 92 114 -6 112C-96 110 -128 84 -136 42Z"
+            fill="url(#pe)"
+            filter="url(#g-noite)"
+            opacity={0.85}
+          />
+          <path
+            d="M-104 -6C-92 -62 -32 -88 38 -80C102 -72 128 -26 114 18Q0 -2 -104 -6Z"
+            fill={COR.tronco}
+            opacity={0.72}
+            filter="url(#g-terra)"
+          />
+          <g opacity={0.88}>
+            <circle cx={-66} cy={-22} r={16} fill={COR.tronco} />
+            <circle cx={42} cy={-38} r={17} fill={COR.noite} opacity={0.5} />
+            <circle cx={78} cy={14} r={15} fill={COR.tronco} />
+            <circle cx={-16} cy={22} r={15} fill={COR.noite} opacity={0.45} />
+            <path d="M-82 6l40 -14M10 -56l44 12M-18 -14l46 6M36 32l36 -10" stroke={COR.palha} strokeWidth={5.5} strokeLinecap="round" />
+            <ellipse cx={-28} cy={-48} rx={18} ry={8} fill={COR.mata} transform="rotate(-16 -28 -48)" />
+            <ellipse cx={58} cy={-8} rx={16} ry={7.5} fill={COR.mata} transform="rotate(22 58 -8)" />
+          </g>
+        </g>
+
+        {/* 3) CAMADA DA FRENTE 100% UNIFICADA: braço + palma + indicador + polegar com UMA única sombra contínua */}
+        <g>
+          <path d={dPalma} fill={pele} />
+          <DedoOrganico kx={584} ky={1468} l1={116} l2={96} r0={23} r1={19.5} r2={16.5} ang1={a1 + 3} ang2={a2 + 3} cor={pele} frente semSombra />
+          <DedoOrganico
+            kx={354}
+            ky={1448}
+            l1={84}
+            l2={72}
+            r0={24}
+            r1={20.5}
+            r2={17}
+            ang1={interpolate(aperta, [0, 1], [-30, -24])}
+            ang2={interpolate(aperta, [0, 1], [-10, 12])}
+            cor={pele}
+            frente
+            semSombra
+          />
+          {/* sombra granulada ÚNICA recortada por toda a silhueta combinada da mão (zero costura na base dos dedos!) */}
+          <rect x={-100} y={1280} width={960} height={360} fill="url(#pe)" filter="url(#g-tronco)" opacity={0.28} clipPath="url(#clip-mao-frente)" />
+          {/* manga azul da camisa da roça dobrada no punho */}
+          <path d="M-90 1422L186 1396L214 1568L-90 1646Z" fill={COR.azul} />
+          <path d="M-90 1422L186 1396L214 1568L-90 1646Z" fill="url(#pe)" filter="url(#g-marinho)" opacity={0.62} />
+          <path d="M160 1388L214 1383L242 1574L188 1582Z" fill={COR.ceu} />
+          <path d="M160 1388L214 1383L242 1574L188 1582Z" fill="url(#lado)" filter="url(#g-azul)" opacity={0.5} />
+
+          {/* linhas bem sutis de mão experiente no punho e na palma */}
+          <g stroke={COR.tronco} strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.22}>
+            <path d="M292 1462Q316 1484 296 1528" />
+            <path d="M362 1486Q444 1506 534 1486" />
+            <path d="M388 1516Q462 1530 544 1508" />
+          </g>
+
+          {/* 3 gotinhas brilhantes de umidade na fresta dos dedos fechados — brilham na mão SEM escorrer! */}
+          {brilhoAgua > 0.02 &&
+            [
+              { x: 446, y: 1446, r: 13.5 },
+              { x: 504, y: 1456, r: 15 },
+              { x: 548, y: 1444, r: 12.5 },
+            ].map((g, i) => {
+              const sc = rampa(f, 38 + i * 4, 52 + i * 4, Easing.out(Easing.back(1.5))) * brilhoAgua * (0.94 + 0.06 * Math.sin(f / 7 + i));
               return (
-                <g key={i} transform={`translate(${d.x} ${(d.y + aperta * 42).toFixed(1)}) rotate(${d.ang})`}>
+                <g key={i} transform={`translate(${g.x} ${g.y}) scale(${sc.toFixed(3)})`}>
                   <path
-                    d={`M${-d.w / 2} 14V${(-h + d.w / 2).toFixed(1)}A${d.w / 2} ${d.w / 2} 0 0 1 ${d.w / 2} ${(-h + d.w / 2).toFixed(1)}V14Z`}
-                    fill={peleEscura}
+                    d={`M0 ${-g.r * 1.45}C${g.r} ${-g.r * 0.2} ${g.r * 1.05} ${g.r * 0.85} 0 ${g.r}C${-g.r * 1.05} ${g.r * 0.85} ${-g.r} ${-g.r * 0.2} 0 ${-g.r * 1.45}Z`}
+                    fill={COR.azul}
                   />
                   <path
-                    d={`M${-d.w / 2} 14V${(-h + d.w / 2).toFixed(1)}A${d.w / 2} ${d.w / 2} 0 0 1 ${d.w / 2} ${(-h + d.w / 2).toFixed(1)}V14Z`}
-                    fill="url(#lado)"
-                    filter="url(#g-tronco)"
-                    opacity={0.32}
+                    d={`M0 ${-g.r * 1.25}C${g.r * 0.78} ${-g.r * 0.15} ${g.r * 0.82} ${g.r * 0.7} 0 ${g.r * 0.82}C${-g.r * 0.82} ${g.r * 0.7} ${-g.r * 0.78} ${-g.r * 0.15} 0 ${-g.r * 1.25}Z`}
+                    fill={COR.ceu}
                   />
-                  {/* juntas delicadas */}
-                  <path d={`M${-d.w * 0.3} ${(-h * 0.48).toFixed(1)}Q0 ${(-h * 0.43).toFixed(1)} ${d.w * 0.3} ${(-h * 0.48).toFixed(1)}`} stroke={COR.tronco} strokeWidth={3} fill="none" opacity={0.35} strokeLinecap="round" />
-                  <ellipse cx={0} cy={-h + 22} rx={d.w * 0.32} ry={12} fill="#edd0b8" opacity={0.65} />
+                  <circle cx={-g.r * 0.3} cy={g.r * 0.1} r={g.r * 0.24} fill="#fff" opacity={0.92} />
                 </g>
               );
             })}
-          </g>
-        )}
-
-        {/* palma anatômica em concha (conectada ao punho, com base do polegar marcada) */}
-        <path
-          d="M-212 96C-228 -25 -158 -128 -20 -138C118 -148 214 -72 222 46C228 148 146 218 12 222C-126 226 -198 178 -212 96Z"
-          fill={pele}
-        />
-        <path
-          d="M-212 96C-228 -25 -158 -128 -20 -138C118 -148 214 -72 222 46C228 148 146 218 12 222C-126 226 -198 178 -212 96Z"
-          fill="url(#pe)"
-          filter="url(#g-tronco)"
-          opacity={0.35}
-        />
-        {/* dobra da base do polegar e linhas de vida/mão experiente */}
-        <g stroke={COR.tronco} strokeWidth={3.6} strokeLinecap="round" fill="none" opacity={0.3}>
-          <path d="M-136 58Q-10 112 132 76" />
-          <path d="M-86 126Q22 168 144 132" />
-          <path d="M120 185C102 108 128 52 192 26" />
         </g>
-
-        {/* brilho suave de umidade na palma (aparece quando o punhado é apertado) */}
-        {brilhoAgua > 0.01 && <ellipse cx={8} cy={46} rx={118} ry={68} fill={COR.ceu} opacity={0.28 * brilhoAgua} />}
-
-        {/* punhado generoso de composto escuro na palma — comprime em bolo firme ao apertar */}
-        <g transform={`translate(4 -28) scale(${(1 - 0.14 * Math.max(aperta, 0.35 * abre)).toFixed(3)} ${(1 - 0.18 * Math.max(aperta, 0.35 * abre)).toFixed(3)})`}>
-          <path d="M-172 34C-188 -54 -112 -130 0 -134C116 -138 188 -66 178 24C168 106 92 134 -8 130C-118 126 -160 98 -172 34Z" fill={COR.terra} />
-          <path d="M-172 34C-188 -54 -112 -130 0 -134C116 -138 188 -66 178 24C168 106 92 134 -8 130C-118 126 -160 98 -172 34Z" fill="url(#pe)" filter="url(#g-noite)" opacity={0.82} />
-          <path d="M-134 -12C-120 -82 -42 -118 46 -108C120 -98 154 -42 138 14Q0 -8 -134 -12Z" fill={COR.tronco} opacity={0.72} filter="url(#g-terra)" />
-          <g opacity={0.86}>
-            <circle cx={-82} cy={-24} r={16} fill={COR.tronco} />
-            <circle cx={58} cy={-44} r={18} fill={COR.noite} opacity={0.5} />
-            <circle cx={96} cy={22} r={15} fill={COR.tronco} />
-            <circle cx={-28} cy={48} r={17} fill={COR.noite} opacity={0.45} />
-            <path d="M-98 16l42 -14M18 -68l46 12M-22 -18l48 8M44 48l38 -12" stroke={COR.palha} strokeWidth={6} strokeLinecap="round" />
-            <ellipse cx={-35} cy={-62} rx={20} ry={9} fill={COR.mata} transform="rotate(-18 -35 -62)" />
-            <ellipse cx={72} cy={-6} rx={18} ry={8} fill={COR.mata} transform="rotate(24 72 -6)" />
-          </g>
-        </g>
-
-        {/* dedos dobrados abraçando o composto por cima durante o aperto (silhueta de punho real!) */}
-        {opDobrados > 0.01 && (
-          <g opacity={opDobrados} transform={`translate(0 ${interpolate(aperta, [0.48, 1], [-45, 6], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }).toFixed(1)})`}>
-            {[
-              { x: -110, y: -56, w: 66, h: 122, rot: -10 },
-              { x: -42, y: -68, w: 68, h: 132, rot: -3 },
-              { x: 26, y: -64, w: 66, h: 128, rot: 4 },
-              { x: 92, y: -52, w: 62, h: 112, rot: 12 },
-            ].map((d, i) => (
-              <g key={i} transform={`translate(${d.x} ${d.y}) rotate(${d.rot})`}>
-                <rect x={-d.w / 2 + 5} y={8} width={d.w} height={d.h} rx={32} fill={COR.terra} opacity={0.34} />
-                <rect x={-d.w / 2} y={0} width={d.w} height={d.h} rx={32} fill={pele} stroke={COR.tronco} strokeWidth={2.5} strokeOpacity={0.28} />
-                <rect x={-d.w / 2} y={0} width={d.w} height={d.h} rx={32} fill="url(#pe)" filter="url(#g-tronco)" opacity={0.32} />
-                {/* dobra da junta nos dedos dobrados */}
-                <path d={`M${-d.w * 0.28} 44Q0 50 ${d.w * 0.28} 44`} stroke={COR.tronco} strokeWidth={3.2} fill="none" opacity={0.34} strokeLinecap="round" />
-                <path d={`M${-d.w * 0.24} 54Q0 59 ${d.w * 0.24} 54`} stroke={COR.tronco} strokeWidth={2.4} fill="none" opacity={0.26} strokeLinecap="round" />
-              </g>
-            ))}
-          </g>
-        )}
-
-        {/* polegar natural abraçando pela frente à direita */}
-        <g
-          transform={`translate(${interpolate(aperta, [0, 1], [218, 134]).toFixed(1)} ${interpolate(aperta, [0, 1], [96, 62]).toFixed(1)}) rotate(${interpolate(aperta, [0, 1], [28, -42]).toFixed(1)})`}
-        >
-          <path d="M-36 16V-126A36 36 0 0 1 36 -126V16A36 36 0 0 1 -36 16Z" fill={pele} stroke={COR.tronco} strokeWidth={2.5} strokeOpacity={0.25} />
-          <path d="M-36 16V-126A36 36 0 0 1 36 -126V16A36 36 0 0 1 -36 16Z" fill="url(#lado)" filter="url(#g-tronco)" opacity={0.34} />
-          <path d="M-18 -64Q0 -58 18 -64" stroke={COR.tronco} strokeWidth={3.2} fill="none" opacity={0.36} strokeLinecap="round" />
-          <ellipse cx={0} cy={-124} rx={22} ry={13} fill="#edd0b8" opacity={0.7} />
-        </g>
-
-        {/* 3 gotinhas brilhantes de umidade presas na beirada do bolo — brilham SEM escorrer! */}
-        {brilhoAgua > 0.02 &&
-          [
-            { x: -78, y: 42, r: 15 },
-            { x: 4, y: 58, r: 17 },
-            { x: 84, y: 40, r: 14 },
-          ].map((g, i) => {
-            const sc = rampa(f, 38 + i * 5, 52 + i * 5, Easing.out(Easing.back(1.6))) * (0.94 + 0.06 * Math.sin(f / 7 + i));
-            return (
-              <g key={i} transform={`translate(${g.x} ${g.y}) scale(${sc.toFixed(3)})`}>
-                <path
-                  d={`M0 ${-g.r * 1.45}C${g.r} ${-g.r * 0.2} ${g.r * 1.05} ${g.r * 0.85} 0 ${g.r}C${-g.r * 1.05} ${g.r * 0.85} ${-g.r} ${-g.r * 0.2} 0 ${-g.r * 1.45}Z`}
-                  fill={COR.azul}
-                />
-                <path
-                  d={`M0 ${-g.r * 1.25}C${g.r * 0.78} ${-g.r * 0.15} ${g.r * 0.82} ${g.r * 0.7} 0 ${g.r * 0.82}C${-g.r * 0.82} ${g.r * 0.7} ${-g.r * 0.78} ${-g.r * 0.15} 0 ${-g.r * 1.25}Z`}
-                  fill={COR.ceu}
-                />
-                <circle cx={-g.r * 0.3} cy={g.r * 0.1} r={g.r * 0.24} fill="#fff" opacity={0.9} />
-              </g>
-            );
-          })}
       </g>
     </g>
   );
 };
 
-// Perfil liso e abaulado da carapaça do tatuzinho em plano macro
-const chaoMacro = (x: number) => 1495 - 18 * Math.sin((x - 80) / 340) + 7 * Math.cos(x / 120);
+// Perfil liso e abaulado da carapaça do tatuzinho em plano macro (elevado para ocupar bem a tela)
+const chaoMacro = (x: number) => 1365 - 18 * Math.sin((x - 80) / 340) + 7 * Math.cos(x / 120);
 const faixaMacro = (desl = 0, ondaExtra = 0, base = 1920) =>
   `M-40 ${base}L${Array.from({ length: 60 }, (_, i) => {
     const x = -40 + (1160 * i) / 59;
@@ -745,7 +861,7 @@ const CenaMacroPronto: React.FC<{ f: number }> = ({ f }) => {
         { x: 825, off: 0.78 },
       ].map((v, i) => {
         const t = (v.off + f / 86) % 1;
-        const y = 1190 - t * 185;
+        const y = 1045 - t * 170;
         const op = Math.sin(Math.PI * t);
         return (
           <path
@@ -769,14 +885,14 @@ const CenaMacroPronto: React.FC<{ f: number }> = ({ f }) => {
       </g>
 
       {/* brotinhos verdes saudáveis nascendo do composto pronto */}
-      <g transform={`rotate(${1.6 * Math.sin(f / 17)} 108 1280)`}>
-        <BrotoFresco x={108} y={1280} k={1.55} />
+      <g transform={`rotate(${1.6 * Math.sin(f / 17)} 108 1150)`}>
+        <BrotoFresco x={108} y={1150} k={1.55} />
       </g>
-      <g transform={`rotate(${1.5 * Math.sin(f / 19 + 1.1)} 955 1290)`}>
-        <BrotoFresco x={955} y={1290} k={1.7} />
+      <g transform={`rotate(${1.5 * Math.sin(f / 19 + 1.1)} 955 1160)`}>
+        <BrotoFresco x={955} y={1160} k={1.7} />
       </g>
-      <g transform={`rotate(${1.3 * Math.sin(f / 21 + 2.1)} 1045 1355)`}>
-        <BrotoFresco x={1045} y={1355} k={1.15} />
+      <g transform={`rotate(${1.3 * Math.sin(f / 21 + 2.1)} 1045 1225)`}>
+        <BrotoFresco x={1045} y={1225} k={1.15} />
       </g>
 
       {/* chão macro de húmus solto e cobertura orgânica (palco contrastado sob o tatuzinho) */}
@@ -794,17 +910,19 @@ const CenaMacroPronto: React.FC<{ f: number }> = ({ f }) => {
       {/* torrões macro de húmus escuro e folhinhas decompostas */}
       <g opacity={0.82}>
         {[
-          [145, 1522, 22, 11],
-          [320, 1544, 18, 9],
-          [690, 1538, 24, 12],
-          [855, 1524, 20, 10],
-          [490, 1615, 28, 13],
-          [235, 1665, 32, 14],
-          [785, 1650, 26, 12],
+          [145, 1392, 22, 11],
+          [320, 1414, 18, 9],
+          [690, 1408, 24, 12],
+          [855, 1394, 20, 10],
+          [490, 1485, 28, 13],
+          [235, 1535, 32, 14],
+          [785, 1520, 26, 12],
+          [420, 1650, 34, 15],
+          [715, 1680, 28, 13],
         ].map(([x, y, rx, ry], i) => (
           <ellipse key={i} cx={x} cy={y} rx={rx} ry={ry} fill={i % 2 ? COR.noite : COR.tronco} opacity={i % 2 ? 0.45 : 0.9} />
         ))}
-        <path d="M180 1535l58 -6M740 1545l64 8" stroke={COR.madeira} strokeWidth={5.5} strokeLinecap="round" opacity={0.7} />
+        <path d="M180 1405l58 -6M740 1415l64 8" stroke={COR.madeira} strokeWidth={5.5} strokeLinecap="round" opacity={0.7} />
       </g>
 
       {/* TATUZINHO GIGANTE EM PLANO MACRO */}
@@ -1144,12 +1262,13 @@ export const ReelEducaCompostagem: React.FC = () => {
       {/* Marca centralizada no topo */}
       <MarcaCentro cor={COR.noite} fim={c5.de + 4} />
 
-      {/* Textos de cada cena (esquerda 96 px, margem dupla garantida) */}
+      {/* Textos de cada cena (esquerda 96 px, proporções amplas e centralizados na vertical) */}
       {f < c1.de && (
         <BlocoTexto
           linhas={["Enfie um ferro", "na pilha."]}
           sub={["Dá pra segurar?"]}
-          size={122}
+          size={132}
+          subSize={66}
           em={-22}
           subEm={c0.falas[0].de + Math.round(c0.falas[0].dur * 0.56)}
           opacidade={1 - rampa(f, c1.de - 6, c1.de)}
@@ -1158,9 +1277,10 @@ export const ReelEducaCompostagem: React.FC = () => {
 
       {f >= c1.de && f < c2.de && (
         <BlocoTexto
-          linhas={["Quente demais?"]}
+          linhas={["Quente", "demais?"]}
           sub={["Ótimo — hora de revirar."]}
-          size={118}
+          size={150}
+          subSize={64}
           em={c1.de}
           subEm={c1.de + 44}
           opacidade={1 - rampa(f, c2.de - 6, c2.de)}
@@ -1169,9 +1289,10 @@ export const ReelEducaCompostagem: React.FC = () => {
 
       {f >= c2.de && f < c3.de && (
         <BlocoTexto
-          linhas={["Revirar põe ar", "lá dentro."]}
+          linhas={["Revirar põe", "ar lá dentro."]}
           sub={["Beirada fria pro meio quente."]}
-          size={116}
+          size={134}
+          subSize={60}
           em={c2.de}
           subEm={c2.de + 46}
           opacidade={1 - rampa(f, c3.de - 6, c3.de)}
@@ -1181,10 +1302,13 @@ export const ReelEducaCompostagem: React.FC = () => {
       {f >= c3.de && f < c4.de && (
         <BlocoTexto
           linhas={["Aperte um", "punhado:"]}
-          sub={["úmido na mão, sem escorrer."]}
-          size={118}
+          sub={["Úmido na mão,", "sem escorrer."]}
+          size={146}
+          subSize={66}
           em={c3.de}
           subEm={c3.de + 32}
+          topo={330}
+          altura={520}
           opacidade={1 - rampa(f, c4.de - 6, c4.de)}
         />
       )}
@@ -1193,7 +1317,8 @@ export const ReelEducaCompostagem: React.FC = () => {
         <BlocoTexto
           linhas={["Escuro e cheiro", "de terra de mato?"]}
           sub={["Está pronto."]}
-          size={98}
+          size={110}
+          subSize={68}
           em={c4.de}
           subEm={c4.de + 58}
           opacidade={1 - rampa(f, c5.de - 6, c5.de)}
@@ -1205,13 +1330,24 @@ export const ReelEducaCompostagem: React.FC = () => {
           <BlocoTexto
             linhas={["Revirou?", "Mande um áudio."]}
             sub={["manejo.fyto.io"]}
-            size={104}
+            size={112}
+            subSize={62}
             em={c5.de}
             subEm={c5.de + 44}
+            topo={330}
+            altura={420}
             opacidade={1 - voltaTitulo}
           />
           {voltaTitulo > 0.01 && (
-            <BlocoTexto linhas={["Enfie um ferro", "na pilha."]} size={122} em={-22} opacidade={voltaTitulo} />
+            <BlocoTexto
+              linhas={["Enfie um ferro", "na pilha."]}
+              sub={["Dá pra segurar?"]}
+              size={132}
+              subSize={66}
+              em={-22}
+              subEm={9999}
+              opacidade={voltaTitulo}
+            />
           )}
           <CartaoBotComposto fLocal={f - c5.de} dur={c5.dur} />
         </>
