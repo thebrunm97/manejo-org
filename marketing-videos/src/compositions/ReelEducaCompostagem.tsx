@@ -124,21 +124,26 @@ const Vergalhao: React.FC<{ mergulho: number; calor: number; f: number; opacidad
         })}
       </g>
 
-      {/* ondas sutis de calor subindo da ponta exposta quando o ferro está quente */}
-      {calor > 0.3 &&
-        [-42, 42].map((dx, i) => {
-          const t = (i * 0.45 + f / 54) % 1;
-          const wy = yTopo + 125 - t * 125;
-          const op = Math.sin(Math.PI * t) * Math.min(1, (calor - 0.3) * 1.8);
+      {/* ondas sutis de calor subindo dos dois lados da ponta exposta quando o ferro está quente */}
+      {calor > 0.25 &&
+        [
+          { dx: -38, off: 0.0, h: 110 },
+          { dx: 36, off: 0.48, h: 118 },
+          { dx: -22, off: 0.28, h: 92 },
+          { dx: 24, off: 0.74, h: 98 },
+        ].map((w, i) => {
+          const t = (w.off + f / 48) % 1;
+          const wy = yTopo + 165 - t * 145;
+          const op = Math.sin(Math.PI * t) * Math.min(1, (calor - 0.25) * 1.6);
           return (
             <path
               key={i}
-              d={`M${xBarra + dx} ${wy + 54}Q${xBarra + dx - 12} ${wy + 28} ${xBarra + dx + 8} ${wy}`}
-              stroke={COR.brasa}
-              strokeWidth={7}
+              d={`M${xBarra + w.dx} ${wy + 52}C${xBarra + w.dx - 11} ${wy + 34} ${xBarra + w.dx + 11} ${wy + 16} ${xBarra + w.dx - 3} ${wy}`}
+              stroke={i % 2 === 0 ? COR.brasa : COR.telha}
+              strokeWidth={i < 2 ? 6.5 : 5}
               strokeLinecap="round"
               fill="none"
-              opacity={0.55 * op}
+              opacity={0.56 * op}
             />
           );
         })}
@@ -156,9 +161,40 @@ const PilhaGrande: React.FC<{
   mostraSelo65?: number;
   revirando?: number;
 }> = ({ f, calor, mergulhoFerro = 1, opacidadeFerro = 1, mostraFerro = true, mostraSelo65 = 0, revirando = 0 }) => {
-  const pulso = 1 + 0.035 * Math.sin(f / 12);
+  const respira = 0.92 + 0.08 * Math.sin(f / 14);
+  const dMiolo = camadaGrande(286);
   return (
     <g>
+      <defs>
+        <clipPath id="clip-miolo-pilha">
+          <path d={dMiolo} />
+        </clipPath>
+        {/* calor interno difuso acompanhando o formato do miolo da pilha (sem borda dura nem círculo chapado) */}
+        <radialGradient id="calor-miolo" cx="51%" cy="38%" r="48%" fx="52%" fy="36%">
+          <stop offset="0%" stopColor={COR.brasa} stopOpacity={0.92} />
+          <stop offset="34%" stopColor={COR.telha} stopOpacity={0.72} />
+          <stop offset="68%" stopColor={COR.telha} stopOpacity={0.26} />
+          <stop offset="100%" stopColor={COR.telha} stopOpacity={0} />
+        </radialGradient>
+        {/* máscara suave para o granulado quente no coração do miolo */}
+        <radialGradient id="calor-grao-brasa" cx="51%" cy="36%" r="44%">
+          <stop offset="0%" stopColor="#000" stopOpacity={1} />
+          <stop offset="55%" stopColor="#000" stopOpacity={0.5} />
+          <stop offset="100%" stopColor="#000" stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id="calor-grao-sol" cx="52%" cy="32%" r="28%">
+          <stop offset="0%" stopColor="#000" stopOpacity={0.95} />
+          <stop offset="60%" stopColor="#000" stopOpacity={0.35} />
+          <stop offset="100%" stopColor="#000" stopOpacity={0} />
+        </radialGradient>
+        {/* calor concentrado envolvendo a ponta enterrada do ferro */}
+        <radialGradient id="calor-ao-redor-ferro" cx="50%" cy="54%" r="50%">
+          <stop offset="0%" stopColor={COR.sol} stopOpacity={0.9} />
+          <stop offset="45%" stopColor={COR.brasa} stopOpacity={0.52} />
+          <stop offset="100%" stopColor={COR.telha} stopOpacity={0} />
+        </radialGradient>
+      </defs>
+
       {/* vapor quente subindo continuamente apenas quando há calor no miolo */}
       {calor > 0.08 &&
         [
@@ -199,11 +235,61 @@ const PilhaGrande: React.FC<{
         <path d={camadaGrande(186)} fill="url(#pe)" filter="url(#g-noite)" />
         <path d={camadaGrande(186)} filter="url(#amassado)" opacity={0.45} style={{ mixBlendMode: "multiply" }} />
       </g>
-      {/* núcleo interno de composto */}
+      {/* núcleo interno de composto — aquece por dentro acompanhando o contorno da própria pilha */}
       <g>
-        <path d={camadaGrande(286)} fill={COR.tronco} />
-        <path d={camadaGrande(286)} fill="url(#pe)" filter="url(#g-terra)" />
-        <path d={camadaGrande(286)} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
+        <path d={dMiolo} fill={COR.tronco} />
+        <path d={dMiolo} fill="url(#pe)" filter="url(#g-terra)" />
+        {calor > 0.01 && (
+          <g clipPath="url(#clip-miolo-pilha)" opacity={calor * respira}>
+            {/* aquecimento orgânico difuso da própria massa interna do composto */}
+            <path d={dMiolo} fill="url(#calor-miolo)" />
+            <path d={dMiolo} fill="url(#calor-grao-brasa)" filter="url(#g-brasa)" opacity={0.85} />
+            <path d={dMiolo} fill="url(#calor-grao-sol)" filter="url(#g-sol)" opacity={0.78} />
+            {/* calor concentrado envolvendo a barra de ferro enterrada no miolo */}
+            {mostraFerro && opacidadeFerro > 0.01 && (
+              <g transform="rotate(-6 540 1120)" opacity={0.9 * opacidadeFerro}>
+                <ellipse cx={540} cy={1465} rx={128} ry={210} fill="url(#calor-ao-redor-ferro)" />
+              </g>
+            )}
+            {/* ondas internas de calor subindo de dentro do composto em direção ao topo */}
+            {[
+              { x: 430, off: 0.15 },
+              { x: 515, off: 0.55 },
+              { x: 605, off: 0.82 },
+              { x: 675, off: 0.35 },
+            ].map((w, i) => {
+              const t = (w.off + f / 64) % 1;
+              const y = 1660 - t * 235;
+              const op = Math.sin(Math.PI * t);
+              return (
+                <path
+                  key={i}
+                  d={`M${w.x} ${y + 72}C${w.x - 18} ${y + 46} ${w.x + 18} ${y + 20} ${w.x - 4} ${y}`}
+                  stroke={COR.sol}
+                  strokeWidth={8}
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity={0.34 * op}
+                />
+              );
+            })}
+          </g>
+        )}
+        {/* textura orgânica sutil de fibras e torrões dentro do composto aquecido */}
+        <g clipPath="url(#clip-miolo-pilha)" opacity={0.32}>
+          {[
+            [295, 1545, 18, 7, -14],
+            [432, 1468, 12, 6, 8],
+            [648, 1502, 16, 6, -9],
+            [772, 1595, 20, 8, 12],
+            [385, 1665, 15, 6, -5],
+            [612, 1692, 14, 6, 15],
+          ].map(([x, y, rx, ry, g], i) => (
+            <ellipse key={i} cx={x} cy={y} rx={rx} ry={ry} fill={COR.terra} transform={`rotate(${g} ${x} ${y})`} />
+          ))}
+          <path d="M352 1568l42 -11M582 1538l46 11M462 1626l38 -7M688 1632l34 -9" stroke={COR.terra} strokeWidth={4.5} strokeLinecap="round" />
+        </g>
+        <path d={dMiolo} filter="url(#amassado)" opacity={0.5} style={{ mixBlendMode: "multiply" }} />
       </g>
 
       {/* fiapos de palha e folhinhas no corte transversal */}
@@ -218,17 +304,6 @@ const PilhaGrande: React.FC<{
           <path key={i} d={`M${x} ${y}l${w} ${g}`} />
         ))}
       </g>
-
-      {/* miolo quente acendendo no centro da pilha */}
-      {calor > 0.01 && (
-        <g transform={`translate(540 1555) scale(${pulso.toFixed(3)})`} opacity={calor}>
-          <path d={oval(0, 0, 315, 205)} fill={COR.telha} opacity={0.48} filter="url(#g-brasa)" />
-          <path d={oval(0, 0, 235, 152)} fill={COR.brasa} opacity={0.78} />
-          <path d={oval(0, 0, 235, 152)} fill="url(#brilho)" filter="url(#g-sol)" opacity={0.85} />
-          <path d={oval(0, -6, 138, 88)} fill={COR.sol} opacity={0.82} />
-          <path d={oval(0, -10, 74, 46)} fill={COR.creme} opacity={0.58} />
-        </g>
-      )}
 
       {/* em corte transversal, mostramos a porção enterrada do vergalhão atravessando o corte */}
       {mostraFerro && opacidadeFerro > 0.01 && (
