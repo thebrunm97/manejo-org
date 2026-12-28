@@ -198,10 +198,10 @@ const ConversaDeExemplo: React.FC = () => {
 
     return (
         <figure className="w-full max-w-[340px] mx-auto">
-            <div role="group" aria-label="Exemplos de conversa" className="grid grid-cols-5 gap-1 p-1 mb-4 rounded-2xl bg-white border border-agro-floresta/15">
+            <div role="group" aria-label="Exemplos de conversa" className="flex gap-0.5 sm:gap-1 p-1 sm:p-1.5 sm:-mx-4 mb-5 rounded-2xl bg-white border border-agro-floresta/15">
                 {EXEMPLOS.map(({ nome, Icone }, i) => (
                     <button key={nome} type="button" aria-pressed={i === atual} onClick={() => escolher(i)}
-                        className={`min-h-[56px] flex flex-col items-center justify-center gap-1 rounded-xl text-xs sm:text-[13px] leading-none font-semibold transition-colors ${i === atual ? 'bg-emerald-700 text-white' : 'hover:bg-emerald-50'}`}>
+                        className={`flex-auto min-h-[60px] px-1.5 sm:px-2.5 flex flex-col items-center justify-center gap-1.5 rounded-xl text-xs sm:text-[13px] leading-none font-semibold transition-colors ${i === atual ? 'bg-emerald-700 text-white' : 'hover:bg-emerald-50'}`}>
                         <Icone size={20} aria-hidden /> {nome}
                     </button>
                 ))}
