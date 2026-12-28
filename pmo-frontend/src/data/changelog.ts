@@ -20,6 +20,20 @@ export const formatDate = (data: string) =>
 // Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.34.1",
+        date: "2026-12-28",
+        title: "Prévia do talhão no mapa antes de salvar",
+        description: "O desenho do novo talhão continua visível no satélite enquanto você escolhe nome e cores.",
+        sections: [
+            {
+                type: "Fixes",
+                items: [
+                    "Mapa: o talhão recém-desenhado agora continua aparecendo no satélite (já com as cores escolhidas) enquanto o painel \"Novo Talhão\" está aberto, antes de clicar em Salvar."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.34.0",
         date: "2026-12-27",
         title: "Solo com a tabela do seu estado",
