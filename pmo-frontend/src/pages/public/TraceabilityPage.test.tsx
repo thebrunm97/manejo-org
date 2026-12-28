@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TraceabilityPage from './TraceabilityPage';
@@ -48,7 +48,7 @@ describe('página pública do lote', () => {
         });
         abrir('ORGANICO');
         const secao = (await screen.findByText('Orgânico')).closest('.animate-reveal');
-        expect(secao).toHaveClass('active');
+        await waitFor(() => expect(secao).toHaveClass('active'));
         expect(readFileSync('src/index.css', 'utf8')).toMatch(/\.animate-reveal\.active\s*{[^}]*opacity:\s*1/);
     });
 });
