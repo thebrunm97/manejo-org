@@ -25,31 +25,31 @@ interface Pmo { id: string; nome_identificador: string; status?: string; created
 
 const DetailItem: React.FC<DetailItemProps> = ({ label, value, bold }) => (
     <div>
-        <span className="text-xs text-gray-500">{label}</span>
-        <p className={`text-sm text-gray-900 ${bold ? 'text-lg font-bold' : ''}`}>{value || 'Não informado'}</p>
+        <span className="text-xs font-medium text-stone-500">{label}</span>
+        <p className={`text-sm text-stone-900 ${bold ? 'font-outfit text-lg font-bold' : ''}`}>{value || 'Não informado'}</p>
     </div>
 );
 
 const DetailTable: React.FC<DetailTableProps> = ({ title, items, columns }) => (
     <div className="mt-3">
-        <h4 className="font-bold text-gray-800 mb-2">{title}</h4>
+        <h4 className="font-outfit font-bold text-stone-900 mb-2">{title}</h4>
         {items && items.length > 0 ? (
-            <div className="overflow-hidden rounded-lg border border-gray-200 shadow-sm bg-white">
+            <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
                 <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50"><tr>{columns.map(col => (
-                            <th key={col.key} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{col.header}</th>
+                    <table className="min-w-full divide-y divide-stone-200">
+                        <thead className="bg-stone-50"><tr>{columns.map(col => (
+                            <th key={col.key} className="px-5 py-3 text-left text-xs font-semibold text-stone-600 uppercase tracking-wider">{col.header}</th>
                         ))}</tr></thead>
-                        <tbody className="bg-white divide-y divide-gray-200">{items.map((item, i) => (
-                            <tr key={i} className="hover:bg-gray-50 transition-colors">{columns.map(col => (
-                                <td key={col.key} className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item[col.key] || '-'}</td>
+                        <tbody className="bg-white divide-y divide-stone-200">{items.map((item, i) => (
+                            <tr key={i} className="hover:bg-stone-50 transition-colors">{columns.map(col => (
+                                <td key={col.key} className="px-5 py-3.5 whitespace-nowrap text-sm text-stone-900">{item[col.key] || '-'}</td>
                             ))}</tr>
                         ))}</tbody>
                     </table>
                 </div>
             </div>
         ) : (
-            <p className="text-sm text-gray-400 italic">Nenhum item cadastrado.</p>
+            <p className="text-sm text-stone-500 italic">Nenhum item cadastrado.</p>
         )}
     </div>
 );
@@ -58,12 +58,12 @@ const DetailTable: React.FC<DetailTableProps> = ({ title, items, columns }) => (
 const AP: React.FC<{ title: string; defaultOpen?: boolean; children: ReactNode }> = ({ title, defaultOpen = false, children }) => {
     const [o, setO] = useState(defaultOpen);
     return (
-        <div className="border border-gray-200 rounded-lg overflow-hidden">
-            <button type="button" onClick={() => setO(!o)} className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors text-left">
-                <span className="font-semibold text-gray-800">{title}</span>
-                <ChevronDown size={18} className={`text-gray-500 transition-transform ${o ? 'rotate-180' : ''}`} />
+        <div className="border border-stone-200 rounded-2xl bg-white overflow-hidden">
+            <button type="button" onClick={() => setO(!o)} className="w-full min-h-12 flex items-center justify-between px-5 py-3.5 bg-white hover:bg-stone-50 transition-colors text-left">
+                <span className="font-outfit font-bold text-stone-900">{title}</span>
+                <ChevronDown size={18} className={`text-stone-500 transition-transform ${o ? 'rotate-180' : ''}`} />
             </button>
-            {o && <div className="p-4">{children}</div>}
+            {o && <div className="p-5 border-t border-stone-200">{children}</div>}
         </div>
     );
 };
@@ -92,32 +92,32 @@ const PmoDetailPage: React.FC = () => {
         fetchPmo();
     }, [pmoId]);
 
-    if (isLoading) return <div className="flex justify-center py-10"><Loader2 size={32} className="animate-spin text-green-600" /></div>;
+    if (isLoading) return <div className="flex justify-center py-10"><Loader2 size={32} className="animate-spin text-emerald-700" /></div>;
     if (error) return <p className="text-center text-red-600 py-10">{error}</p>;
-    if (!pmo) return <p className="text-center text-gray-500 py-10">Plano de Manejo não encontrado.</p>;
+    if (!pmo) return <p className="text-center text-stone-500 py-10">Plano de Manejo não encontrado.</p>;
 
     const d = pmo.form_data || {};
 
     return (
-        <div className="p-3 flex flex-col min-h-full pb-10">
+        <div className="p-3 sm:p-6 flex flex-col min-h-full pb-10">
             {imprimindo && (
                 <PmoParaImpressao dadosPmo={d} pmoId={pmo.id} nomePlano={pmo.nome_identificador} onClose={() => setImprimindo(false)} />
             )}
 
             <div>
-                <div className="flex flex-wrap justify-between items-center mb-4 gap-2">
-                    <h1 className="text-2xl font-bold text-gray-900">{pmo.nome_identificador}</h1>
-                    <div className="flex gap-2">
-                        <button type="button" onClick={() => navigate('/dashboard')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"><ArrowLeft size={16} />Voltar</button>
-                        <button type="button" onClick={() => navigate(`/pmo/${pmoId}/editar`)} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"><Pencil size={16} />Editar</button>
-                        <button type="button" onClick={() => setImprimindo(true)} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 font-medium"><Printer size={16} />Exportar PDF</button>
+                <div className="flex flex-wrap justify-between items-center mb-6 gap-3">
+                    <h1 className="font-outfit text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">{pmo.nome_identificador}</h1>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => navigate('/dashboard')} className="inline-flex min-h-11 items-center gap-1.5 px-3.5 text-sm font-semibold border border-stone-300 bg-white rounded-lg text-stone-800 hover:bg-stone-100 transition-colors"><ArrowLeft size={16} />Voltar</button>
+                        <button type="button" onClick={() => navigate(`/pmo/${pmoId}/editar`)} className="inline-flex min-h-11 items-center gap-1.5 px-3.5 text-sm font-semibold border border-stone-300 bg-white rounded-lg text-stone-800 hover:bg-stone-100 transition-colors"><Pencil size={16} />Editar</button>
+                        <button type="button" onClick={() => setImprimindo(true)} className="inline-flex min-h-11 items-center gap-1.5 px-4 text-sm bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 font-semibold transition-colors"><Printer size={16} />Exportar PDF</button>
                     </div>
                 </div>
 
                 <div className="flex flex-col gap-3">
                     <AP title="Informações Gerais" defaultOpen>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <DetailItem label="Status" value={<span className="inline-flex px-2.5 py-0.5 text-xs font-medium bg-green-100 text-green-700 rounded-full">{pmo.status || 'RASCUNHO'}</span>} />
+                            <DetailItem label="Status" value={<span className="inline-flex px-2.5 py-0.5 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full">{pmo.status || 'RASCUNHO'}</span>} />
                             <DetailItem label="Criado em" value={new Date(pmo.created_at).toLocaleString('pt-BR')} />
                             <DetailItem label="Produtor" value={d.secao_1_descricao_propriedade?.dados_cadastrais?.nome_produtor} />
                             <DetailItem label="CPF" value={d.secao_1_descricao_propriedade?.dados_cadastrais?.cpf} />

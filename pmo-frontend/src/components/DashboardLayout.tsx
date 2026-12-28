@@ -30,7 +30,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
     };
 
     return (
-        <div className="flex h-dvh w-full bg-slate-100 overflow-hidden relative">
+        <div className="flex h-dvh w-full bg-slate-50 overflow-hidden relative">
             {/* Sidebar with Z-Index Shield */}
             <div className="z-[100] relative md:flex shrink-0">
                 <Sidebar
@@ -42,7 +42,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
             </div>
 
             {/* Main Content Area */}
-            <div className="flex-1 flex flex-col min-w-0 w-full overflow-hidden relative bg-slate-100">
+            <div className="flex-1 flex flex-col min-w-0 w-full overflow-hidden relative bg-slate-50">
                 {/* Abaixo das janelas (z-50 em diante): acima delas, cortava o topo de cada uma. */}
                 <Navbar onMenuClick={handleDrawerToggle} className="relative z-40" />
 

@@ -109,7 +109,7 @@ const OfertasDemandaModal: React.FC<Props> = ({ demanda, onClose, onChange }) =>
                                                 type="button"
                                                 disabled={respondendo !== null}
                                                 onClick={() => responder(o, true)}
-                                                className="flex items-center gap-1.5 px-4 py-2 min-h-11 rounded-md bg-agro-floresta text-sm font-semibold text-white hover:bg-[#122b25] disabled:opacity-50"
+                                                className="flex items-center gap-1.5 px-4 py-2 min-h-11 rounded-lg bg-emerald-700 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 transition-colors"
                                             >
                                                 {respondendo === o.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                                                 Aceitar

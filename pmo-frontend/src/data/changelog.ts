@@ -36,6 +36,8 @@ export const changelogData: ChangelogEntry[] = [
             {
                 type: "Improvements",
                 items: [
+                    "Página de Novidades refeita com busca, filtros por tipo de atualização e seções recolhíveis, no mesmo visual limpo da tela de talhões.",
+                    "Visual do aplicativo unificado no padrão da tela de talhões: menu lateral, barra mobile, painel inicial, Diário de Campo, Financeiro, Planos de Manejo, entrada (Login/Cadastro), Perfil, Cooperativa, Rastreabilidade pública e área administrativa.",
                     "Quem chega pelo Instagram, TikTok ou Facebook é recebido com uma apresentação curta no WhatsApp e já começa o cadastro."
                 ]
             },

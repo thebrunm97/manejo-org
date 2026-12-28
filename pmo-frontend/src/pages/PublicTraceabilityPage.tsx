@@ -74,18 +74,18 @@ const PublicTraceabilityPage: React.FC = () => {
         : 'Data não informada';
 
     return (
-        <div className="min-h-screen bg-neutral-50 font-sans text-neutral-800 flex justify-center">
+        <div className="min-h-screen bg-slate-50 font-sans text-stone-900 flex justify-center">
             {/* Mobile Container */}
-            <div className="w-full max-w-md bg-white shadow-xl min-h-screen flex flex-col relative overflow-hidden">
+            <div className="w-full max-w-md bg-white border-x border-stone-200 min-h-screen flex flex-col relative overflow-hidden">
                 
                 {/* Header Background */}
-                <div className="bg-emerald-600 pt-10 pb-20 px-6 rounded-b-[40px] shadow-md relative z-10">
-                    <div className="flex items-center space-x-2 text-emerald-50 bg-emerald-700/50 w-fit px-3 py-1 rounded-full text-sm font-medium mb-6">
-                        <ShieldCheck size={16} />
+                <div className="bg-emerald-700 pt-10 pb-20 px-6 rounded-b-[32px] relative z-10">
+                    <div className="flex items-center space-x-2 text-emerald-50 bg-emerald-800/60 w-fit px-3 py-1 rounded-full text-xs font-semibold mb-5">
+                        <ShieldCheck size={15} />
                         <span>Alimento com Origem Registrada</span>
                     </div>
                     
-                    <h1 className="text-3xl font-bold text-white mb-1 leading-tight">
+                    <h1 className="font-outfit text-3xl font-bold text-white mb-1 leading-tight">
                         {data.produto || 'Produto Agrícola'}
                     </h1>
                     <p className="text-emerald-100 flex items-center text-sm">
@@ -162,8 +162,8 @@ const PublicTraceabilityPage: React.FC = () => {
 
                 {/* Footer Brand */}
                 <div className="text-center py-6 mt-auto">
-                    <p className="text-xs text-neutral-400 font-medium">Tecnologia por</p>
-                    <p className="text-sm font-bold text-emerald-700">Manejo<span className="text-agro-ouro">Org</span></p>
+                    <p className="text-xs text-stone-500 font-medium">Tecnologia por</p>
+                    <p className="font-outfit text-sm font-bold text-stone-900">Manejo<span className="text-emerald-700">ORG</span></p>
                 </div>
             </div>
         </div>

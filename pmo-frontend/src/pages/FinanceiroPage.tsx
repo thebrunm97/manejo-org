@@ -90,31 +90,31 @@ const FinanceiroPage: React.FC = () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900">Dashboard Financeiro (DRE)</h1>
-                    <p className="text-slate-500 text-sm">Demonstrativo de Resultados da Fazenda: {currentPropriedade?.nome}</p>
+                    <h1 className="font-outfit text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">Dashboard Financeiro (DRE)</h1>
+                    <p className="text-stone-600 text-sm">Demonstrativo de Resultados da Fazenda: {currentPropriedade?.nome}</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
                     <button
                         data-guia="financeiro-nova"
                         onClick={() => setIsTransacaoModalOpen(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 hover:shadow-md transition-all flex-1 md:flex-none justify-center"
+                        className="flex min-h-11 items-center gap-2 px-4 bg-emerald-700 text-white text-sm font-semibold rounded-lg hover:bg-emerald-800 transition-colors flex-1 md:flex-none justify-center"
                     >
                         <DollarSign size={16} />
                         Nova Transação
                     </button>
 
                     <div className="relative inline-block">
-                        <div data-guia="financeiro-ano" className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-sm">
-                            <Calendar size={18} className="text-slate-400" />
+                        <div data-guia="financeiro-ano" className="flex min-h-11 items-center gap-2 bg-white border border-stone-300 rounded-lg px-3">
+                            <Calendar size={17} className="text-stone-500" />
                             <select 
                                 value={selectedYear}
                                 onChange={(e) => setSelectedYear(Number(e.target.value))}
-                                className="bg-transparent text-sm font-medium text-slate-700 outline-none cursor-pointer pr-4"
+                                className="bg-transparent border-none text-sm font-semibold text-stone-800 outline-none cursor-pointer pr-5 focus:ring-0"
                             >
                                 {years.map(y => <option key={y} value={y}>{y}</option>)}
                             </select>
-                            <ChevronDown size={14} className="text-slate-400 absolute right-3 pointer-events-none" />
+                            <ChevronDown size={14} className="text-stone-500 absolute right-3 pointer-events-none" />
                         </div>
                     </div>
                 </div>
@@ -167,10 +167,10 @@ const FinanceiroPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Bar Chart - DRE Mensal */}
-                <div className="lg:col-span-2 min-w-0 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="lg:col-span-2 min-w-0 bg-white p-4 sm:p-6 rounded-2xl border border-stone-200">
                     <div className="flex items-center justify-between mb-6">
-                        <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                            <LayoutDashboard size={18} className="text-indigo-500" />
+                        <h3 className="font-outfit text-base font-bold text-stone-900 flex items-center gap-2">
+                            <LayoutDashboard size={18} className="text-emerald-700" />
                             Evolução Mensal ({CURRENCY_SYMBOL})
                         </h3>
                     </div>
@@ -244,21 +244,21 @@ interface SummaryCardProps {
 
 const SummaryCard: React.FC<SummaryCardProps> = ({ title, value, icon, colorClass, trend, isPercent }) => {
     return (
-        <div data-guia="financeiro-resumo" className="min-w-0 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+        <div data-guia="financeiro-resumo" className="min-w-0 bg-white p-4 sm:p-5 rounded-2xl border border-stone-200 transition-colors hover:border-stone-400">
             <div className="flex items-center justify-between mb-4">
-                <div className="p-2.5 bg-slate-50 rounded-xl">
+                <div className="p-2.5 bg-stone-100 rounded-xl">
                     {icon}
                 </div>
                 <div className={`p-1 rounded-full ${
-                    trend === 'positivo' ? 'bg-emerald-50 text-emerald-600' : 
-                    trend === 'negativo' ? 'bg-rose-50 text-rose-600' : 'bg-slate-50 text-slate-400'
+                    trend === 'positivo' ? 'bg-emerald-50 text-emerald-700' : 
+                    trend === 'negativo' ? 'bg-rose-50 text-rose-700' : 'bg-stone-100 text-stone-500'
                 }`}>
                     {trend === 'positivo' ? <ArrowUpRight size={16} /> : 
                      trend === 'negativo' ? <ArrowDownRight size={16} /> : <div className="w-4 h-4" />}
                 </div>
             </div>
-            <h4 className="text-sm font-medium text-slate-500 mb-1">{title}</h4>
-            <p className={`text-base sm:text-xl break-words font-bold tracking-tight ${colorClass}`}>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1">{title}</h4>
+            <p className={`font-outfit text-lg sm:text-xl break-words font-bold tracking-tight ${colorClass}`}>
                 {isPercent ? `${value}%` : dinheiro(value)}
             </p>
         </div>

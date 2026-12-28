@@ -17,11 +17,11 @@ const AvCard: React.FC<AvCardProps> = ({
     className
 }) => {
     return (
-        <div className={cn("bg-white rounded-lg border border-gray-200 shadow-sm flex flex-col h-full", className)}>
+        <div className={cn("bg-white rounded-2xl border border-stone-200 flex flex-col h-full", className)}>
             {(title || action) && (
-                <div className="flex justify-between items-center px-4 py-3 min-h-[56px] border-b border-gray-100">
+                <div className="flex justify-between items-center px-5 py-3.5 min-h-[56px] border-b border-stone-200">
                     {title && (
-                        <h6 className="text-sm font-semibold text-gray-900">
+                        <h6 className="font-outfit text-base font-bold text-stone-900">
                             {title}
                         </h6>
                     )}
@@ -33,7 +33,7 @@ const AvCard: React.FC<AvCardProps> = ({
                 </div>
             )}
 
-            <div className={cn("flex-grow", noPadding ? "p-0" : "p-4")}>
+            <div className={cn("flex-grow", noPadding ? "p-0" : "p-5")}>
                 {children}
             </div>
         </div>

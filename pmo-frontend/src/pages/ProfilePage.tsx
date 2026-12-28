@@ -160,7 +160,7 @@ const ProfilePage: React.FC = () => {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[60vh]">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-700"></div>
             </div>
         );
     }
@@ -169,25 +169,25 @@ const ProfilePage: React.FC = () => {
         <div className="max-w-4xl mx-auto pb-12">
             <ProductTour tela="perfil" />
             {/* Header with back button */}
-            <div className="flex items-center gap-4 mb-8">
+            <div className="flex items-center gap-3 mb-8">
                 <button
                     onClick={() => navigateTo('home' as any)}
-                    className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-600"
+                    className="flex h-11 w-11 items-center justify-center hover:bg-stone-100 rounded-lg transition-colors text-stone-700"
                 >
                     <ArrowLeft size={20} />
                 </button>
                 <div>
-                    <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Meu Perfil</h1>
-                    <p className="text-slate-500">Gerencie suas informações e preferências de conta</p>
+                    <h1 className="font-outfit text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">Meu Perfil</h1>
+                    <p className="text-sm text-stone-600">Gerencie suas informações e preferências de conta</p>
                 </div>
-            </div >
+            </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Left Column: Avatar & Role */}
-                <div className="lg:col-span-1 space-y-6">
-                    <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center relative overflow-hidden group">
+                <div className="lg:col-span-1 space-y-5">
+                    <div className="bg-white rounded-2xl border border-stone-200 p-6 text-center relative overflow-hidden">
                         {/* Decorative background element */}
-                        <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-br from-green-500/10 to-emerald-500/5 -z-0"></div>
+                        <div className="absolute top-0 left-0 w-full h-20 bg-emerald-50/70 -z-0"></div>
 
                         <div className="relative z-10">
                             <div className="relative inline-block mb-4">
@@ -198,14 +198,14 @@ const ProfilePage: React.FC = () => {
                                     accept="image/*" 
                                     onChange={handleFileChange} 
                                 />
-                                <div className="w-32 h-32 rounded-full border-4 border-white shadow-md bg-slate-100 flex items-center justify-center overflow-hidden mx-auto relative group">
+                                <div className="w-28 h-28 rounded-full border-4 border-white bg-stone-100 flex items-center justify-center overflow-hidden mx-auto relative">
                                     {avatarSrc ? (
                                         <img src={avatarSrc} alt="Avatar do Fazendeiro" className="w-full h-full object-cover" />
                                     ) : (
-                                        <User size={64} className="text-slate-300" />
+                                        <User size={56} className="text-stone-300" />
                                     )}
                                     {uploadingAvatar && (
-                                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center backdrop-blur-sm z-10 transition-all">
+                                        <div className="absolute inset-0 bg-stone-900/30 flex items-center justify-center backdrop-blur-xs z-10">
                                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
                                         </div>
                                     )}
@@ -214,32 +214,29 @@ const ProfilePage: React.FC = () => {
                                     type="button"
                                     onClick={handleAvatarClick}
                                     disabled={uploadingAvatar}
-                                    className="absolute bottom-0 right-0 p-2 bg-green-600 text-white rounded-full border-2 border-white shadow-lg hover:bg-green-700 transition-colors z-20 disabled:opacity-50"
+                                    className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center bg-emerald-700 text-white rounded-full border-2 border-white hover:bg-emerald-800 transition-colors z-20 disabled:opacity-50"
                                     aria-label="Alterar foto de perfil"
                                 >
-                                    <Camera size={16} />
+                                    <Camera size={15} />
                                 </button>
                             </div>
 
-                            <h3 className="text-xl font-bold text-slate-900">{formData.nome || 'Usuário'}</h3>
-                            <p className="text-slate-500 text-sm mb-4">{emailVisivel(user?.email)}</p>
+                            <h3 className="font-outfit text-lg font-bold text-stone-900">{formData.nome || 'Usuário'}</h3>
+                            <p className="text-stone-600 text-sm mb-4">{emailVisivel(user?.email)}</p>
 
-                            <div className="inline-flex items-center gap-2 px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-100">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 rounded-full text-xs font-semibold border border-emerald-200">
                                 <Shield size={12} />
                                 {formData.role === 'admin' ? 'Administrador' : 'Produtor'}
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-4 opacity-10">
-                            <Shield size={80} />
-                        </div>
-                        <h4 className="font-bold mb-2 flex items-center gap-2">
-                            <Lock size={16} className="text-green-400" />
+                    <div className="bg-white rounded-2xl border border-stone-200 p-5">
+                        <h4 className="font-outfit font-bold text-stone-900 mb-1.5 flex items-center gap-2 text-sm">
+                            <Lock size={15} className="text-emerald-700" />
                             Segurança da Conta
                         </h4>
-                        <p className="text-slate-400 text-xs leading-relaxed">
+                        <p className="text-stone-600 text-xs leading-relaxed">
                             Suas informações são protegidas pelo Supabase Auth.
                             O tipo de conta é definido durante o cadastro.
                         </p>
@@ -248,12 +245,12 @@ const ProfilePage: React.FC = () => {
 
                 {/* Right Column: Profile Form */}
                 <div className="lg:col-span-2">
-                    <form onSubmit={handleSave} className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div className="p-8 space-y-6">
+                    <form onSubmit={handleSave} className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+                        <div className="p-6 space-y-5">
                             {/* Name Input */}
-                            <div className="space-y-2">
-                                <label htmlFor="nome" className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                    <User size={16} className="text-slate-400" />
+                            <div className="space-y-1.5">
+                                <label htmlFor="nome" className="text-sm font-semibold text-stone-700 flex items-center gap-2">
+                                    <User size={15} className="text-stone-400" />
                                     Nome Completo
                                 </label>
                                 <input
@@ -263,14 +260,14 @@ const ProfilePage: React.FC = () => {
                                     value={formData.nome}
                                     onChange={handleChange}
                                     placeholder="Seu nome completo"
-                                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all bg-slate-50/30"
+                                    className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-stone-300 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition-colors bg-white"
                                 />
                             </div>
 
                             {/* Email Input (Read-only) */}
-                            <div className="space-y-2 opacity-80">
-                                <label htmlFor="email" className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                    <Mail size={16} className="text-slate-400" />
+                            <div className="space-y-1.5">
+                                <label htmlFor="email" className="text-sm font-semibold text-stone-700 flex items-center gap-2">
+                                    <Mail size={15} className="text-stone-400" />
                                     E-Mail
                                 </label>
                                 <div className="relative">
@@ -280,19 +277,19 @@ const ProfilePage: React.FC = () => {
                                         value={formData.email}
                                         placeholder="Conta criada pelo WhatsApp, sem e-mail"
                                         readOnly
-                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
+                                        className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-stone-200 bg-stone-100 text-sm text-stone-600 cursor-not-allowed"
                                     />
                                     <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                                        <Lock size={14} className="text-slate-400" />
+                                        <Lock size={14} className="text-stone-400" />
                                     </div>
                                 </div>
-                                <p className="text-[10px] text-slate-400 italic">E-mail gerido pelo fornecedor de login profissional.</p>
+                                <p className="text-xs text-stone-500">E-mail gerido pelo fornecedor de login.</p>
                             </div>
 
                             {/* WhatsApp: muda só pelo código enviado do próprio número */}
-                            <div className="space-y-2">
-                                <label htmlFor="telefone" className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                    <Phone size={16} className="text-slate-400" />
+                            <div className="space-y-1.5">
+                                <label htmlFor="telefone" className="text-sm font-semibold text-stone-700 flex items-center gap-2">
+                                    <Phone size={15} className="text-stone-400" />
                                     WhatsApp
                                 </label>
                                 <div className="flex flex-col sm:flex-row gap-2">
@@ -302,19 +299,19 @@ const ProfilePage: React.FC = () => {
                                         value={formatarTelefone(formData.telefone)}
                                         placeholder="Nenhum número conectado"
                                         readOnly
-                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
+                                        className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-stone-200 bg-stone-100 text-sm text-stone-600 cursor-not-allowed"
                                     />
                                     <button
                                         type="button"
                                         data-guia="perfil-whatsapp"
                                         onClick={() => setConectando(true)}
-                                        className="min-h-11 shrink-0 px-5 py-3 rounded-xl border border-green-600 text-green-700 font-bold hover:bg-green-50 transition-colors"
+                                        className="min-h-11 shrink-0 px-4 rounded-lg border border-stone-300 bg-white text-sm text-stone-800 font-semibold hover:bg-stone-100 transition-colors"
                                     >
                                         {formData.telefone ? 'Trocar número' : 'Conectar'}
                                     </button>
                                 </div>
-                                <div className="bg-green-50 p-3 rounded-lg border border-green-100 mt-2">
-                                    <p className="text-xs text-green-700 leading-tight">
+                                <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200/70 mt-2">
+                                    <p className="text-xs text-emerald-900 leading-relaxed">
                                         <strong>Dica:</strong> É por este número que o bot reconhece você. Para trocar, gere um código aqui e envie pelo WhatsApp do número novo.
                                     </p>
                                 </div>
@@ -322,15 +319,15 @@ const ProfilePage: React.FC = () => {
 
                             {/* Como o bot responde */}
                             <fieldset className="space-y-2">
-                                <legend className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                    <MessageCircle size={16} className="text-slate-400" />
+                                <legend className="text-sm font-semibold text-stone-700 flex items-center gap-2">
+                                    <MessageCircle size={15} className="text-stone-400" />
                                     Respostas do bot no WhatsApp
                                 </legend>
-                                <div data-guia="perfil-respostas" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div data-guia="perfil-respostas" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     {RESPOSTAS.map(({ valor, nome, explicacao }) => (
                                         <label
                                             key={valor}
-                                            className="flex items-start gap-3 min-h-11 px-4 py-3 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-green-500 has-[:checked]:bg-green-50"
+                                            className="flex items-start gap-3 min-h-11 px-4 py-3 rounded-xl border border-stone-200 cursor-pointer transition-colors hover:border-stone-400 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50"
                                         >
                                             <input
                                                 type="radio"
@@ -338,11 +335,11 @@ const ProfilePage: React.FC = () => {
                                                 value={valor}
                                                 checked={formData.preferencia_resposta === valor}
                                                 onChange={handleChange}
-                                                className="mt-1 accent-green-600"
+                                                className="mt-1 accent-emerald-700"
                                             />
                                             <span>
-                                                <span className="block text-sm font-semibold text-slate-700">{nome}</span>
-                                                <span className="block text-xs text-slate-500">{explicacao}</span>
+                                                <span className="block text-sm font-semibold text-stone-900">{nome}</span>
+                                                <span className="block text-xs text-stone-600">{explicacao}</span>
                                             </span>
                                         </label>
                                     ))}
@@ -350,32 +347,32 @@ const ProfilePage: React.FC = () => {
                             </fieldset>
 
                             {/* Account Type (Read-only) */}
-                            <div className="space-y-2">
-                                <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                    <Shield size={16} className="text-slate-400" />
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold text-stone-700 flex items-center gap-2">
+                                    <Shield size={15} className="text-stone-400" />
                                     Nível de Acesso
                                 </label>
                                 <input
                                     type="text"
                                     value={formData.role === 'admin' ? 'Administrador (Full Access)' : 'Produtor Orgânico'}
                                     readOnly
-                                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
+                                    className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-stone-200 bg-stone-100 text-sm text-stone-600 cursor-not-allowed"
                                 />
                             </div>
                         </div>
 
-                        <div className="p-8 bg-slate-50 border-t border-slate-100 flex justify-end">
+                        <div className="p-5 sm:px-6 bg-stone-50 border-t border-stone-200 flex justify-end">
                             <button
                                 type="submit"
                                 data-guia="perfil-salvar"
                                 disabled={saving}
-                                className={`flex items-center gap-2 px-8 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold transition-all hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${saving ? 'animate-pulse' : ''}`}
+                                className={`flex min-h-11 items-center gap-2 px-6 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${saving ? 'animate-pulse' : ''}`}
                             >
                                 {saving ? (
                                     <>Salvando...</>
                                 ) : (
                                     <>
-                                        <Save size={18} />
+                                        <Save size={17} />
                                         Salvar Alterações
                                     </>
                                 )}

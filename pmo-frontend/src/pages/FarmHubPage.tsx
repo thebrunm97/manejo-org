@@ -29,34 +29,34 @@ const FarmCard: React.FC<FarmCardProps> = ({ farm, isActive, onSelect, isLoading
             onClick={() => onSelect(farm)}
             disabled={isLoading}
             className={cn(
-                "group relative w-full text-left bg-white rounded-3xl border-2 p-8 shadow-sm",
-                "transition-all duration-300 hover:-translate-y-1 hover:shadow-xl disabled:opacity-60 disabled:cursor-not-allowed",
+                "group relative w-full text-left bg-white rounded-2xl border p-6",
+                "transition-colors disabled:opacity-60 disabled:cursor-not-allowed",
                 isActive
-                    ? "border-emerald-500 shadow-emerald-100/80 shadow-lg"
-                    : "border-slate-200 hover:border-emerald-300"
+                    ? "border-emerald-700 ring-2 ring-emerald-700/20"
+                    : "border-stone-200 hover:border-stone-400"
             )}
         >
             {/* Active Badge */}
             {isActive && (
-                <div className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1 bg-emerald-500 text-white rounded-full text-xs font-bold">
+                <div className="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1 bg-emerald-700 text-white rounded-full text-xs font-semibold">
                     <CheckCircle2 size={12} />
                     Ativa
                 </div>
             )}
 
             {/* Card Header */}
-            <div className="flex items-start gap-4 mb-6">
+            <div className="flex items-start gap-3.5 mb-5">
                 <div className={cn(
-                    "w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 transition-colors",
-                    isActive ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500 group-hover:bg-emerald-100 group-hover:text-emerald-600"
+                    "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border transition-colors",
+                    isActive ? "bg-emerald-700 border-emerald-700 text-white" : "bg-stone-100 border-stone-200 text-stone-600 group-hover:bg-emerald-50 group-hover:border-emerald-200 group-hover:text-emerald-700"
                 )}>
-                    <Home size={26} />
+                    <Home size={22} />
                 </div>
                 <div className="min-w-0">
-                    <h3 className="text-xl font-black text-slate-900 tracking-tight truncate">{farm.nome}</h3>
+                    <h3 className="font-outfit text-lg font-bold text-stone-900 tracking-tight truncate">{farm.nome}</h3>
                     {farm.endereco_cadastral && (
-                        <p className="text-sm text-slate-500 font-medium flex items-center gap-1 mt-1 truncate">
-                            <MapPin size={12} className="shrink-0" />
+                        <p className="text-sm text-stone-600 flex items-center gap-1 mt-0.5 truncate">
+                            <MapPin size={12} className="shrink-0 text-stone-400" />
                             {farm.endereco_cadastral}
                         </p>
                     )}
@@ -64,13 +64,13 @@ const FarmCard: React.FC<FarmCardProps> = ({ farm, isActive, onSelect, isLoading
             </div>
 
             {/* Modality Badge */}
-            <div className="flex items-center gap-2 mb-6">
-                <span className={cn("flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold", modality.bg, modality.text)}>
+            <div className="flex items-center gap-2 mb-5">
+                <span className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold", modality.bg, modality.text)}>
                     <span className={cn("w-1.5 h-1.5 rounded-full", modality.dot)} />
                     {modality.label}
                 </span>
                 {farm.tem_producao_paralela && (
-                    <span className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-bold">
+                    <span className="px-2.5 py-1 bg-sky-50 text-sky-800 rounded-full text-xs font-semibold">
                         Paralela
                     </span>
                 )}
@@ -78,27 +78,27 @@ const FarmCard: React.FC<FarmCardProps> = ({ farm, isActive, onSelect, isLoading
 
             {/* Metrics */}
             <div className="grid grid-cols-2 gap-3">
-                <div className="bg-slate-50 rounded-2xl p-4">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Área</p>
-                    <p className="text-lg font-black text-slate-800">
+                <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-3.5">
+                    <p className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-1">Área</p>
+                    <p className="font-outfit text-lg font-bold text-stone-900">
                         {farm.area_total_ha > 0 ? farm.area_total_ha.toLocaleString('pt-BR') : '—'}
-                        <span className="text-xs font-bold text-slate-400 ml-1">ha</span>
+                        <span className="font-sans text-xs font-semibold text-stone-500 ml-1">ha</span>
                     </p>
                 </div>
-                <div className="bg-slate-50 rounded-2xl p-4">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">CAR</p>
-                    <p className="text-sm font-bold text-slate-700 truncate">{farm.car || '—'}</p>
+                <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-3.5">
+                    <p className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-1">CAR</p>
+                    <p className="text-sm font-semibold text-stone-700 truncate">{farm.car || '—'}</p>
                 </div>
             </div>
 
             {/* CTA */}
             <div className={cn(
-                "mt-6 flex items-center justify-between py-3 px-4 rounded-2xl transition-all",
+                "mt-5 flex items-center justify-between py-2.5 px-3.5 rounded-xl transition-colors",
                 isActive
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-slate-50 text-slate-500 group-hover:bg-emerald-50 group-hover:text-emerald-700"
+                    ? "bg-emerald-50 text-emerald-800"
+                    : "bg-stone-100 text-stone-700 group-hover:bg-emerald-50 group-hover:text-emerald-800"
             )}>
-                <span className="text-sm font-bold">
+                <span className="text-sm font-semibold">
                     {isLoading ? 'Entrando...' : isActive ? 'Dashboard desta fazenda' : 'Abrir fazenda'}
                 </span>
                 {isLoading
@@ -154,33 +154,33 @@ const FarmHubPage: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50/30 px-4 py-12">
+        <div className="min-h-screen bg-slate-50 px-4 py-10 sm:py-12">
             <div className="max-w-5xl mx-auto">
 
                 {/* Header */}
-                <div className="text-center mb-12">
-                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-100 rounded-full text-sm font-bold text-emerald-700 mb-6">
+                <div className="text-center mb-10">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-full text-xs font-bold uppercase tracking-wider text-emerald-800 mb-4">
                         <Layers size={14} />
                         Central de Propriedades
                     </div>
-                    <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-3">
+                    <h1 className="font-outfit text-3xl sm:text-4xl font-bold text-stone-900 tracking-tight mb-2">
                         Qual fazenda vamos gerenciar?
                     </h1>
-                    <p className="text-slate-500 font-medium max-w-md mx-auto">
+                    <p className="text-sm sm:text-base text-stone-600 max-w-md mx-auto">
                         Selecione a propriedade para acessar seu dashboard, caderno de campo e mapa.
                     </p>
 
                     <button
                         onClick={handleCreateNew}
-                        className="mt-8 inline-flex items-center gap-2 px-8 py-3.5 bg-white border-2 border-emerald-500 text-emerald-600 font-black rounded-3xl hover:bg-emerald-500 hover:text-white transition-all shadow-lg shadow-emerald-100 hover:-translate-y-0.5 active:translate-y-0"
+                        className="mt-6 inline-flex min-h-11 items-center gap-2 px-5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-lg transition-colors"
                     >
-                        <Plus size={20} />
+                        <Plus size={18} />
                         Nova Propriedade
                     </button>
                 </div>
 
                 {/* Farm Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                     {allPropriedades.map(farm => (
                         <FarmCard
                             key={farm.id}
@@ -193,9 +193,9 @@ const FarmHubPage: React.FC = () => {
                 </div>
 
                 {allPropriedades.length === 0 && (
-                    <div className="text-center py-20">
-                        <Home size={48} className="mx-auto text-slate-200 mb-4" />
-                        <p className="text-slate-500 font-medium">Nenhuma propriedade cadastrada ainda.</p>
+                    <div className="text-center py-14 px-6 bg-white rounded-2xl border-2 border-dashed border-stone-300">
+                        <Home size={40} className="mx-auto text-stone-400 mb-3" />
+                        <p className="text-sm text-stone-600 font-medium">Nenhuma propriedade cadastrada ainda.</p>
                     </div>
                 )}
             </div>

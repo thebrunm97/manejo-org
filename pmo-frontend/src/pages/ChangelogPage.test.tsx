@@ -29,4 +29,32 @@ describe('Novidades', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Ver versões anteriores' }));
         expect(screen.getByText(antiga)).toBeInTheDocument();
     });
+
+    it('filtra versões por busca e exibe estado vazio com botão de limpar', () => {
+        render(<MemoryRouter><ChangelogPage /></MemoryRouter>);
+        const campoBusca = screen.getByRole('searchbox', { name: 'Buscar versões, novidades ou correções' });
+
+        fireEvent.change(campoBusca, { target: { value: 'termo-que-nao-existe-xyz' } });
+        expect(screen.getByText('Nenhuma atualização encontrada')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+        expect(screen.getByText(changelogData[0].title)).toBeInTheDocument();
+    });
+
+    it('permite filtrar por categoria e expandir ou recolher todas as seções', () => {
+        render(<MemoryRouter><ChangelogPage /></MemoryRouter>);
+
+        const segundoItem = changelogData[1]?.sections[0]?.items[0];
+        if (segundoItem) {
+            expect(screen.queryByText(segundoItem)).toBeNull();
+            fireEvent.click(screen.getByRole('button', { name: 'Expandir tudo' }));
+            expect(screen.getByText(segundoItem)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Recolher tudo' }));
+            expect(screen.queryByText(segundoItem)).toBeNull();
+        }
+
+        const btnCorrecoes = screen.getByRole('button', { name: 'Correções' });
+        fireEvent.click(btnCorrecoes);
+        expect(btnCorrecoes).toHaveAttribute('aria-pressed', 'true');
+    });
 });
