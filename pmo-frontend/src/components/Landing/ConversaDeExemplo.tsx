@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Camera, CheckCheck, Mic, MoreVertical, Paperclip, Phone, Play, RotateCcw, Smile, Video } from 'lucide-react';
+import { AlarmClock, ArrowLeft, Camera, CheckCheck, CloudSun, type LucideIcon, Mic, MoreVertical, Paperclip, Phone, Play, RotateCcw, ShoppingBasket, Smile, Sprout, Video, Wallet } from 'lucide-react';
 import Simbolo from './Simbolo';
 
 // As falas seguem as do bot de verdade (pmo-bot-go/internal/state). Mudou lá,
@@ -39,11 +39,11 @@ const produtor = (hora: string, conteudo: React.ReactNode): Fala => ({ de: 'prod
 const bot = (hora: string, conteudo: React.ReactNode): Fala => ({ de: 'bot', hora, conteudo });
 
 // `tempos`: quando cada fala aparece, em ms. O bot "digita" no intervalo antes da dele.
-type Exemplo = { nome: string; resumo: string; tempos: number[]; falas: Fala[] };
+type Exemplo = { nome: string; Icone: LucideIcon; resumo: string; tempos: number[]; falas: Fala[] };
 
 const EXEMPLOS: Exemplo[] = [
     {
-        nome: 'Plantei',
+        nome: 'Plantio', Icone: Sprout,
         resumo: 'o produtor manda um áudio dizendo “Semeei tomate hoje”. O bot pergunta a quantidade, ele responde 200 gramas, confere o registro, diz “sim”, e fica tudo anotado no caderno.',
         tempos: [500, 2600, 4300, 6400, 8600, 10200],
         falas: [
@@ -64,7 +64,7 @@ const EXEMPLOS: Exemplo[] = [
         ],
     },
     {
-        nome: 'Colhi',
+        nome: 'Colheita', Icone: ShoppingBasket,
         resumo: 'o produtor manda um áudio dizendo “Colhi 30 quilos de tomate no canteiro 3”, confere o registro, diz “sim”, e a colheita ganha um número de lote.',
         tempos: [500, 2800, 5400, 7000],
         falas: [
@@ -84,7 +84,7 @@ const EXEMPLOS: Exemplo[] = [
         ],
     },
     {
-        nome: 'Vai chover?',
+        nome: 'Tempo', Icone: CloudSun,
         resumo: 'o produtor pergunta “Vai chover amanhã?” e o bot responde com a previsão da cidade dele.',
         tempos: [500, 2600],
         falas: [
@@ -100,7 +100,7 @@ const EXEMPLOS: Exemplo[] = [
         ],
     },
     {
-        nome: 'Meu saldo',
+        nome: 'Saldo', Icone: Wallet,
         resumo: 'o produtor pergunta qual é o saldo do mês e o bot mostra receitas, despesas e quanto sobrou.',
         tempos: [500, 2600],
         falas: [
@@ -119,7 +119,7 @@ const EXEMPLOS: Exemplo[] = [
         ],
     },
     {
-        nome: 'Me lembra',
+        nome: 'Lembrete', Icone: AlarmClock,
         resumo: 'o produtor pede “Me lembra de regar a horta amanhã às 7h” e o bot agenda. Na hora marcada, chega o aviso no WhatsApp.',
         tempos: [500, 2600, 5400],
         falas: [
@@ -137,13 +137,16 @@ const EXEMPLOS: Exemplo[] = [
 // Tempo para ler a última fala antes de passar para o próximo exemplo.
 const PAUSA = 4500;
 
+// O celular nunca abre vazio: em cima fica uma conversa de mais cedo, como no WhatsApp.
+const maisCedo = (i: number) => (i ? EXEMPLOS[i - 1].falas : [...EXEMPLOS[2].falas, ...EXEMPLOS[3].falas]).map(f => ({ ...f, hora: '09:15' }));
+
 const semMovimento = () =>
     typeof IntersectionObserver === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
-const Balao: React.FC<{ fala: Fala }> = ({ fala: { de, hora, conteudo } }) => {
+const Balao: React.FC<{ fala: Fala; parado?: boolean }> = ({ fala: { de, hora, conteudo }, parado }) => {
     const meu = de === 'produtor';
     return (
-        <div className={`relative max-w-[86%] px-2.5 pt-1.5 pb-1 rounded-lg shadow-sm animate-fade-in-up motion-reduce:animate-none ${meu ? 'self-end bg-[#d9fdd3] rounded-tr-none' : 'self-start bg-white rounded-tl-none'}`}>
+        <div className={`relative shrink-0 max-w-[86%] px-2.5 pt-1.5 pb-1 rounded-lg shadow-sm ${parado ? '' : 'animate-fade-in-up motion-reduce:animate-none'} ${meu ? 'self-end bg-[#d9fdd3] rounded-tr-none' : 'self-start bg-white rounded-tl-none'}`}>
             <span className={`absolute top-0 w-0 h-0 border-t-[9px] border-t-current border-x-[8px] border-x-transparent ${meu ? '-right-2 text-[#d9fdd3]' : '-left-2 text-white'}`} />
             <div>{conteudo}</div>
             <div className="flex items-center justify-end gap-1 text-[11px] leading-4 text-slate-500">
@@ -154,7 +157,7 @@ const Balao: React.FC<{ fala: Fala }> = ({ fala: { de, hora, conteudo } }) => {
 };
 
 const Digitando: React.FC = () => (
-    <div className="self-start bg-white rounded-lg rounded-tl-none shadow-sm px-3 py-3 flex gap-1" data-testid="digitando">
+    <div className="shrink-0 self-start bg-white rounded-lg rounded-tl-none shadow-sm px-3 py-3 flex gap-1" data-testid="digitando">
         {[0, 150, 300].map(atraso => (
             <span key={atraso} className="w-2 h-2 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: `${atraso}ms` }} />
         ))}
@@ -195,11 +198,11 @@ const ConversaDeExemplo: React.FC = () => {
 
     return (
         <figure className="w-full max-w-[340px] mx-auto">
-            <div role="group" aria-label="Exemplos de conversa" className="flex flex-wrap justify-center gap-2 mb-5 xl:w-[520px] xl:-ml-[90px] xl:flex-nowrap">
-                {EXEMPLOS.map((e, i) => (
-                    <button key={e.nome} type="button" aria-pressed={i === atual} onClick={() => escolher(i)}
-                        className={`min-h-[44px] px-4 xl:px-3 xl:text-[15px] whitespace-nowrap rounded-full border font-semibold transition-colors ${i === atual ? 'bg-emerald-700 border-emerald-700 text-white' : 'bg-white border-agro-floresta/20 hover:border-emerald-700'}`}>
-                        {e.nome}
+            <div role="group" aria-label="Exemplos de conversa" className="grid grid-cols-5 gap-1 p-1 mb-4 rounded-2xl bg-white border border-agro-floresta/15">
+                {EXEMPLOS.map(({ nome, Icone }, i) => (
+                    <button key={nome} type="button" aria-pressed={i === atual} onClick={() => escolher(i)}
+                        className={`min-h-[56px] flex flex-col items-center justify-center gap-1 rounded-xl text-xs sm:text-[13px] leading-none font-semibold transition-colors ${i === atual ? 'bg-emerald-700 text-white' : 'hover:bg-emerald-50'}`}>
+                        <Icone size={20} aria-hidden /> {nome}
                     </button>
                 ))}
             </div>
@@ -223,9 +226,12 @@ const ConversaDeExemplo: React.FC = () => {
                 </div>
 
                 {/* Altura fixa: a página não pula, e as falas sobem como no WhatsApp. */}
-                <div className="h-[520px] overflow-hidden bg-[#efeae2] px-3.5 py-3 flex flex-col justify-end gap-2" data-testid="conversa">
-                    {falas.slice(0, visiveis).map((fala, i) => <Balao key={`${rodada}-${i}`} fala={fala} />)}
-                    {botDigita && <Digitando />}
+                <div className="h-[470px] overflow-hidden bg-[#efeae2] px-3.5 py-3 flex flex-col justify-end gap-2">
+                    {maisCedo(atual).map((fala, i) => <Balao key={`antes-${atual}-${i}`} fala={fala} parado />)}
+                    <div className="contents" data-testid="conversa">
+                        {falas.slice(0, visiveis).map((fala, i) => <Balao key={`${rodada}-${i}`} fala={fala} />)}
+                        {botDigita && <Digitando />}
+                    </div>
                 </div>
 
                 <div className="bg-[#efeae2] px-2 pb-3 pt-1 flex items-center gap-1.5">

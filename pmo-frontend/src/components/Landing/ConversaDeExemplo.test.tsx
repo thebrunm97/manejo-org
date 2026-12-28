@@ -53,7 +53,7 @@ test('quem pede menos movimento vê a conversa pronta, sem animação', () => {
     render(<ConversaDeExemplo />);
     expect(screen.getByTestId('conversa')).toHaveTextContent('Anotado no seu caderno');
     expect(screen.queryByRole('button', { name: 'Ver de novo' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Vai chover?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tempo' }));
     expect(screen.getByTestId('conversa')).toHaveTextContent('chance de chuva');
 });
 
@@ -70,7 +70,7 @@ test('passa sozinho para o próximo exemplo', () => {
     render(<ConversaDeExemplo />);
     act(() => aparecer());
     passar(15000);
-    expect(screen.getByRole('button', { name: 'Colhi' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Colheita' })).toHaveAttribute('aria-pressed', 'true');
     act(() => aparecer());
     passar(7100);
     expect(screen.getByTestId('conversa')).toHaveTextContent('registrada com sucesso');
@@ -80,9 +80,9 @@ test('quem escolhe um exemplo fica nele', () => {
     render(<ConversaDeExemplo />);
     act(() => aparecer());
     passar(600);
-    fireEvent.click(screen.getByRole('button', { name: 'Meu saldo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Saldo' }));
     act(() => aparecer());
     passar(60000);
     expect(screen.getByTestId('conversa')).toHaveTextContent('R$ 6.210,00');
-    expect(screen.getByRole('button', { name: 'Meu saldo' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Saldo' })).toHaveAttribute('aria-pressed', 'true');
 });
