@@ -1828,5 +1828,82 @@
         ]
       }
     ]
+  },
+  "educa-compostagem": {
+    "total": 810,
+    "cenas": [
+      {
+        "de": 0,
+        "dur": 110,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-educa-compostagem/vo-0.mp3",
+            "tela": "Enfie um ferro na pilha.",
+            "de": 4,
+            "dur": 92
+          }
+        ]
+      },
+      {
+        "de": 110,
+        "dur": 154,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-educa-compostagem/vo-1.mp3",
+            "tela": "Quente demais? Hora de revirar.",
+            "de": 118,
+            "dur": 132
+          }
+        ]
+      },
+      {
+        "de": 264,
+        "dur": 141,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-educa-compostagem/vo-2.mp3",
+            "tela": "Revirar põe ar lá dentro.",
+            "de": 272,
+            "dur": 119
+          }
+        ]
+      },
+      {
+        "de": 405,
+        "dur": 115,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-educa-compostagem/vo-3.mp3",
+            "tela": "Úmido na mão, sem escorrer.",
+            "de": 413,
+            "dur": 93
+          }
+        ]
+      },
+      {
+        "de": 520,
+        "dur": 115,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-educa-compostagem/vo-4.mp3",
+            "tela": "Escuro e cheiro de terra de mato.",
+            "de": 528,
+            "dur": 93
+          }
+        ]
+      },
+      {
+        "de": 635,
+        "dur": 175,
+        "falas": [
+          {
+            "arquivo": "audio/tutorial-educa-compostagem/vo-5.mp3",
+            "tela": "Revirou? Mande um áudio.",
+            "de": 643,
+            "dur": 131
+          }
+        ]
+      }
+    ]
   }
 }

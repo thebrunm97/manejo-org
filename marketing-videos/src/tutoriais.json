@@ -1189,5 +1189,21 @@
       [{"tela": "Pergunte e veja quantas ficaram.", "voz": "Depois pergunte, e veja quantas ficaram."}],
       [{"tela": "O caderno de campo da sua machamba.", "voz": "Manejo Órg, o caderno de campo da sua machamba, no WhatsApp."}]
     ]
+  },
+  "educa-compostagem": {
+    "cena": "compostagem",
+    "idioma": "pt-br",
+    "antes0": 4,
+    "antes": 8,
+    "depois": 14,
+    "depoisFim": 36,
+    "cenas": [
+      [{"tela": "Enfie um ferro na pilha.", "voz": "Enfie um ferro na pilha de composto. Dá pra segurar?"}],
+      [{"tela": "Quente demais? Hora de revirar.", "voz": "Quente demais pra segurar? Ótimo, ela está trabalhando. E é hora de revirar."}],
+      [{"tela": "Revirar põe ar lá dentro.", "voz": "Revirar coloca ar lá dentro e leva a beirada fria pro meio quente."}],
+      [{"tela": "Úmido na mão, sem escorrer.", "voz": "Aperte um punhado: tem que umedecer a mão, sem escorrer."}],
+      [{"tela": "Escuro e cheiro de terra de mato.", "voz": "Ficou escuro e com cheiro de terra de mato? Está pronto."}],
+      [{"tela": "Revirou? Mande um áudio.", "voz": "Revirou? Mande um áudio. Manejo Órg, seu caderno de campo, pelo WhatsApp."}]
+    ]
   }
 }

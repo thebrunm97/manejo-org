@@ -22,12 +22,19 @@ export const changelogData: ChangelogEntry[] = [
     {
         version: "0.34.1",
         date: "2026-12-28",
-        title: "Prévia do talhão no mapa antes de salvar",
-        description: "O desenho do novo talhão continua visível no satélite enquanto você escolhe nome e cores.",
+        title: "Página do lote de volta",
+        description: "Correção na página pública que mostra a origem do lote.",
         sections: [
+            {
+                type: "New",
+                items: ["Página inicial: vídeo de 41 segundos mostrando como usar, em \"Como funciona\".", "Página inicial: cinco exemplos de conversa no celular: plantio, colheita, tempo, saldo e lembrete."]
+            },
             {
                 type: "Fixes",
                 items: [
+                    "Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.",
+                    "Etiqueta do lote: dizia \"Certificação Ativa\" para todo mundo, mesmo sem certificado. Agora diz \"Origem registrada\".",
+                    "Painel: a data do dia voltou a ser escrita com minúsculas nos meses e dias da semana.",
                     "Mapa: o talhão recém-desenhado agora continua aparecendo no satélite (já com as cores escolhidas) enquanto o painel \"Novo Talhão\" está aberto, antes de clicar em Salvar."
                 ]
             }
@@ -50,13 +57,16 @@ export const changelogData: ChangelogEntry[] = [
             {
                 type: "Improvements",
                 items: [
+                    "Página de Novidades refeita com busca, filtros por tipo de atualização e seções recolhíveis, no mesmo visual limpo da tela de talhões.",
+                    "Visual do aplicativo unificado no padrão da tela de talhões: menu lateral, barra mobile, painel inicial, Diário de Campo, Financeiro, Planos de Manejo, entrada (Login/Cadastro), Perfil, Cooperativa, Rastreabilidade pública e área administrativa.",
                     "Quem chega pelo Instagram, TikTok ou Facebook é recebido com uma apresentação curta no WhatsApp e já começa o cadastro."
                 ]
             },
             {
                 type: "Fixes",
                 items: [
-                    "Dados da Propriedade: as alterações não eram salvas. Agora são."
+                    "Dados da Propriedade: as alterações não eram salvas. Agora são.",
+                    "Depois de uma atualização do site, abrir uma tela nova recarrega o aplicativo automaticamente em vez de mostrar a tela de erro."
                 ]
             }
         ]

@@ -2,11 +2,18 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
-## [0.34.1] - 2026-12-28 - "Prévia do talhão no mapa antes de salvar"
+## [0.34.1] - 2026-12-28 - "Página do lote de volta"
 
-O desenho do novo talhão continua visível no satélite enquanto você escolhe nome e cores.
+Correção na página pública que mostra a origem do lote.
+
+### ✨ Novidades
+* Página inicial: vídeo de 41 segundos mostrando como usar, em "Como funciona".
+* Página inicial: cinco exemplos de conversa no celular: plantio, colheita, tempo, saldo e lembrete.
 
 ### 🐛 Correções
+* Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.
+* Etiqueta do lote: dizia "Certificação Ativa" para todo mundo, mesmo sem certificado. Agora diz "Origem registrada".
+* Painel: a data do dia voltou a ser escrita com minúsculas nos meses e dias da semana.
 * Mapa: o talhão recém-desenhado agora continua aparecendo no satélite (já com as cores escolhidas) enquanto o painel "Novo Talhão" está aberto, antes de clicar em Salvar.
 
 ## [0.34.0] - 2026-12-27 - "Solo com a tabela do seu estado"
@@ -18,8 +25,13 @@ A comparação do solo agora usa o manual da região da propriedade.
 * Resumo semanal no WhatsApp: mande "quero resumo semanal" e receba todo sábado, às 8h, o que você anotou na semana. Para parar, mande "parar resumo".
 * Solo ideal por estado: São Paulo, Paraná, Rio Grande do Sul, Santa Catarina e estados do Cerrado, além de Minas Gerais, no aplicativo e no WhatsApp. Quando a cultura não está no manual do estado, o app avisa e usa a de Minas.
 
+### 🚀 Melhorias
+* Página de Novidades refeita com busca, filtros por tipo de atualização e seções recolhíveis, no mesmo visual limpo da tela de talhões.
+* Visual do aplicativo unificado no padrão da tela de talhões: menu lateral, barra mobile, painel inicial, Diário de Campo, Financeiro, Planos de Manejo, entrada (Login/Cadastro), Perfil, Cooperativa, Rastreabilidade pública e área administrativa.
+
 ### 🐛 Correções
 * Dados da Propriedade: as alterações não eram salvas. Agora são.
+* Depois de uma atualização do site, abrir uma tela nova recarrega o aplicativo automaticamente em vez de mostrar a tela de erro.
 
 ## [0.32.0] - 2026-12-26 - "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp"
 

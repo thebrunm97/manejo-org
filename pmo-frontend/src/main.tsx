@@ -29,6 +29,14 @@ import ErrorBoundary from './components/ErrorBoundary';
 
 // F17: banner de consentimento LGPD + gate do Session Replay
 import SessionReplayConsent from './components/SessionReplayConsent';
+import { tentarRecarregarPorModuloAntigo } from './utils/recarregarModuloAntigo';
+
+// Após um deploy novo, arquivos .js antigos somem do servidor; recarrega 1x.
+window.addEventListener('vite:preloadError', (event) => {
+    if (tentarRecarregarPorModuloAntigo()) {
+        event.preventDefault();
+    }
+});
 
 
 // Renderização da aplicação

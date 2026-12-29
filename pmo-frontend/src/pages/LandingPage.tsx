@@ -4,6 +4,7 @@ import { ArrowRight, CloudSun, Map as MapIcon, NotebookPen, Printer, Wallet } fr
 import { useAuth } from '../context/AuthContext';
 import ConversaDeExemplo from '../components/Landing/ConversaDeExemplo';
 import Simbolo from '../components/Landing/Simbolo';
+import VideoDemonstracao from '../components/Landing/VideoDemonstracao';
 
 // Tudo o que esta página promete precisa existir no app ou no bot.
 
@@ -46,16 +47,16 @@ const LandingPage: React.FC = () => {
             </header>
 
             <main>
-                <section className="max-w-6xl mx-auto px-6 py-12 lg:py-20 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+                <section className="max-w-6xl mx-auto px-6 py-12 lg:py-16 grid md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-2 gap-10 lg:gap-16 items-center">
                     <div>
                         <p className="font-semibold text-emerald-800 mb-4">Caderno de campo pelo WhatsApp</p>
-                        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold leading-[1.08] tracking-tight mb-6">
+                        <h1 className="text-4xl sm:text-5xl md:text-[2.75rem] lg:text-6xl font-serif font-bold leading-[1.08] tracking-tight mb-6">
                             Mandou no WhatsApp, está anotado.
                         </h1>
                         <p className="text-lg lg:text-xl leading-relaxed max-w-xl mb-8">
                             Diga o que plantou, aplicou ou colheu, por texto ou áudio. O ManejoORG organiza tudo no caderno de campo da sua produção orgânica.
                         </p>
-                        {chamada}
+                        <div className="flex justify-center">{chamada}</div>
                     </div>
                     <ConversaDeExemplo />
                 </section>
@@ -63,14 +64,20 @@ const LandingPage: React.FC = () => {
                 <section className="bg-white border-y border-agro-floresta/10">
                     <div className="max-w-6xl mx-auto px-6 py-14 lg:py-20">
                         <h2 className={`${titulo} mb-10`}>Como funciona</h2>
-                        <ol className="grid md:grid-cols-3 gap-8 md:gap-10">
-                            {PASSOS.map((p, i) => (
-                                <li key={p.titulo} className="border-t-2 border-emerald-700 pt-4">
-                                    <h3 className="text-xl font-bold mb-2">{i + 1}. {p.titulo}</h3>
-                                    <p className="text-lg leading-relaxed">{p.texto}</p>
-                                </li>
-                            ))}
-                        </ol>
+                        <div className="grid lg:grid-cols-[1.8fr_1fr] gap-10 lg:gap-12 items-center">
+                            <VideoDemonstracao />
+                            <div>
+                                <ol className="grid md:grid-cols-3 lg:grid-cols-1 gap-8 md:gap-10 lg:gap-8">
+                                    {PASSOS.map((p, i) => (
+                                        <li key={p.titulo} className="border-t-2 border-emerald-700 pt-4">
+                                            <h3 className="text-xl font-bold mb-2">{i + 1}. {p.titulo}</h3>
+                                            <p className="text-lg leading-relaxed">{p.texto}</p>
+                                        </li>
+                                    ))}
+                                </ol>
+                                <div className="mt-10 lg:mt-8">{chamada}</div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
