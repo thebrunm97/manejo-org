@@ -20,6 +20,20 @@ export const formatDate = (data: string) =>
 // Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.34.2",
+        date: "2026-12-29",
+        title: "Perfil mais organizado",
+        description: "Melhor aproveitamento de espaço na tela de Meu Perfil.",
+        sections: [
+            {
+                type: "Improvements",
+                items: [
+                    "Meu Perfil: faixa de identidade no topo, dados da conta e preferências do WhatsApp distribuídos em duas colunas equilibradas e barra de salvamento com aviso de alterações."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.34.1",
         date: "2026-12-28",
         title: "Página do lote de volta",
