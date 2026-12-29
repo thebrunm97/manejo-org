@@ -82,3 +82,13 @@ func TestBuildJudgePrompt_LevaResultadoEData(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildJudgePrompt_LevaAFotoAnterior(t *testing.T) {
+	com := buildJudgePrompt(JudgeRequest{UserInput: "É uma única planta", Foto: "cultura: alfafa"})
+	if !strings.Contains(com, "[FOTO MANDADA ANTES]:\ncultura: alfafa\n[PERGUNTA DO PRODUTOR]") {
+		t.Errorf("faltou a foto:\n%s", com)
+	}
+	if strings.Contains(buildJudgePrompt(JudgeRequest{UserInput: "oi"}), "[FOTO MANDADA ANTES]") {
+		t.Error("sem foto não há seção")
+	}
+}

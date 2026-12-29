@@ -352,6 +352,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				if len(gravaram) == 0 {
 					corpo = o.encurtar(ctx, corpo, userMessage, usedTools, &usage)
 				}
+				corpo = comAvisoSemBase(corpo, userMessage, resultados)
 				corpo = comSuspeita(corpo, userMessage, conversaAnterior...)
 				finalTexto = comFonte(corpo, comFonteDaJanelaMZ(corpo, fonte, resultados))
 				history[len(history)-1].Content = finalTexto
@@ -381,6 +382,8 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 						ToolsUsed:    usedTools,
 						ToolResults:  resultados,
 						Hoje:         utils.Agora(ctx).Format("02/01/2006 15:04"),
+						// "É uma única planta" não diz qual: a cultura veio da foto.
+						Foto: fotoRecente(conversaAnterior),
 					})
 					log.Printf("⏱️ [TRACING] Sub-passo: Output Judge: %v", time.Since(startJudge))
 					if !verdict.Approved {

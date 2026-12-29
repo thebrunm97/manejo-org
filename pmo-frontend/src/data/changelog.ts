@@ -20,6 +20,28 @@ export const formatDate = (data: string) =>
 // Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.35.0",
+        date: "2026-12-29",
+        title: "Foto no WhatsApp",
+        description: "O assistente lê fotos de nota, rótulo, colheita e planta.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Mande uma foto pelo WhatsApp: o assistente lê nota, rótulo, colheita, canteiro e planta com problema. Nada é salvo sem o seu SIM.",
+                    "Doações e apoios entram como receita, mesmo sem ser venda."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Depois de uma foto, a sua resposta não é mais barrada pela revisão automática.",
+                    "Em foto de planta com problema, a suspeita não vira certeza, e o assistente avisa quando não acha nada na base."
+                ]
+            }
+        ]
+    },
+    {
         version: "0.34.1",
         date: "2026-12-28",
         title: "Página do lote de volta",

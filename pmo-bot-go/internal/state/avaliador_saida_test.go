@@ -81,3 +81,19 @@ func TestPedidoDeConfirmacaoNaoPassaPeloAvaliador(t *testing.T) {
 		t.Errorf("avaliações=%d resposta=%q", len(juiz.pedidos), resp)
 	}
 }
+
+// "É uma única planta" foi barrado porque o avaliador não sabia que "alfafa" veio da foto.
+func TestAvaliadorRecebeAFotoDaConversa(t *testing.T) {
+	foto := "[Foto enviada. O bot leu:\nTIPO: PRODUCAO\ncultura: alfafa | cerca de 5 plantas\nfim da foto]"
+	juiz := &juizQueBarra{}
+	o := NewOrchestrator(&llmRoteirizado{respostas: []llm.RespostaAgnostica{{Texto: "Certo, uma planta de alfafa. Em que canteiro ela está?"}}}, nil, mcp.NewServer(nil, nil, nil, nil))
+	o.HITL, o.BusinessEvaluator, o.OutputJudge = nil, nil, juiz
+	conversa := []llm.MensagemAgnostica{{Role: llm.PapelUser, Content: foto}, {Role: llm.PapelAssistant, Content: "Onde elas estão?"}}
+	if _, _, _, _, _, err := o.ExecuteAgenticLoop(context.Background(), &supabase.Profile{ID: "u1", PmoAtivoID: 1, Telefone: "5534999990000"}, "DATABASE",
+		"É uma única planta", []llm.FerramentaAgnostica{{Name: "consultar_base_conhecimento"}}, conversa, mcp.NewLoopGuard(5), "", "", "", RouterResult{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(juiz.pedidos) != 1 || juiz.pedidos[0].Foto != foto {
+		t.Fatalf("o avaliador precisa da leitura da foto: %+v", juiz.pedidos)
+	}
+}

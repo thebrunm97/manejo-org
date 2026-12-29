@@ -2,6 +2,18 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.35.0] - 2026-12-29 - "Foto no WhatsApp"
+
+O assistente lê fotos de nota, rótulo, colheita e planta.
+
+### ✨ Novidades
+* Mande uma foto pelo WhatsApp: o assistente lê nota, rótulo, colheita, canteiro e planta com problema. Nada é salvo sem o seu SIM.
+* Doações e apoios entram como receita, mesmo sem ser venda.
+
+### 🐛 Correções
+* Depois de uma foto, a sua resposta não é mais barrada pela revisão automática.
+* Em foto de planta com problema, a suspeita não vira certeza, e o assistente avisa quando não acha nada na base.
+
 ## [0.34.1] - 2026-12-28 - "Página do lote de volta"
 
 Correção na página pública que mostra a origem do lote.
