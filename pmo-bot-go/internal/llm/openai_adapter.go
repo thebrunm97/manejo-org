@@ -345,6 +345,7 @@ func (a *OpenAIAdapter) DescribeImage(ctx context.Context, imageBytes []byte, mi
 		return "", a.cfg.Model,
 			fmt.Errorf("openai_adapter: DescribeImage: %w (ensure model supports vision)", err)
 	}
+	AnotarUso(ctx, int32(resp.Usage.PromptTokens), int32(resp.Usage.CompletionTokens))
 	if len(resp.Choices) == 0 {
 		return "", a.cfg.Model, fmt.Errorf("openai_adapter: DescribeImage: empty response")
 	}

@@ -23,6 +23,7 @@ type supabaseFalso struct {
 	pausado   bool
 	vistas    map[string]bool
 	mensagens int
+	perfil    string // resposta de /profiles; vazio é sem cadastro
 }
 
 func (s *supabaseFalso) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +41,8 @@ func (s *supabaseFalso) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `[{"id":"raw-1"}]`)
 	case strings.HasSuffix(r.URL.Path, "/get_bot_pause_status"):
 		fmt.Fprint(w, s.pausado)
+	case strings.HasSuffix(r.URL.Path, "/profiles") && s.perfil != "":
+		fmt.Fprint(w, s.perfil)
 	case strings.HasSuffix(r.URL.Path, "/messages"):
 		s.mensagens++
 		fmt.Fprint(w, `[]`)
@@ -49,14 +52,16 @@ func (s *supabaseFalso) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type filaFalsa struct {
-	mu  sync.Mutex
-	ids []string
+	mu   sync.Mutex
+	ids  []string
+	msgs []ports.IncomingEnvelope
 }
 
 func (f *filaFalsa) Enqueue(_ context.Context, m ports.IncomingEnvelope) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.ids = append(f.ids, m.ID)
+	f.msgs = append(f.msgs, m)
 	return nil
 }
 
@@ -195,7 +200,7 @@ func (c *canalFalso) Send(_ context.Context, e ports.OutboundEnvelope) error {
 	return nil
 }
 
-// Uma foto chegava pelos dois canais e era ignorada em silêncio.
+// Com a leitura desligada (FotosPorDia 0), a foto recebe um aviso, e só um.
 func TestFotoRecebeUmAvisoSo(t *testing.T) {
 	h, sb, fila := novoHandlerTeste(t, false)
 	canal := &canalFalso{}
@@ -215,5 +220,62 @@ func TestFotoRecebeUmAvisoSo(t *testing.T) {
 	}
 	if len(fila.ids) != 0 || sb.mensagens != 0 {
 		t.Errorf("foto não deveria ir para a IA nem ser gravada: %v, %d", fila.ids, sb.mensagens)
+	}
+}
+
+type limiteFixo struct{ resta int }
+
+func (l *limiteFixo) Allow(context.Context, string) (ports.RateLimitDecision, error) {
+	l.resta--
+	return ports.RateLimitDecision{Allowed: l.resta >= 0}, nil
+}
+
+func TestFotoSoVaiParaLeituraQuandoPode(t *testing.T) {
+	const comConta = `[{"id":"u1","telefone":"5534999990000"}]`
+	foto := func(id, legenda string) string {
+		return strings.Replace(corpoMensagem(id), `{"conversation":"oi"}`, `{"imageMessage":{"mimetype":"image/jpeg","caption":"`+legenda+`"}}`, 1)
+	}
+	casos := []struct {
+		nome, perfil, legenda string
+		cota                  int
+		naFila, comoFoto      bool
+		aviso                 string
+	}{
+		{"com conta", comConta, "", 1, true, true, ""},
+		{"sem conta", "", "", 1, false, false, "abrir fotos"},
+		{"sem conta, com legenda", "", "quero me cadastrar", 1, true, false, ""},
+		{"acima do limite", comConta, "", 0, false, false, "limite por dia"},
+		{"acima do limite, com legenda", comConta, "colhi 20 kg", 0, true, false, "limite por dia"},
+	}
+	for i, c := range casos {
+		h, sb, fila := novoHandlerTeste(t, false)
+		sb.perfil = c.perfil
+		h.cfg.FotosPorDia, h.cfg.FotoLimiter = 10, &limiteFixo{c.cota}
+		canal := &canalFalso{}
+		h.SetWhatsAppClient(canal)
+		postar(t, h, foto(fmt.Sprintf("leitura-%d", i), c.legenda))
+
+		if (len(fila.msgs) == 1) != c.naFila {
+			t.Errorf("%s: na fila %d", c.nome, len(fila.msgs))
+			continue
+		}
+		if c.naFila && (fila.msgs[0].IsImage != c.comoFoto || fila.msgs[0].Body != c.legenda) {
+			t.Errorf("%s: %+v", c.nome, fila.msgs[0])
+		}
+		if (c.aviso == "") != (len(canal.enviados) == 0) || (c.aviso != "" && !strings.Contains(canal.enviados[0].Text, c.aviso)) {
+			t.Errorf("%s: avisos %+v", c.nome, canal.enviados)
+		}
+	}
+}
+
+func TestFotoSemAceiteNaoVaiParaAIA(t *testing.T) {
+	t.Setenv("TERMOS_EXIGIR_ACEITE", "true")
+	h, sb, fila := novoHandlerTeste(t, false)
+	sb.perfil = `[{"id":"u1","telefone":"5534999990000"}]`
+	h.cfg.FotosPorDia = 10
+	h.SetWhatsAppClient(&canalFalso{})
+	postar(t, h, strings.Replace(corpoMensagem("aceite-1"), `{"conversation":"oi"}`, `{"imageMessage":{}}`, 1))
+	if len(fila.msgs) != 1 || fila.msgs[0].IsImage || fila.msgs[0].Body != "[foto]" {
+		t.Errorf("fila: %+v", fila.msgs)
 	}
 }

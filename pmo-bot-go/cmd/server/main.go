@@ -542,6 +542,8 @@ func main() {
 	var inboundLimiter ports.RateLimiter = ports.NoopRateLimiter{}
 	var warningLimiter ports.RateLimiter = ports.NoopRateLimiter{}
 	var authLimiter ports.RateLimiter = ports.NoopRateLimiter{}
+	var fotoLimiter ports.RateLimiter = ports.NoopRateLimiter{}
+	fotosPorDia := parseEnvInt("FOTOS_POR_DIA", 10) // 0 desliga a leitura de fotos
 	var memorySvc ports.MemoryCacheService
 	memoryCacheEnabled := os.Getenv("MEMORY_CACHE_ENABLED") != "false"
 	requireRedis := os.Getenv("RATE_LIMIT_REQUIRE_REDIS") == "true"
@@ -588,6 +590,8 @@ func main() {
 		limitPerMin := parseEnvInt("RATE_LIMIT_PER_MINUTE", 20)
 		inboundLimiter = redisstore.NewRateLimiter(redisClient, "ratelimit:phone", limitPerMin, time.Minute)
 		warningLimiter = redisstore.NewRateLimiter(redisClient, "ratelimit:warning", 1, 5*time.Minute)
+		// A chave já traz o dia; a janela só precisa durar mais que ele.
+		fotoLimiter = redisstore.NewRateLimiter(redisClient, "ratelimit:foto", max(fotosPorDia, 1), 48*time.Hour)
 		authLimiter = redisstore.NewRateLimiter(redisClient, "ratelimit:auth", 5, time.Minute)
 		log.Printf("✅ [RateLimit] Redis conectado — %d mensagens/min por telefone", limitPerMin)
 
@@ -731,6 +735,9 @@ func main() {
 				// transcrito e descartado — o que protege a privacidade e
 				// desprotege o produtor.
 				AudioVault: auditVault,
+				RegistrarFoto: func(from, modelo string, uso llm.UsoMetadados, duracao time.Duration) {
+					state.RegistrarLeituraFoto(sbClient, from, modelo, uso, duracao)
+				},
 			},
 			AI: queue.AIWorkerConfig{
 				Queue:             queueManager,
@@ -786,6 +793,8 @@ func main() {
 		FastRouterTimeoutMS:    parseEnvInt("FAST_ROUTER_TIMEOUT_MS", 3000),
 		InboundLimiter:         inboundLimiter,
 		WarningLimiter:         warningLimiter,
+		FotosPorDia:            fotosPorDia,
+		FotoLimiter:            fotoLimiter,
 		MemoryCache:            memorySvc,
 	})
 	handler.RegisterRoutes(r)

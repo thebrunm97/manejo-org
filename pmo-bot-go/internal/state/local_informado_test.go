@@ -96,3 +96,22 @@ func TestPedidoDeConfirmacaoDePlantioEManejo(t *testing.T) {
 		t.Errorf("o manejo tem local:\n%s", txt)
 	}
 }
+
+func TestCanteiroComoLocal(t *testing.T) {
+	for nome, c := range map[string]struct {
+		ferramenta string
+		args       map[string]interface{}
+		quer       interface{}
+	}{
+		"só o número":      {"registrar_manejo_campo", map[string]interface{}{"canteiro_numero": 3.0}, "Canteiro 3"},
+		"local vazio":      {"registrar_manejo_campo", map[string]interface{}{"canteiro_numero": 3.0, "talhao_nome": " "}, "Canteiro 3"},
+		"talhão e número":  {"registrar_manejo_campo", map[string]interface{}{"canteiro_numero": 3.0, "talhao_nome": "Horta"}, "Horta"},
+		"sem número":       {"registrar_manejo_campo", map[string]interface{}{"tipo_manejo": "Capina"}, nil},
+		"outra ferramenta": {"criar_canteiros", map[string]interface{}{"canteiro_numero": 3.0}, nil},
+	} {
+		canteiroComoLocal(llm.ChamadaFerramentaAgnostica{Nome: c.ferramenta, Args: c.args})
+		if got := c.args["talhao_nome"]; got != c.quer {
+			t.Errorf("%s: %v, esperado %v", nome, got, c.quer)
+		}
+	}
+}

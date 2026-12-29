@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/ports"
@@ -60,6 +61,10 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 		return admissao{status: admSemConteudo}
 	}
 
+	if payload.IsImage {
+		rawBody = ports.SemMiniatura(rawBody)
+	}
+
 	// --- Dedup: em memória e depois no banco (raw_payloads, o Cartório) ---
 	if msgID := payload.ID; msgID != "" {
 		if _, loaded := processedMu.LoadOrStore(msgID, time.Now()); loaded {
@@ -99,6 +104,8 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 			conteudo := payload.Body
 			if payload.MidiaSemSuporte != "" {
 				conteudo = "[enviou " + payload.MidiaSemSuporte + "]"
+			} else if payload.IsImage {
+				conteudo = strings.TrimSpace("[enviou uma foto] " + conteudo)
 			}
 			_ = h.cfg.SupabaseClient.InsertMessage(ctx, supabase.MessageInsert{
 				Phone:   payload.From,
@@ -146,6 +153,10 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 		telemetry.RateLimitDecisionsTotal.WithLabelValues("phone", "allowed").Inc()
 	}
 
+	if payload.IsImage && !h.admitirFoto(ctx, payload) {
+		return admissao{status: admSemConteudo}
+	}
+
 	// --- HITL: SIM/NÃO a uma aprovação ou rascunho pendente ---
 	if h.cfg.HITLController != nil && !payload.IsAudio && !payload.IsImage {
 		verdict := ClassifyHITLResponse(payload.Body)
@@ -180,6 +191,73 @@ func (h *Handler) admitirMensagem(ctx context.Context, payload *ports.IncomingEn
 	return admissao{status: admProcessada}
 }
 
+// admitirFoto decide, antes de gastar com a leitura, se a foto vai para a IA.
+// Quando não vai, a legenda segue como texto; sem legenda, a pessoa recebe o
+// motivo e a mensagem termina aqui (false).
+func (h *Handler) admitirFoto(ctx context.Context, payload *ports.IncomingEnvelope) bool {
+	from, motivo := payload.From, ""
+	if h.cfg.FotosPorDia <= 0 {
+		motivo = "desligada"
+	} else {
+		phone := h.telefoneDe(from)
+		var perfil *supabase.Profile
+		if h.cfg.SupabaseClient != nil {
+			perfil, _ = h.cfg.SupabaseClient.GetProfileByPhone(phone)
+		}
+		switch state.DestinoDaFoto(perfil, phone, h.cfg.HistoryManager) {
+		case state.FotoSemCadastro:
+			motivo = "sem_cadastro"
+		case state.FotoFaltaAceite:
+			// Segue como texto só para receber o pedido de aceite.
+			payload.IsImage = false
+			if payload.Body == "" {
+				payload.Body = "[foto]"
+			}
+			return true
+		case state.FotoNoMeioDeOutraConversa:
+			motivo = "outra_conversa"
+		default:
+			d, err := h.cfg.FotoLimiter.Allow(ctx, phone+":"+time.Now().In(utils.FusoDoTelefone(phone)).Format(time.DateOnly))
+			if err != nil {
+				// Ao contrário do limite de mensagens, este existe pelo custo.
+				slog.Warn("Limite de fotos indisponível — foto não lida", slog.String("error", err.Error()))
+				motivo = "limite_indisponivel"
+			} else if !d.Allowed {
+				motivo = "limite"
+			}
+		}
+	}
+	if motivo == "" {
+		return true
+	}
+
+	log.Printf("📷 [FOTO] Não lida: motivo=%s legenda=%t", motivo, payload.Body != "")
+	if payload.Body != "" {
+		payload.IsImage = false
+		if motivo == "limite" {
+			h.avisarFoto(ctx, from, motivo)
+		}
+		return true
+	}
+	h.avisarFoto(ctx, from, motivo)
+	return false
+}
+
+func (h *Handler) avisarFoto(ctx context.Context, from, motivo string) {
+	switch motivo {
+	case "limite":
+		h.avisarUmaVez(ctx, "foto:"+from, from, porPais(from,
+			fmt.Sprintf("Já li %d fotos suas hoje, que é o limite por dia. Amanhã leio mais.\n\nSe quiser registrar agora, me conte por texto ou áudio.", h.cfg.FotosPorDia),
+			fmt.Sprintf("Já li %d fotos suas hoje, que é o limite por dia. Amanhã leio mais.\n\nSe quiser registar agora, conte-me por texto ou áudio.", h.cfg.FotosPorDia)))
+	case "outra_conversa":
+		h.avisarUmaVez(ctx, "foto:"+from, from, porPais(from,
+			"Vamos terminar primeiro o que estamos fazendo: me responda por texto ou áudio. Depois mande a foto de novo que eu leio.",
+			"Vamos terminar primeiro o que estamos a fazer: responda-me por texto ou áudio. Depois envie a foto outra vez que eu leio."))
+	default:
+		h.avisarMidiaSemSuporte(ctx, from, "fotos")
+	}
+}
+
 func (h *Handler) esperaPonto(from string) bool {
 	return state.EsperaPontoBR(h.cfg.HistoryManager, h.telefoneDe(from))
 }
@@ -197,17 +275,20 @@ func (h *Handler) telefoneDe(from string) string {
 // chega como uma mensagem por foto. A chave é separada da dos avisos de
 // instabilidade, para um não calar o outro.
 func (h *Handler) avisarMidiaSemSuporte(ctx context.Context, from, midia string) {
+	h.avisarUmaVez(ctx, "midia:"+from, from, porPais(from,
+		fmt.Sprintf("Ainda não consigo abrir %s por aqui. 🙏\n\nMe conte por texto ou áudio o que você quer registrar ou perguntar.", midia),
+		fmt.Sprintf("Ainda não consigo abrir %s por aqui. 🙏\n\nConte-me por texto ou áudio o que quer registar ou perguntar.", midia)))
+}
+
+func (h *Handler) avisarUmaVez(ctx context.Context, chave, from, texto string) {
 	if h.cfg.WhatsAppClient == nil {
 		return
 	}
-	if d, err := h.cfg.WarningLimiter.Allow(ctx, "midia:"+from); err != nil || !d.Allowed {
+	if d, err := h.cfg.WarningLimiter.Allow(ctx, chave); err != nil || !d.Allowed {
 		return
 	}
-	texto := porPais(from,
-		fmt.Sprintf("Ainda não consigo abrir %s por aqui. 🙏\n\nMe conte por texto ou áudio o que você quer registrar ou perguntar.", midia),
-		fmt.Sprintf("Ainda não consigo abrir %s por aqui. 🙏\n\nConte-me por texto ou áudio o que quer registar ou perguntar.", midia))
 	if err := h.cfg.WhatsAppClient.Send(context.Background(), ports.OutboundEnvelope{To: from, Type: ports.OutboundTypeText, Text: texto}); err != nil {
-		log.Printf("⚠️ Falha ao avisar %s sobre mídia sem suporte: %v", from, err)
+		log.Printf("⚠️ Falha ao avisar %s sobre mídia: %v", from, err)
 	}
 }
 

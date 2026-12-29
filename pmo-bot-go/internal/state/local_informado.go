@@ -1,6 +1,7 @@
 package state
 
 import (
+	"fmt"
 	"log"
 	"regexp"
 	"strconv"
@@ -28,6 +29,20 @@ func removerLocalInventado(args map[string]interface{}, conversa []llm.MensagemA
 		}
 	}
 	limparLocal(args, falas)
+}
+
+// canteiroComoLocal põe "canteiro 3" no campo do local. No número solto, a
+// confirmação dizia "Local: não informado" e o caderno ficava sem o canteiro.
+func canteiroComoLocal(tc llm.ChamadaFerramentaAgnostica) {
+	n, ok := tc.Args["canteiro_numero"].(float64)
+	if tc.Nome != "registrar_manejo_campo" || !ok || n <= 0 {
+		return
+	}
+	if local, _ := tc.Args["talhao_nome"].(string); strings.TrimSpace(local) != "" {
+		return
+	}
+	tc.Args["talhao_nome"] = fmt.Sprintf("Canteiro %d", int(n))
+	delete(tc.Args, "canteiro_numero")
 }
 
 func limparLocal(v interface{}, falas [][]string) {

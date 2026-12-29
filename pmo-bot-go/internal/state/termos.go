@@ -97,7 +97,7 @@ func (cfg termosConfig) mensagemPedidoAceite(phone string) string {
 	return porPais(phone,
 		fmt.Sprintf(`📄 *Antes de continuar, preciso do seu aceite.*
 
-Para registrar seu manejo, o ManejoORG guarda o que você manda por aqui (texto, áudio e localização). Os áudios são transcritos e as mensagens são interpretadas por serviços de inteligência artificial de outras empresas. Seus dados não são vendidos, e você pode pedir para ver, corrigir ou apagar o que é seu.
+Para registrar seu manejo, o ManejoORG guarda o que você manda por aqui (texto, áudio, foto e localização). Os áudios são transcritos, e as fotos e mensagens são interpretadas por serviços de inteligência artificial de outras empresas. Seus dados não são vendidos, e você pode pedir para ver, corrigir ou apagar o que é seu.
 
 Termos de Uso: %s
 Política de Privacidade: %s
@@ -105,7 +105,7 @@ Política de Privacidade: %s
 Responda *ACEITO* para continuar.`, cfg.linkTermos(), cfg.linkPrivacidade()),
 		fmt.Sprintf(`📄 *Antes de continuar, preciso da sua aceitação.*
 
-Para registar o seu maneio, o ManejoORG guarda o que envia por aqui (texto, áudio e localização). Os áudios são transcritos e as mensagens são interpretadas por serviços de inteligência artificial de outras empresas. Os seus dados não são vendidos, e pode pedir para ver, corrigir ou apagar o que é seu.
+Para registar o seu maneio, o ManejoORG guarda o que envia por aqui (texto, áudio, foto e localização). Os áudios são transcritos, e as fotos e mensagens são interpretadas por serviços de inteligência artificial de outras empresas. Os seus dados não são vendidos, e pode pedir para ver, corrigir ou apagar o que é seu.
 
 Termos de Uso: %s
 Política de Privacidade: %s

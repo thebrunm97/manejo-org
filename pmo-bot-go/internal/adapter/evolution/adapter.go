@@ -257,10 +257,10 @@ func (a *EvolutionAdapter) SendTyping(ctx context.Context, _ ports.ChannelType, 
 	return a.SendPresence(ctx, to, "composing")
 }
 
-// DownloadAudio fetches the audio file from Evolution API and decodes it.
+// DownloadMedia fetches an audio or image file from Evolution API and decodes it.
 func (a *EvolutionAdapter) DownloadMedia(ctx context.Context, messageID string, rawPayload []byte) ([]byte, string, error) {
 	fullURL := fmt.Sprintf("%s/message/downloadmedia", a.BaseURL)
-	log.Printf("📥 [Evolution-Go] Solicitando download de áudio. URL: %s | MessageID: %s", fullURL, messageID)
+	log.Printf("📥 [Evolution-Go] Solicitando download de mídia. URL: %s | MessageID: %s", fullURL, messageID)
 
 	if len(rawPayload) == 0 {
 		return nil, "", errors.New("rawPayload is empty, cannot download media in Evolution-Go")
@@ -306,7 +306,7 @@ func (a *EvolutionAdapter) DownloadMedia(ctx context.Context, messageID string, 
 	}
 
 	if result.Data.Base64 == "" {
-		return nil, "", errors.New("evolution returned empty base64 for audio in data field")
+		return nil, "", errors.New("evolution returned empty base64 for media in data field")
 	}
 
 	// Simple base64 decode - Strip Data URL prefix if exists and extract mimeType
@@ -323,10 +323,10 @@ func (a *EvolutionAdapter) DownloadMedia(ctx context.Context, messageID string, 
 
 	data, err := base64.StdEncoding.DecodeString(base64Str)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to decode base64 audio data: %w", err)
+		return nil, "", fmt.Errorf("failed to decode base64 media data: %w", err)
 	}
 
-	log.Printf("✅ [Evolution-Go] Áudio baixado com sucesso: %d bytes", len(data))
+	log.Printf("✅ [Evolution-Go] Mídia baixada com sucesso: %d bytes", len(data))
 	return data, mimeType, nil
 }
 
@@ -820,6 +820,9 @@ func ParseWebhook(rawBody []byte) (*ports.IncomingEnvelope, error) {
 		ExtendedTextMessage struct {
 			Text string `json:"text"`
 		} `json:"extendedTextMessage"`
+		ImageMessage *struct {
+			Caption string `json:"caption"`
+		} `json:"imageMessage"`
 		AudioMessage interface{} `json:"audioMessage"`
 		PtvMessage   interface{} `json:"ptvMessage"`
 	}
@@ -831,6 +834,10 @@ func ParseWebhook(rawBody []byte) (*ports.IncomingEnvelope, error) {
 	body := internalMsg.Conversation
 	if body == "" && internalMsg.ExtendedTextMessage.Text != "" {
 		body = internalMsg.ExtendedTextMessage.Text
+	}
+	isImage := internalMsg.ImageMessage != nil
+	if isImage {
+		body = strings.TrimSpace(internalMsg.ImageMessage.Caption)
 	}
 
 	// Extract Sender/Chat correctly
@@ -874,10 +881,15 @@ func ParseWebhook(rawBody []byte) (*ports.IncomingEnvelope, error) {
 	}
 
 	var midia string
-	if body == "" && !isAudio {
+	if body == "" && !isAudio && !isImage {
 		var campos string
 		midia, campos = midiaSemSuporte(payload.Data.Message)
 		log.Printf("📎 [Evolution] Mensagem sem texto nem áudio (tipo: %s, campos: %s)", msgType, campos)
+	}
+
+	mensagem := []byte(payload.Data.Message)
+	if isImage {
+		mensagem = ports.SemMiniatura(mensagem)
 	}
 
 	return &ports.IncomingEnvelope{
@@ -890,9 +902,10 @@ func ParseWebhook(rawBody []byte) (*ports.IncomingEnvelope, error) {
 		Timestamp:               ts,
 		Type:                    msgType,
 		IsAudio:                 isAudio,
+		IsImage:                 isImage,
 		RespondWithAudio:        isAudio,
 		HasExplicitResponseMode: true,
-		RawPayload:              payload.Data.Message,
+		RawPayload:              mensagem,
 	}, nil
 }
 

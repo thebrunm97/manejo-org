@@ -173,6 +173,7 @@ func esperarAte(prazo time.Duration, cond func() bool) bool {
 type MockMessageSender struct {
 	mu       sync.Mutex
 	enviadas []string
+	foto     []byte // o que DownloadMedia devolve
 }
 
 func (m *MockMessageSender) Send(ctx context.Context, env ports.OutboundEnvelope) error {
@@ -187,7 +188,9 @@ func (m *MockMessageSender) SendTyping(ctx context.Context, channel ports.Channe
 }
 
 func (m *MockMessageSender) DownloadMedia(ctx context.Context, mediaID string, rawPayload []byte) ([]byte, string, error) {
-	return nil, "", nil
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.foto, "image/jpeg", nil
 }
 
 // Mensagens devolve uma cópia do que o bot enviou até agora, sem os avisos
@@ -251,6 +254,7 @@ func novoBotE2E(t *testing.T, client *supabase.Client) *botE2E {
 		MCPServer:      mcpServer,
 		WhatsAppClient: mock,
 		HistoryManager: history.NewManager(5*time.Minute, 10),
+		FotosPorDia:    10,
 	})
 
 	gin.SetMode(gin.TestMode)
@@ -273,6 +277,20 @@ func (b *botE2E) enviar(t *testing.T, texto string) {
 // enviarDe é enviar com outro remetente (ex.: o produtor de Moçambique).
 func (b *botE2E) enviarDe(t *testing.T, telefone, texto string) {
 	t.Helper()
+	b.enviarMensagem(t, telefone, map[string]interface{}{"conversation": texto})
+}
+
+// enviarFoto manda uma foto, com ou sem legenda, do produtor do fixture.
+func (b *botE2E) enviarFoto(t *testing.T, foto []byte, legenda string) {
+	t.Helper()
+	b.whatsapp.mu.Lock()
+	b.whatsapp.foto = foto
+	b.whatsapp.mu.Unlock()
+	b.enviarMensagem(t, TestPhone, map[string]interface{}{"imageMessage": map[string]interface{}{"mimetype": "image/jpeg", "caption": legenda}})
+}
+
+func (b *botE2E) enviarMensagem(t *testing.T, telefone string, mensagem map[string]interface{}) {
+	t.Helper()
 	payload := map[string]interface{}{
 		"event": "messages.upsert",
 		"data": map[string]interface{}{
@@ -283,7 +301,7 @@ func (b *botE2E) enviarDe(t *testing.T, telefone, texto string) {
 				"IsFromMe": false,
 				"Type":     "text",
 			},
-			"message": map[string]interface{}{"conversation": texto},
+			"message": mensagem,
 		},
 	}
 	body, _ := json.Marshal(payload)

@@ -57,7 +57,7 @@ func msgAjuda(phone string, comAudio, ajudante bool) string {
 
 `+formato+`
 
-Pode escrever ou mandar áudio, do seu jeito.`, `*Posso ajudar a:*
+Pode escrever, mandar áudio ou foto (nota, rótulo, colheita, praga).`, `*Posso ajudar a:*
 
 📝 *Registar:* "fiz a sementeira de milho, 5 kg"
 📋 *Consultar:* "o que semeei este mês?"
@@ -67,7 +67,7 @@ Pode escrever ou mandar áudio, do seu jeito.`, `*Posso ajudar a:*
 
 `+formato+`
 
-Pode escrever ou enviar áudio, à sua maneira.`)
+Pode escrever, enviar áudio ou foto (factura, rótulo, colheita, praga).`)
 	if !ajudante && !ehTelefoneMZ(phone) {
 		texto += "\n\n📋 Para preencher o plano de manejo comigo, mande *plano de manejo*."
 	}
