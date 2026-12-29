@@ -95,6 +95,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 	var feitos, resultados []string
 	var rascunho string
 	corrigir := false
+	corrigirBase := false
 	effectiveModel := o.LLM.ModelName()
 
 	conversaAnterior := history
@@ -143,7 +144,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			resp.Texto = textoNadaSalvo
 		}
 		corpo, fonte := separarFonte(resp.Texto, nil)
-		resp.Texto = comFonte(o.encurtar(ctx, corpo, userMessage, nil, &usage), fonte)
+		corpo = o.encurtar(ctx, corpo, userMessage, nil, &usage)
+		corpo = comSuspeita(corpo, userMessage, conversaAnterior...)
+		resp.Texto = comFonte(corpo, fonte)
 
 		history = append(history, llm.MensagemAgnostica{
 			Role:    llm.PapelAssistant,
@@ -227,6 +230,9 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 			tools = todas // pode ter faltado justamente a ferramenta do registro
 			// Sem o "resuma os resultados" do BuildTurnHistory: não há resultados.
 			currentHistory = append(slices.Clone(history), llm.MensagemAgnostica{Role: llm.PapelSystem, Content: avisoSucessoFalso})
+		} else if corrigirBase {
+			corrigirBase = false
+			currentHistory = append(slices.Clone(history), llm.MensagemAgnostica{Role: llm.PapelSystem, Content: avisoConsultarBase})
 		} else if i > 0 {
 			currentHistory = promptManager.BuildTurnHistory(history)
 		}
@@ -307,6 +313,11 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				textoDoBot = true
 				history[len(history)-1].Content = finalTexto
 				o.guardarConfirmacoes(ctx, profile, l)
+			} else if len(gravaram) == 0 && i == 0 && faltaBaseNaFoto(userMessage, usedTools, tools) {
+				log.Printf("telemetry event=foto_planta_sem_base intent=%s turno=%d", loopIntent, i+1)
+				corrigirBase = true
+				history = history[:len(history)-1]
+				continue
 			} else if len(gravaram) == 0 && anunciaGravacao(finalTexto, len(usedTools) > 0) {
 				// Só no primeiro turno: depois dele não sobra volta para a IA
 				// chamar a ferramenta e ainda responder.
@@ -341,7 +352,7 @@ func (o *Orchestrator) ExecuteAgenticLoop(ctx context.Context, profile *supabase
 				if len(gravaram) == 0 {
 					corpo = o.encurtar(ctx, corpo, userMessage, usedTools, &usage)
 				}
-				corpo = comSuspeita(corpo, userMessage)
+				corpo = comSuspeita(corpo, userMessage, conversaAnterior...)
 				finalTexto = comFonte(corpo, comFonteDaJanelaMZ(corpo, fonte, resultados))
 				history[len(history)-1].Content = finalTexto
 			}

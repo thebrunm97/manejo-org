@@ -101,11 +101,18 @@ func TextoBalanco(phone string, ano int, mes *int, b balancoIA) string {
 	return sb.String()
 }
 
-// Categorias de despesa que a IA pode escolher: os nomes da tabela
+// Categorias de despesa e receita que a IA pode escolher: os nomes da tabela
 // categorias_financeiras, que o painel também mostra.
-const categoriaInsumos, categoriaOutros = "Insumos", "Outros"
+const (
+	categoriaInsumos        = "Insumos"
+	categoriaOutros         = "Outros"
+	categoriaOutrasReceitas = "Outras Receitas"
+)
 
-var categoriasDespesa = []string{"Máquinas e Equipamentos", "Manutenção", "Mão de Obra", "Logística/Frete", "Energia/Água", categoriaInsumos, categoriaOutros}
+var (
+	categoriasDespesa = []string{"Máquinas e Equipamentos", "Manutenção", "Mão de Obra", "Logística/Frete", "Energia/Água", categoriaInsumos, categoriaOutros}
+	categoriasReceita = []string{categoriaOutrasReceitas, "Venda de Produção"}
+)
 
 // handleRegistrarDespesa processes the tool call to register a financial expense.
 func (s *Server) handleRegistrarDespesa(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
@@ -115,6 +122,7 @@ func (s *Server) handleRegistrarDespesa(ctx context.Context, args map[string]int
 	}
 
 	descricao, _ := args["descricao"].(string)
+	descricao = strings.TrimSpace(descricao)
 	if descricao == "" {
 		return nil, fmt.Errorf("descricao é obrigatória")
 	}
@@ -135,13 +143,17 @@ func (s *Server) handleRegistrarDespesa(ctx context.Context, args map[string]int
 	}
 
 	payload := map[string]interface{}{
-		"propriedade_id":     tenant.PropriedadeID,
-		"categoria_id":       categoriaID,
-		"tipo":               "DESPESA",
-		"valor_total":        valorTotalFloat,
-		"fornecedor_cliente": descricao,
-		"user_id":            tenant.UserID,
-		"pmo_id":             tenant.PmoID,
+		"propriedade_id": tenant.PropriedadeID,
+		"categoria_id":   categoriaID,
+		"tipo":           "DESPESA",
+		"valor_total":    valorTotalFloat,
+		"observacao":     descricao,
+		"user_id":        tenant.UserID,
+		"pmo_id":         tenant.PmoID,
+	}
+
+	if fornecedor, ok := args["fornecedor"].(string); ok && strings.TrimSpace(fornecedor) != "" {
+		payload["fornecedor_cliente"] = strings.TrimSpace(fornecedor)
 	}
 
 	if data, ok := args["data"].(string); ok && data != "" {
@@ -161,4 +173,60 @@ func (s *Server) handleRegistrarDespesa(ctx context.Context, args map[string]int
 
 	log.Printf("✅ [MCP] Despesa de %s %.2f registrada com sucesso", utils.MoedaSimbolo(), valorTotalFloat)
 	return fmt.Sprintf("Despesa registrada com sucesso no valor de %s %.2f (Categoria: %s).", utils.MoedaSimbolo(), valorTotalFloat, categoriaNome), nil
+}
+
+// handleRegistrarReceita registra uma entrada financeira que não é venda de
+// colheita (doação, apoio, patrocínio, subvenção, reembolso).
+func (s *Server) handleRegistrarReceita(ctx context.Context, args map[string]interface{}, tenant TenantCtx) (interface{}, error) {
+	valorTotalFloat, err := parseArgToFloat(args["valor_total"])
+	if err != nil || valorTotalFloat <= 0 {
+		return nil, fmt.Errorf("O valor da receita não foi informado. Pergunte ao utilizador.")
+	}
+
+	descricao, _ := args["descricao"].(string)
+	descricao = strings.TrimSpace(descricao)
+	if descricao == "" {
+		return nil, fmt.Errorf("descricao é obrigatória")
+	}
+
+	categoriaNome, _ := args["categoria_nome"].(string)
+	if categoriaNome == "" {
+		categoriaNome = categoriaOutrasReceitas
+	}
+
+	categoriaID, err := s.supabase.GetCategoriaFinanceiraByName(categoriaNome, "RECEITA")
+	if err != nil {
+		categoriaNome = categoriaOutrasReceitas
+		categoriaID, err = s.supabase.GetCategoriaFinanceiraByName(categoriaOutrasReceitas, "RECEITA")
+		if err != nil {
+			return nil, fmt.Errorf("falha ao buscar categoria de receita: %w", err)
+		}
+	}
+
+	payload := map[string]interface{}{
+		"propriedade_id": tenant.PropriedadeID,
+		"categoria_id":   categoriaID,
+		"tipo":           "RECEITA",
+		"valor_total":    valorTotalFloat,
+		"observacao":     descricao,
+		"user_id":        tenant.UserID,
+		"pmo_id":         tenant.PmoID,
+	}
+
+	if origem, ok := args["origem"].(string); ok && strings.TrimSpace(origem) != "" {
+		payload["fornecedor_cliente"] = strings.TrimSpace(origem)
+	}
+
+	if data, ok := args["data"].(string); ok && data != "" {
+		payload["data_competencia"] = data
+	}
+
+	_, err = s.supabase.RegistrarTransacaoComRateioRPC(ctx, payload)
+	if err != nil {
+		log.Printf("❌ [MCP] Erro ao registrar receita: %v", err)
+		return nil, fmt.Errorf("erro ao registrar receita no banco de dados: %w", err)
+	}
+
+	log.Printf("✅ [MCP] Receita de %s %.2f registrada com sucesso", utils.MoedaSimbolo(), valorTotalFloat)
+	return fmt.Sprintf("Receita registrada com sucesso no valor de %s %.2f (Categoria: %s).", utils.MoedaSimbolo(), valorTotalFloat, categoriaNome), nil
 }

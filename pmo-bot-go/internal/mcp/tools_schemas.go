@@ -74,8 +74,17 @@ type RegistrarDespesaSchema struct {
 	Descricao     string  `json:"descricao" validate:"required"`
 	ValorTotal    float64 `json:"valor_total" validate:"required"`
 	CategoriaNome string  `json:"categoria_nome" validate:"required"`
+	Fornecedor    string  `json:"fornecedor"`  // Opcional
 	Data          string  `json:"data"`        // YYYY-MM-DD
 	TalhaoNome    string  `json:"talhao_nome"` // Opcional
+}
+
+type RegistrarReceitaSchema struct {
+	Descricao     string  `json:"descricao" validate:"required"`
+	ValorTotal    float64 `json:"valor_total" validate:"required"`
+	Origem        string  `json:"origem"`         // Quem pagou ou doou (opcional)
+	CategoriaNome string  `json:"categoria_nome"` // Opcional (padrão: Outras Receitas)
+	Data          string  `json:"data"`           // YYYY-MM-DD
 }
 
 

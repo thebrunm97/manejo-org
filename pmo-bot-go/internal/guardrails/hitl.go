@@ -89,14 +89,18 @@ func RequiresHITL(phone, toolName string, rawArgs map[string]interface{}) (bool,
 
 	// Rule 1: Financial Threshold (limites do país, ver limites_pais.go)
 	switch toolName {
-	case "registrar_despesa", "registrar_transacao":
+	case "registrar_despesa", "registrar_receita", "registrar_transacao":
 		val := parseArgFloat(rawArgs, "valor_total", "valor")
 		desc := parseArgString(rawArgs, "descricao", "item", "categoria_nome")
+		rotulo := "Despesa"
+		if toolName == "registrar_receita" {
+			rotulo = "Receita"
+		}
 		if val > lim.Confirmar {
-			return true, fmt.Sprintf("Despesa de %s (%s)", formatarDinheiro(val, moeda), desc)
+			return true, fmt.Sprintf("%s de %s (%s)", rotulo, formatarDinheiro(val, moeda), desc)
 		}
 		if desc == "" && val > 0 {
-			return true, fmt.Sprintf("Despesa de %s", formatarDinheiro(val, moeda))
+			return true, fmt.Sprintf("%s de %s", rotulo, formatarDinheiro(val, moeda))
 		}
 
 	case "registrar_compra_insumo":
@@ -601,7 +605,7 @@ var ordemCampos = []string{
 	"produto", "item", "produto_insumo", "produto_manejo", "descricao", "cultura", "especies", "nome", "tipo", "tipo_limpeza", "produto_utilizado",
 	"#quantidade", "#dose", "dosagem",
 	"valor_total", "valor", "valor_pago", "valor_unitario", "preco",
-	"fornecedor", "cliente", "comprador", "data_compra", "data_venda", "data",
+	"fornecedor", "origem", "cliente", "comprador", "data_compra", "data_venda", "data",
 	"categoria_nome", "nota_fiscal", "…",
 	"observacao", "observacoes", "canteiro_numero", "talhao_nome", "talhao",
 }

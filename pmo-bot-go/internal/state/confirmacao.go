@@ -131,6 +131,7 @@ var campoDaData = map[string]string{
 	"registrar_colheita":           "data",
 	"registrar_venda":              "data",
 	"registrar_despesa":            "data",
+	"registrar_receita":            "data",
 	"registrar_plantio":            "data",
 	"RegistrarPlantio":             "data",
 	"registrar_manejo_campo":       "data",

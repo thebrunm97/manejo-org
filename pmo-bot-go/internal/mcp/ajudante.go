@@ -21,6 +21,7 @@ var ferramentasDoAjudante = map[string]bool{
 	"registrar_compra_insumo":      true,
 	"registrar_venda":              true,
 	"registrar_despesa":            true,
+	"registrar_receita":            true,
 
 	"consultar_registros":            true,
 	"consultar_avicultura":           true,
