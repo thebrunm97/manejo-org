@@ -2,6 +2,13 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.34.2] - 2026-12-29 - "Perfil mais organizado"
+
+Melhor aproveitamento de espaço na tela de Meu Perfil.
+
+### 🚀 Melhorias
+* Meu Perfil: faixa de identidade no topo, dados da conta e preferências do WhatsApp distribuídos em duas colunas equilibradas e barra de salvamento com aviso de alterações.
+
 ## [0.34.1] - 2026-12-28 - "Página do lote de volta"
 
 Correção na página pública que mostra a origem do lote.
