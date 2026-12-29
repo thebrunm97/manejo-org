@@ -30,6 +30,7 @@ A comparação do solo agora usa o manual da região da propriedade.
 
 ### 🐛 Correções
 * Dados da Propriedade: as alterações não eram salvas. Agora são.
+* Depois de uma atualização do site, abrir uma tela nova recarrega o aplicativo automaticamente em vez de mostrar a tela de erro.
 
 ## [0.32.0] - 2026-12-26 - "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp"
 

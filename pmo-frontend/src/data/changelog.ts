@@ -64,7 +64,8 @@ export const changelogData: ChangelogEntry[] = [
             {
                 type: "Fixes",
                 items: [
-                    "Dados da Propriedade: as alterações não eram salvas. Agora são."
+                    "Dados da Propriedade: as alterações não eram salvas. Agora são.",
+                    "Depois de uma atualização do site, abrir uma tela nova recarrega o aplicativo automaticamente em vez de mostrar a tela de erro."
                 ]
             }
         ]
