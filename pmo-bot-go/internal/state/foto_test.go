@@ -64,9 +64,10 @@ func TestFotoRespondida(t *testing.T) {
 		quer     bool
 	}{
 		"responde":         {"canteiro 3", []llm.MensagemAgnostica{msg(llm.PapelUser, lavoura), pergunta}, true},
+		"responde nota":    {"ambas", []llm.MensagemAgnostica{msg(llm.PapelUser, ports.TextoDaFoto("TIPO: NOTA", "")), msg(llm.PapelAssistant, "É entrada ou despesa?")}, true},
 		"nova foto":        {lavoura, []llm.MensagemAgnostica{msg(llm.PapelUser, lavoura), pergunta}, false},
 		"bot não pergunta": {"ok", []llm.MensagemAgnostica{msg(llm.PapelUser, lavoura), msg(llm.PapelAssistant, "Anotado.")}, false},
-		"era nota":         {"canteiro 3", []llm.MensagemAgnostica{msg(llm.PapelUser, ports.TextoDaFoto("TIPO: NOTA", "")), pergunta}, false},
+		"era outro":        {"canteiro 3", []llm.MensagemAgnostica{msg(llm.PapelUser, ports.TextoDaFoto("TIPO: OUTRO", "")), pergunta}, false},
 		"sem foto":         {"canteiro 3", []llm.MensagemAgnostica{msg(llm.PapelUser, "plantei"), pergunta}, false},
 		"sem conversa":     {"canteiro 3", nil, false},
 	} {
@@ -104,6 +105,43 @@ func TestComSuspeita(t *testing.T) {
 			t.Errorf("aviso fora de planta doente (%q): %q", m, got)
 		}
 	}
+
+	// Pergunta se a planta da foto está saudável também leva aviso de incerteza.
+	producao := ports.TextoDaFoto("TIPO: PRODUCAO\nalfafa em vaso, sem sinais", "")
+	conversa := []llm.MensagemAgnostica{
+		{Role: llm.PapelUser, Content: producao},
+		{Role: llm.PapelAssistant, Content: "Vejo alfafa em vaso. Quer registrar?"},
+	}
+	respSaude := "Não vi manchas nem pragas nas folhas."
+	if got := comSuspeita(respSaude, "Ela está saudável?", conversa...); got != respSaude+"\n\n"+avisoAvaliacaoFoto {
+		t.Errorf("pergunta de saúde sem aviso: %q", got)
+	}
+	if got := comSuspeita(respSaude, ports.TextoDaFoto("TIPO: PRODUCAO\nalfafa", "ela está saudável?")); got != respSaude+"\n\n"+avisoAvaliacaoFoto {
+		t.Errorf("legenda perguntando saúde sem aviso: %q", got)
+	}
+	if got := comSuspeita("Ok, anoto no canteiro 3.", "canteiro 3", conversa...); got != "Ok, anoto no canteiro 3." {
+		t.Errorf("aviso indevido ao informar canteiro: %q", got)
+	}
+}
+
+func TestFaltaBaseNaFoto(t *testing.T) {
+	planta := ports.TextoDaFoto("TIPO: PLANTA\nmanchas nas folhas", "")
+	producao := ports.TextoDaFoto("TIPO: PRODUCAO\nalfafa", "")
+	comBase := []llm.FerramentaAgnostica{{Name: "consultar_base_conhecimento"}}
+	semBase := []llm.FerramentaAgnostica{{Name: "registrar_manejo_campo"}}
+
+	if !faltaBaseNaFoto(planta, nil, comBase) {
+		t.Error("esperava exigir consulta à base em foto TIPO: PLANTA sem uso de ferramenta")
+	}
+	if faltaBaseNaFoto(planta, []string{"consultar_base_conhecimento"}, comBase) {
+		t.Error("não deveria exigir de novo depois de consultar a base")
+	}
+	if faltaBaseNaFoto(planta, nil, semBase) {
+		t.Error("não deveria exigir se a ferramenta não está disponível")
+	}
+	if faltaBaseNaFoto(producao, nil, comBase) {
+		t.Error("não deveria exigir em foto TIPO: PRODUCAO")
+	}
 }
 
 func ferramentasReais() []llm.FerramentaAgnostica {
@@ -124,7 +162,7 @@ func TestFerramentasComFoto(t *testing.T) {
 			t.Errorf("%s liberada pelo texto da foto", f)
 		}
 	}
-	for _, f := range []string{"registrar_compra_insumo", "registrar_despesa"} {
+	for _, f := range []string{"registrar_compra_insumo", "registrar_despesa", "registrar_receita"} {
 		if !tem(so, f) {
 			t.Errorf("falta %s para nota", f)
 		}

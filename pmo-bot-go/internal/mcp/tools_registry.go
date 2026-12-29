@@ -576,6 +576,10 @@ func (s *Server) InitializeTools() {
 						"enum":        categoriasDespesa,
 						"description": "'Máquinas e Equipamentos': COMPRA de máquina, veículo, implemento, equipamento ou ferramenta. 'Manutenção': conserto, peça ou revisão do que ele já tem. 'Mão de Obra': diária, salário, serviço. Nenhuma serve: 'Outros'.",
 					},
+					"fornecedor": map[string]interface{}{
+						"type":        "string",
+						"description": "Nome de quem recebeu o pagamento ou emitiu a nota (ex: Posto Central, Oficina do João). Opcional; não repita a descrição aqui.",
+					},
 					"data": map[string]interface{}{
 						"type":        "string",
 						"description": "Data da despesa no formato YYYY-MM-DD. Opcional.",
@@ -594,6 +598,46 @@ func (s *Server) InitializeTools() {
 			RequiresConfirmation: true,
 		},
 		Handler: s.handleRegistrarDespesa,
+	})
+
+	s.RegisterTool(Tool{
+		Definition: llm.FerramentaAgnostica{
+			Name:        "registrar_receita",
+			Description: "Registra uma entrada financeira que NÃO é venda de produto colhido: doação, apoio, patrocínio, subvenção, prêmio ou reembolso. Entra só no financeiro. Para venda de colheita, use registrar_venda. IMPORTANTE: você PRECISA do valor_total e da descricao.",
+			Parameters: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"descricao": map[string]interface{}{
+						"type":        "string",
+						"description": "Motivo da entrada (ex: Doação para combustível, apoio financeiro para a horta).",
+					},
+					"valor_total": map[string]interface{}{
+						"type":        "number",
+						"description": "Valor total recebido.",
+					},
+					"origem": map[string]interface{}{
+						"type":        "string",
+						"description": "Quem fez a doação, apoio ou pagamento (ex: ADUFU, cooperativa, prefeitura). Opcional.",
+					},
+					"categoria_nome": map[string]interface{}{
+						"type":        "string",
+						"enum":        categoriasReceita,
+						"description": "Categoria da receita. Use 'Outras Receitas' para doações, apoios, patrocínios e reembolsos.",
+					},
+					"data": map[string]interface{}{
+						"type":        "string",
+						"description": "Data da receita no formato YYYY-MM-DD. Opcional.",
+					},
+				},
+				"required": []string{"descricao", "valor_total"},
+			},
+		},
+		Category: CategoryDBWrite,
+		Options: &ToolOptions{
+			Schema:               &RegistrarReceitaSchema{},
+			RequiresConfirmation: true,
+		},
+		Handler: s.handleRegistrarReceita,
 	})
 
 	s.RegisterTool(Tool{

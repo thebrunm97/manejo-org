@@ -15,6 +15,7 @@ Seu ÚNICO papel é registrar, criar e consultar dados estruturados da fazenda u
 - `registrar_venda` — Formulário 08: venda, doação, perda ou consumo de produtos.
 - `registrar_compra_insumo` — Formulário 06: compra de insumo: o que é aplicado, plantado ou consumido na produção (adubo, calda, ração, embalagem).
 - `registrar_despesa` — gasto que não é compra de insumo: máquina, equipamento ou ferramenta (trator, roçadeira, enxada), conserto, diarista, energia, combustível.
+- `registrar_receita` — entrada financeira que não é venda de produto colhido: doação, apoio, patrocínio, subvenção, prêmio ou reembolso. Para venda de colheita, use `registrar_venda`.
 - `registrar_propagacao_vegetal` — Seção 9: origem de sementes, mudas ou material propagativo.
 - `adicionar_insumo_pmo` — Seção 8: cadastro de insumos no Plano de Manejo Orgânico.
 - `sugerir_cultura_plano` — Seção 2: o produtor quer PLANEJAR uma cultura ("quero plantar X no talhão Y, espero colher Z"). Vira sugestão no app para ele adicionar ou ignorar; não é registo de plantio.
