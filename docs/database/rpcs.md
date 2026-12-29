@@ -20,13 +20,31 @@ Especializada para o Formulário 06 (Aquisição).
 
 ### `rpc_registrar_operacao_campo`
 Função polimórfica que lida com operações técnicas específicas.
-- **Tipos de Operação:** `Limpeza`, `Propagacao`, `Manejo`, `Compostagem`.
+- **Tipos de Operação:** `Limpeza`, `Propagacao`, `Plantio`, `Manejo`, `Compostagem`, `Colheita`, `Venda`, `Avicultura`.
+- **Local:** `talhao_nome` é o que o produtor disse ("Talhão 1, canteiro 3"). `talhao_id` e `canteiro_ids` saem de `resolver_local_do_caderno`; o texto fica sempre em `talhao_canteiro`.
+- **Financeiro:** com `valor_total`, chama `lancar_caderno_no_financeiro`.
 - **Diferencial:** Aceita uma estrutura JSON flexível para `detalhes_arg`, permitindo campos específicos para cada tipo de tarefa (ex: temperatura da pilha de compostagem).
 - **Propagacao / Plantio:** `sistema_organico` no payload é `true`, `false` ou ausente. Ausente grava vazio ("não informado"); a modalidade do talhão não é usada (DT-175).
 - **Compostagem:** grava só no `caderno_campo`, com os mesmos campos do app em `detalhes_tecnicos` (`acao`, `n_pilha`, `ingredientes`, `temperatura`). `acao`: `Nova Pilha`, `Revirada`, `Temperatura`, `Agua` ou `Uso`. A pilha não precisa ter sido cadastrada antes.
 - **Hardening (Zero-Trust):** Inclui validação server-side via `is_chemical_input`. Esta função consulta a tabela `insumos_proibidos` dinamicamente. Se o talhão for `ORGANICO` ou `TRANSICAO`, a função bloqueia sumariamente qualquer insumo que conste na blacklist química, retornando um erro `P0001` (Raise Exception).
 
 ---
+
+### `create_caderno_registro(p_payload)`, `update_caderno_registro(p_id, p_payload)` e `delete_caderno_registro(p_id)`
+Registros feitos no app, pelo gateway Go. Só o dono grava.
+- Preenchem `talhao_id` e `canteiro_ids` a partir do texto em `talhao_canteiro` e chamam `lancar_caderno_no_financeiro`.
+- Na edição, o financeiro só é refeito quando muda valor, tipo, data, comprador, nota, local ou destinação.
+- Para tirar um valor na edição, mande `valor_total: null`; um campo ausente fica como estava.
+
+### `lancar_caderno_no_financeiro(p_registro_id, p_local_mudou)`
+**Função interna.** Deixa o lançamento igual ao registro do caderno: cria, acerta ou retira. É a única regra de categoria para bot e app.
+- Venda e saída ou abate de aves são `RECEITA`; o resto é `DESPESA` (colheita em Mão de Obra; plantio, manejo e compras em Insumos).
+- Sem valor, registro cancelado, e venda com destinação de doação, consumo, perda ou processamento: não há lançamento.
+- Vários talhões dividem o valor em partes iguais. Sem talhão conhecido, vale para a propriedade toda.
+- Não mexe em lançamento ligado a mais de um registro, nem na categoria e na situação do pagamento que o produtor ajustou.
+
+### `resolver_local_do_caderno(p_propriedade_id, p_pmo_id, p_texto)`
+**Função interna.** Texto livre -> `talhao_ids` e `canteiro_ids` cadastrados na propriedade. Ambíguo ou desconhecido fica de fora: "Canteiro 3", com dois talhões que têm um, não escolhe nenhum.
 
 ### `dono_para_registro`
 **Função interna das RPCs acima e de `rpc_registrar_transacao_com_rateio` (ADR-012).** Recebe PMO, propriedade e a pessoa que falou com o bot, e devolve o dono do dado. Recusa com `42501` quem não é o dono nem ajudante ativo daquela propriedade.
@@ -194,6 +212,20 @@ Item de semente ou muda da seção 9 do plano. Com `id` (uuid) no payload, repet
 
 ### `toggle_bot_pause(p_phone text, p_paused boolean)` e `get_bot_pause_status(p_phone text)`
 Pausam o bot para um telefone (Monitor ao Vivo). Só a administração pausa e consulta; o bot consulta com a chave de serviço. Sem login, ninguém executa.
+
+### `salvar_plano(p_id bigint, p_dados jsonb, p_secoes jsonb, p_base jsonb)`
+Como o aplicativo salva um plano existente, pelo gateway Go. `p_dados` aceita `nome_identificador` e `status`; `p_secoes` são só as seções alteradas, e `p_base` as mesmas seções como foram lidas. Devolve `{"status":"salvo"}` ou, se alguma mudou no servidor desde a leitura, `{"status":"conflito","secoes":{...}}` com a versão do servidor, sem gravar nada. `update_pmo`, que regrava o plano inteiro, fica para versões antigas do aplicativo.
+- **Exemplo:** `SELECT public.salvar_plano(1, '{"status":"RASCUNHO"}', '{"secao_16_sac":{}}', '{}');`
+
+### `plano_para_conversa(p_pmo_id bigint, p_pessoa uuid)`
+Só o bot (`service_role`), e só para a pessoa dona do plano. Devolve o que a conversa do plano de manejo precisa: `nome`, `secoes` (11, 12, 14, 15 e 16), `rascunho` e `caderno` (contagens do último ano e até 5 compradores, para sugerir respostas).
+
+### `guardar_rascunho_do_plano(p_pmo_id bigint, p_pessoa uuid, p_conteudo jsonb)`
+Só o bot. Guarda em `plano_rascunhos` as respostas ainda não confirmadas, para continuar outro dia. O rascunho some quando uma seção é salva.
+
+### `salvar_secao_do_plano(p_pmo_id bigint, p_pessoa uuid, p_secao text, p_campos jsonb, p_visto jsonb)`
+Só o bot. Grava em `pmos.form_data` apenas os campos enviados de uma seção; o resto do plano não muda. `p_visto` é a seção como foi lida: se um dos campos mudou desde então, nada é gravado e a resposta é `{"status":"mudou"}`.
+- **Exemplo:** `SELECT public.salvar_secao_do_plano(1, '<uuid>', 'secao_16_sac', '{"formas_reclamacoes_criticas":{"formas_reclamacoes_criticas":"Na feira"}}', NULL);`
 
 ---
 

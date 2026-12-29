@@ -1,6 +1,7 @@
 // src/components/ErrorBoundary.tsx — Zero MUI
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { ehErroDeModuloAntigo, tentarRecarregarPorModuloAntigo } from '../utils/recarregarModuloAntigo';
 
 interface ErrorBoundaryProps {
     children: ReactNode;
@@ -24,6 +25,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     }
 
     componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+        if (ehErroDeModuloAntigo(error) && tentarRecarregarPorModuloAntigo()) {
+            return;
+        }
+
         console.error('Boundary Name:', this.props.name || 'Root');
         console.error('Error Message:', error.message);
         console.error('Error Stack:', error.stack);

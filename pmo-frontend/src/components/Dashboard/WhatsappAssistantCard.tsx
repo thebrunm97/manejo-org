@@ -94,23 +94,23 @@ const WhatsappAssistantCard: React.FC<WhatsappAssistantCardProps> = ({
   };
 
   if (isLoading) {
-    return <div className="h-full bg-white rounded-3xl animate-pulse border border-slate-200 shadow-sm" />;
+    return <div className="h-full bg-stone-200/60 rounded-2xl animate-pulse border border-stone-200" />;
   }
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col h-full transition-all duration-300 hover:shadow-xl group">
+    <div className="bg-white rounded-2xl border border-stone-200 p-5 lg:p-6 flex flex-col h-full transition-colors hover:border-stone-400">
       {/* Cabeçalho */}
-      <div className="flex flex-col gap-4">
+      <div data-guia="whatsapp" className="flex flex-col gap-4">
         <div className="flex justify-between items-start">
           <div className={cn(
-            "p-3 rounded-2xl transition-colors duration-300",
-            isConnected ? "bg-green-50 text-green-600" : "bg-slate-50 text-slate-400"
+            "p-2.5 rounded-xl border transition-colors",
+            isConnected ? "bg-emerald-50 border-emerald-200/70 text-emerald-700" : "bg-stone-100 border-stone-200 text-stone-500"
           )}>
-            <Smartphone size={24} />
+            <Smartphone size={22} />
           </div>
           
           <div className={cn(
-            "flex items-center gap-2 px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300",
+            "flex items-center gap-2 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider",
             config.color
           )}>
             <div className="relative flex items-center justify-center">
@@ -124,10 +124,10 @@ const WhatsappAssistantCard: React.FC<WhatsappAssistantCardProps> = ({
         </div>
 
         <div>
-          <h4 className="text-xl font-black text-slate-950 leading-tight">
+          <h4 className="font-outfit text-xl font-bold text-stone-900 leading-tight">
             Assistente de I.A.
           </h4>
-          <p className="text-sm font-bold text-slate-700 mt-1">
+          <p className="text-sm font-medium text-stone-600 mt-1">
             {formatarTelefone(telefone) || "Vincule seu WhatsApp"}
           </p>
         </div>
@@ -135,10 +135,10 @@ const WhatsappAssistantCard: React.FC<WhatsappAssistantCardProps> = ({
 
       {/* Mini-Feed de Atividades */}
       {isConnected && (
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Atividade Recente</span>
-            {isFeedLoading && <Loader2 size={10} className="animate-spin text-slate-300" />}
+            <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Atividade Recente</span>
+            {isFeedLoading && <Loader2 size={12} className="animate-spin text-stone-400" />}
           </div>
           
           <div className="flex flex-col gap-2.5">
@@ -146,15 +146,15 @@ const WhatsappAssistantCard: React.FC<WhatsappAssistantCardProps> = ({
               (activities || []).map((act) => {
                 const actConfig = getActivityConfig(act.tipo);
                 return (
-                  <div key={act.id} className="flex items-start gap-3 group/item">
-                    <div className={cn("mt-1 p-1 rounded-md bg-slate-50 transition-colors group-hover/item:bg-white", actConfig.color)}>
+                  <div key={act.id} className="flex items-start gap-3">
+                    <div className={cn("mt-0.5 p-1 rounded-md bg-stone-100", actConfig.color)}>
                       {actConfig.icon}
                     </div>
-                    <div className="flex-1 min-w-0 border-l border-slate-100 pl-3">
-                      <p className="text-[11px] font-semibold text-slate-900 truncate">
+                    <div className="flex-1 min-w-0 border-l border-stone-200 pl-3">
+                      <p className="text-xs font-semibold text-stone-900 truncate">
                         {act.descricao}
                       </p>
-                      <p className="text-[10px] font-bold text-slate-600">
+                      <p className="text-[11px] font-medium text-stone-500">
                         {actConfig.label} • {formatRelativeTime(act.created_at)}
                       </p>
                     </div>
@@ -162,7 +162,7 @@ const WhatsappAssistantCard: React.FC<WhatsappAssistantCardProps> = ({
                 );
               })
             ) : (
-              <p className="text-[11px] font-semibold text-slate-400 italic py-1">
+              <p className="text-xs font-medium text-stone-500 italic py-1">
                 Aguardando sua primeira interação via WhatsApp.
               </p>
             )}
@@ -171,27 +171,27 @@ const WhatsappAssistantCard: React.FC<WhatsappAssistantCardProps> = ({
       )}
 
       {/* Action Section */}
-      <div className="mt-auto pt-6">
+      <div className="mt-auto pt-5">
         {!isConnected ? (
           <button
             onClick={onConnect}
-            className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-bold shadow-lg shadow-green-600/20 transition-all active:scale-95 group-hover:-translate-y-1"
+            className="w-full min-h-11 flex items-center justify-center gap-2 px-5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-sm font-semibold transition-colors"
           >
-            <Link size={18} />
+            <Link size={17} />
             Conectar WhatsApp
           </button>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <button
               onClick={handleSpeakWithAssistant}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-bold shadow-lg shadow-slate-900/10 transition-all active:scale-95 group-hover:-translate-y-1"
+              className="w-full min-h-11 flex items-center justify-center gap-2 px-5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-sm font-semibold transition-colors"
             >
-              <MessageCircle size={18} />
+              <MessageCircle size={17} />
               Falar com Assistente
             </button>
             <button
               onClick={onUnlink}
-              className="w-full py-2 text-[11px] font-bold text-slate-400 hover:text-red-500 transition-colors uppercase tracking-widest"
+              className="w-full min-h-10 py-1.5 text-xs font-semibold text-stone-500 hover:text-red-700 transition-colors"
             >
               Desconectar Conta
             </button>

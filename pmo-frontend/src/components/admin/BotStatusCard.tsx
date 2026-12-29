@@ -82,7 +82,7 @@ const BotStatusCard: React.FC<BotStatusCardProps> = ({ botStatus, onStatusUpdate
     return (
         <div
             className={cn(
-                'bg-white rounded-[2.5rem] p-8 border border-agro-ouro/10 shadow-sm transition-all duration-700 animate-in fade-in slide-in-from-bottom-4 group relative overflow-hidden',
+                'bg-white rounded-2xl md:rounded-[2.5rem] p-4 md:p-8 border border-agro-ouro/10 shadow-sm transition-all duration-700 animate-in fade-in slide-in-from-bottom-4 group relative overflow-hidden',
                 config?.borderColor
             )}
         >
@@ -92,7 +92,7 @@ const BotStatusCard: React.FC<BotStatusCardProps> = ({ botStatus, onStatusUpdate
             </div>
 
             {/* Header Row */}
-            <div className="flex items-center justify-between mb-8 relative z-10">
+            <div className="flex items-center justify-between mb-4 md:mb-8 relative z-10">
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-agro-floresta/40 font-sans">
                     Monitoramento da Orquestração
                 </span>
@@ -112,7 +112,7 @@ const BotStatusCard: React.FC<BotStatusCardProps> = ({ botStatus, onStatusUpdate
             </div>
 
             {/* Status Display */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 mb-8 relative z-10">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 md:gap-6 mb-4 md:mb-8 relative z-10">
                 {/* Status Pill */}
                 <div
                     className={cn(
@@ -178,7 +178,7 @@ const BotStatusCard: React.FC<BotStatusCardProps> = ({ botStatus, onStatusUpdate
                     <div className="flex items-center gap-3 px-4 py-3 bg-rose-50/80 rounded-2xl border border-rose-100 shadow-sm animate-pulse-slow">
                         <AlertTriangle size={16} className="text-rose-600" />
                         <span className="text-[10px] font-black text-rose-600 uppercase tracking-widest">
-                            Incident Alert: Latency spike detected in heartbeat signal
+                            O bot não dá sinal há algum tempo
                         </span>
                     </div>
                 )}

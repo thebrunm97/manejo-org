@@ -80,6 +80,7 @@ const MapLayersPanel: React.FC<MapLayersPanelProps> = ({
             <button
                 onClick={onToggle}
                 aria-label="Camadas do mapa"
+                data-guia="mapa-camadas"
                 aria-expanded={open}
                 className={cn(
                     'w-11 h-11 rounded-full flex items-center justify-center transition-all pointer-events-auto',

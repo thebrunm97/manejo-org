@@ -190,6 +190,7 @@ const parteJaSalva = "✅ Já salvei a outra parte do que você mandou."
 // a confirmação avisa que o registro vai sem local.
 var campoDoLocal = map[string]string{
 	"registrar_colheita":     "talhao",
+	"registrar_venda":        "talhao",
 	"registrar_plantio":      "talhao_nome",
 	"RegistrarPlantio":       "talhao_nome",
 	"registrar_manejo_campo": "talhao_nome",

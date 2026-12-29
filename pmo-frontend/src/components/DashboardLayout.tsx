@@ -1,11 +1,12 @@
 // src/components/DashboardLayout.tsx
 
-import React, { useState, ReactNode } from 'react';
+import React, { useEffect, useState, ReactNode } from 'react';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 import { useAuth } from '../context/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { cn } from '../utils/cn';
+import { EVENTO_MENU_DO_GUIA } from './Common/passosDoGuia';
 
 interface DashboardLayoutProps {
     children: ReactNode;
@@ -18,12 +19,18 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
 
     const isMapView = location.pathname === '/mapa';
 
+    useEffect(() => {
+        const aoPedirMenu = (e: Event) => setMobileOpen((e as CustomEvent<boolean>).detail);
+        window.addEventListener(EVENTO_MENU_DO_GUIA, aoPedirMenu);
+        return () => window.removeEventListener(EVENTO_MENU_DO_GUIA, aoPedirMenu);
+    }, []);
+
     const handleDrawerToggle = () => {
         setMobileOpen(!mobileOpen);
     };
 
     return (
-        <div className="flex h-screen w-full bg-slate-100 overflow-hidden relative">
+        <div className="flex h-dvh w-full bg-slate-50 overflow-hidden relative">
             {/* Sidebar with Z-Index Shield */}
             <div className="z-[100] relative md:flex shrink-0">
                 <Sidebar
@@ -35,9 +42,9 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
             </div>
 
             {/* Main Content Area */}
-            <div className="flex-1 flex flex-col min-w-0 w-full overflow-hidden relative bg-slate-100">
-                {/* Navbar with Z-Index Shield */}
-                <Navbar onMenuClick={handleDrawerToggle} className="z-[100]" />
+            <div className="flex-1 flex flex-col min-w-0 w-full overflow-hidden relative bg-slate-50">
+                {/* Abaixo das janelas (z-50 em diante): acima delas, cortava o topo de cada uma. */}
+                <Navbar onMenuClick={handleDrawerToggle} className="relative z-40" />
 
                 {/*
                  * FENCE KEY: propertyContextKey changes whenever the user switches farms.
@@ -50,12 +57,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
                         "flex-1 w-full relative scroll-smooth",
                         isMapView
                             ? "p-0 overflow-hidden"
-                            : "p-4 md:p-6 overflow-y-auto overflow-x-hidden"
+                            : "p-3 md:p-6 overflow-y-auto overflow-x-hidden"
                     )}
                 >
                     <div className={cn(
                         "w-full h-full box-border",
-                        isMapView ? "h-full w-full" : "max-w-7xl mx-auto px-2 sm:px-4"
+                        isMapView ? "h-full w-full" : "max-w-7xl mx-auto sm:px-4"
                     )}>
                         {children}
                     </div>

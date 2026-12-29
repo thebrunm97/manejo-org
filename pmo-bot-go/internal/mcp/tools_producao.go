@@ -95,6 +95,8 @@ func (s *Server) handleRegistrarVenda(ctx context.Context, args map[string]inter
 		"quantidade_valor":    qtd,
 		"quantidade_unidade":  unidade,
 		"fornecedor":          cliente,
+		"talhao_nome":         sanitize(args["talhao"]),
+		"nota_fiscal":         sanitize(args["nota_fiscal"]),
 		"destinacao":          sanitize(args["destinacao"]),
 		"valor_unitario":      valorUnit,
 		"observacao_original": fmt.Sprintf("Venda de %s para %s registrada via MCP Tool.", produto, cliente),

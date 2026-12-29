@@ -84,7 +84,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({
                     <div className="space-y-2 mb-8 w-full">
                         <h2 className="text-3xl font-black text-slate-900 tracking-tighter uppercase">{cultura}</h2>
                         <div className="flex items-center justify-center gap-2">
-                            <span className="px-3 py-1 bg-emerald-100 text-emerald-700 text-[10px] font-black rounded-lg uppercase">Certificação Ativa</span>
+                            <span className="px-3 py-1 bg-emerald-100 text-emerald-700 text-[10px] font-black rounded-lg uppercase print:hidden">Origem registrada</span>
                             <span className="px-3 py-1 bg-slate-100 text-slate-600 text-[10px] font-black rounded-lg uppercase">Lote: {codigoLote}</span>
                         </div>
                     </div>
@@ -118,7 +118,7 @@ const QRCodeModal: React.FC<QRCodeModalProps> = ({
                 {/* Footer Insight (Hidden on Print) */}
                 <div className="p-6 bg-slate-50 border-t border-slate-100 print:hidden text-center">
                     <p className="text-[10px] text-slate-400 font-bold leading-relaxed uppercase tracking-widest">
-                        O QR Code acima redireciona para a página pública de auditoria da sua colheita.
+                        O QR Code acima redireciona para a página pública com a origem da sua colheita.
                     </p>
                 </div>
             </div>

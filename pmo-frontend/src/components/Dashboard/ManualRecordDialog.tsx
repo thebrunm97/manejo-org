@@ -173,6 +173,9 @@ const ManualRecordDialog: React.FC<ManualRecordDialogProps> = ({
             talhao_canteiro: draft.locais && draft.locais.length > 0 ? draft.locais.join('; ') : undefined
         };
 
+        // Local apagado na edição: null limpa no banco; ausente, ficaria o antigo.
+        if (isEditMode && !payloadBase.talhao_canteiro) (payloadBase as any).talhao_canteiro = null;
+
         // Inject talhao_id if available (handled as any since it's not in the BaseRegistro type but accepted by API)
         if ((draft as any).talhaoId) {
             (payloadBase as any).talhao_id = Number((draft as any).talhaoId);
@@ -321,6 +324,7 @@ const ManualRecordDialog: React.FC<ManualRecordDialogProps> = ({
                             formData={vendasDraft}
                             updateForm={updateDraft}
                             errors={errors}
+                            onOpenLocation={() => setOpenLocation(true)}
                         />
                     )}
 

@@ -40,6 +40,10 @@ export function useManualRecordSave({
         try {
             let finalPayload: CadernoEntry | null = null;
             const d = draft;
+            // Na edição, vazio tem de ir como null: um campo ausente fica como estava
+            // no banco, e o valor apagado continuaria no financeiro.
+            const semValor = isEditMode ? null : undefined;
+            const valorTotal = d.valor_total ?? semValor;
 
             if (activeTab === 'plantio') {
                 // As chaves são as do PlantioDraft (qtdPlantio, unidadePlantio,
@@ -54,7 +58,7 @@ export function useManualRecordSave({
                     produto: d.produto,
                     quantidade_valor: qtd,
                     quantidade_unidade: d.unidadePlantio,
-                    valor_total: d.valor_total ?? undefined,
+                    valor_total: valorTotal,
                     detalhes_tecnicos: {
                         metodo_propagacao: d.metodoPropagacao,
                         qtd_utilizada: qtd,
@@ -96,7 +100,7 @@ export function useManualRecordSave({
                     ...payloadBase,
                     tipo_atividade: ActivityType.MANEJO,
                     produto: produtoRef || d.produto,
-                    valor_total: d.valor_total ?? undefined,
+                    valor_total: valorTotal,
                     detalhes_tecnicos: detalhes
                 } as CadernoEntry;
             }
@@ -114,7 +118,7 @@ export function useManualRecordSave({
                     tipo_atividade: ActivityType.COLHEITA,
                     quantidade_valor: parseFloat(d.qtdColheita) || 0,
                     quantidade_unidade: d.unidadeColheita,
-                    valor_total: d.valor_total ?? undefined,
+                    valor_total: valorTotal,
                     detalhes_tecnicos: detalhes,
                     houve_descartes: d.houveDescartes,
                     qtd_descartes: d.houveDescartes ? (parseFloat(d.qtdDescartes) || 0) : undefined,
@@ -153,7 +157,7 @@ export function useManualRecordSave({
                     quantidade_unidade: d.unidade,
                     fornecedor: d.cliente,
                     nota_fiscal: d.nf,
-                    valor_total: d.valor_total ?? undefined,
+                    valor_total: d.destinacao === 'venda' ? valorTotal : semValor,
                     detalhes_tecnicos: detalhes
                 } as CadernoEntry;
             }
@@ -166,7 +170,7 @@ export function useManualRecordSave({
                     quantidade_unidade: d.quantidade ? d.unidade : null,
                     fornecedor: d.fornecedor,
                     nota_fiscal: d.nfRecibo,
-                    valor_total: d.valor_total ?? undefined,
+                    valor_total: valorTotal,
                     detalhes_tecnicos: { tipo_registro: 'compra' }
                 } as CadernoEntry;
             }

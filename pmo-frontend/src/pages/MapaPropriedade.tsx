@@ -7,6 +7,7 @@ import PropertyMap from '../components/PropertyMap/PropertyMap';
 import TalhaoDetailsDrawer from '../components/PropertyMap/TalhaoDetailsDrawer';
 import { locationService } from '../services/locationService';
 import { Talhao } from '../domain/geo/geoTypes';
+import { isPlanoSemente } from '../utils/limitesCultivo';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { cn } from '../utils/cn';
 
@@ -17,6 +18,7 @@ const MapaPropriedade: React.FC = () => {
     const [selectedTalhao, setSelectedTalhao] = useState<Talhao | null>(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isEditingPolygon, setIsEditingPolygon] = useState(false);
+    const [isDrawingMode, setIsDrawingMode] = useState(false);
     const [loading, setLoading] = useState(true);
     // O spinner de tela cheia é só da PRIMEIRA carga. Antes, toda recarga da
     // lista (depois de editar um talhão, criar um canteiro, excluir algo) ligava
@@ -76,8 +78,11 @@ const MapaPropriedade: React.FC = () => {
 
     const handleHideDrawer = () => {
         setIsDrawerOpen(false);
-        setIsEditingPolygon(true);
         setViewMode('mapa');
+        // Sem área ainda não há pontos para arrastar: é desenhar do zero, para este
+        // mesmo talhão (ele continua selecionado).
+        if (selectedTalhao?.geometry) setIsEditingPolygon(true);
+        else setIsDrawingMode(true);
     };
 
     const handleDeleteTalhao = async (id: number | string) => {
@@ -167,10 +172,10 @@ const MapaPropriedade: React.FC = () => {
             {/* TOGGLE CROQUI/SATÉLITE CENTRALIZADO (Hard Removal on Mobile for Immersive Map) */}
             {(!isMobile || viewMode !== 'mapa') && (
                 <div className={cn(
-                    "absolute md:top-6 top-auto bottom-8 left-1/2 -translate-x-1/2 z-[1000] w-max transition-all duration-300",
+                    "absolute top-4 md:top-6 left-1/2 -translate-x-1/2 z-[1000] w-max transition-all duration-300",
                     viewMode === 'mapa' ? "md:opacity-100 opacity-0 pointer-events-none md:pointer-events-auto" : "opacity-100"
                 )}>
-                    <div className="flex bg-white/95 backdrop-blur-md p-1.5 rounded-full shadow-2xl border border-white/20 ring-1 ring-black/5 select-none">
+                    <div data-guia="mapa-visao" className="flex bg-white/95 backdrop-blur-md p-1.5 rounded-full shadow-2xl border border-white/20 ring-1 ring-black/5 select-none">
                         <button
                             onClick={() => setViewMode('croqui')}
                             className={cn(
@@ -215,6 +220,8 @@ const MapaPropriedade: React.FC = () => {
                     isDrawerOpen={isDrawerOpen}
                     isEditingPolygon={isEditingPolygon}
                     setIsEditingPolygon={setIsEditingPolygon}
+                    isDrawingMode={isDrawingMode}
+                    setIsDrawingMode={setIsDrawingMode}
                     pmoId={profile?.pmo_ativo_id}
                     onZonalNDVI={setNdviPorTalhao}
                     centerCoords={currentPropriedade?.latitude && currentPropriedade?.longitude ? {
@@ -230,6 +237,9 @@ const MapaPropriedade: React.FC = () => {
                     open={isDrawerOpen}
                     onClose={handleCloseDrawer}
                     onEditMap={handleHideDrawer}
+                    podeLerLaudo={!isPlanoSemente(profile)}
+                    uf={currentPropriedade?.uf}
+                    pais={currentPropriedade?.pais}
                     talhao={selectedTalhao}
                     onDeleteCanteiro={handleDeleteCanteiro}
                     onUpdateCanteiro={handleUpdateCanteiro}

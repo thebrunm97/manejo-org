@@ -133,7 +133,7 @@ const BotSuggestionsPanel: React.FC<BotSuggestionsPanelProps> = ({ sectionId, on
                                 {hasAlert && (
                                     <div className="flex items-center gap-1 mt-1 text-sm font-bold text-amber-800">
                                         <AlertTriangle size={14} className="shrink-0" />
-                                        <span className="truncate">{data.alerta_conformidade}</span>
+                                        <span className="min-w-0 break-words">{data.alerta_conformidade}</span>
                                     </div>
                                 )}
                                 {!hasAlert && (
@@ -149,7 +149,7 @@ const BotSuggestionsPanel: React.FC<BotSuggestionsPanelProps> = ({ sectionId, on
                             <button
                                 type="button"
                                 onClick={() => handleIgnore(s.id)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                                className="inline-flex items-center flex-1 sm:flex-none justify-center gap-1 min-h-11 px-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
                             >
                                 <X size={14} />
                                 Ignorar
@@ -157,13 +157,13 @@ const BotSuggestionsPanel: React.FC<BotSuggestionsPanelProps> = ({ sectionId, on
                             <button
                                 type="button"
                                 onClick={() => handleApplyWrapper(s)}
-                                className={`inline-flex items-center gap-1 px-4 py-1.5 text-xs font-bold text-white rounded-md shadow-sm transition-all active:scale-95 ${hasAlert
+                                className={`inline-flex items-center flex-1 sm:flex-none justify-center gap-1 min-h-11 px-4 text-sm font-semibold whitespace-nowrap text-white rounded-md shadow-sm transition-all active:scale-95 ${hasAlert
                                     ? 'bg-amber-600 hover:bg-amber-700'
                                     : 'bg-blue-600 hover:bg-blue-700'
                                     }`}
                             >
                                 <Plus size={14} />
-                                Adicionar à Tabela
+                                Adicionar
                             </button>
                         </div>
                     </div>

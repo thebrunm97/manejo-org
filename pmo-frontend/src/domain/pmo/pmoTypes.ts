@@ -327,6 +327,8 @@ export interface SaveResult {
     errorCode?: string;
     errorStatus?: number;
     isOffline?: boolean;
+    /** Seções que mudaram no servidor desde que o plano foi aberto, como estão lá. Nada foi salvo. */
+    conflito?: Record<string, unknown>;
 }
 
 /**
@@ -442,4 +444,7 @@ export interface Propriedade {
     endereco_cadastral?: string;
     latitude?: number;
     longitude?: number;
+    cidade?: string | null;
+    uf?: string | null;
+    pais?: string | null;
 }

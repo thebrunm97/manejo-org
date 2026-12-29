@@ -68,6 +68,9 @@ Pode escrever, mandar áudio ou foto (nota, rótulo, colheita, praga).`, `*Posso
 `+formato+`
 
 Pode escrever, enviar áudio ou foto (factura, rótulo, colheita, praga).`)
+	if !ajudante && !ehTelefoneMZ(phone) {
+		texto += "\n\n📋 Para preencher o plano de manejo comigo, mande *plano de manejo*."
+	}
 	if ajudante {
 		texto += porPais(phone, "\n\nO que você anotar vai para o caderno do sítio em que você ajuda.",
 			"\n\nO que registar vai para o caderno da machamba onde ajuda.")

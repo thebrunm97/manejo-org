@@ -64,8 +64,8 @@ const Secao18: React.FC<Secao18Props> = ({ data, onSectionChange }) => {
                 <h3 className="text-lg font-semibold text-gray-800 mb-3">Adicionar Novo Documento</h3>
                 {!currentAsset ? (
                     <div className="flex flex-col sm:flex-row gap-3 my-3">
-                        <button onClick={() => selectImage('camera')} className="flex-1 flex items-center justify-center gap-2 py-5 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-green-400 hover:text-green-600 transition-colors"><Camera size={20} />Adicionar Foto</button>
-                        <button onClick={selectDocument} className="flex-1 flex items-center justify-center gap-2 py-5 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-green-400 hover:text-green-600 transition-colors"><Paperclip size={20} />Anexar Documento</button>
+                        <button type="button" onClick={() => selectImage('camera')} className="flex-1 flex items-center justify-center gap-2 py-5 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-green-400 hover:text-green-600 transition-colors"><Camera size={20} />Adicionar Foto</button>
+                        <button type="button" onClick={selectDocument} className="flex-1 flex items-center justify-center gap-2 py-5 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-green-400 hover:text-green-600 transition-colors"><Paperclip size={20} />Anexar Documento</button>
                     </div>
                 ) : (
                     <div className="border border-gray-200 rounded-lg bg-gray-50 p-4 my-3">
@@ -80,8 +80,8 @@ const Secao18: React.FC<Secao18Props> = ({ data, onSectionChange }) => {
                         </div>
                         {uploadError && <div className="mt-3 p-2 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">{uploadError}</div>}
                         <div className="flex justify-end gap-2 mt-4">
-                            <button onClick={handleCancel} disabled={isUploading} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-md disabled:opacity-50">Cancelar</button>
-                            <button onClick={handleConfirmUpload} disabled={isUploading || !docName.trim()} className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed">{isUploading && <Loader2 size={16} className="animate-spin" />}{isUploading ? 'Enviando...' : 'Salvar Anexo'}</button>
+                            <button type="button" onClick={handleCancel} disabled={isUploading} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-md disabled:opacity-50">Cancelar</button>
+                            <button type="button" onClick={handleConfirmUpload} disabled={isUploading || !docName.trim()} className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed">{isUploading && <Loader2 size={16} className="animate-spin" />}{isUploading ? 'Enviando...' : 'Salvar Anexo'}</button>
                         </div>
                     </div>
                 )}

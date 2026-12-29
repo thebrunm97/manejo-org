@@ -131,14 +131,14 @@ export const PlaygroundHistory: React.FC = () => {
                         <div key={exp.id} className="bg-white/80 backdrop-blur-md border border-agro-ouro/20 rounded-2xl shadow-sm overflow-hidden transition-all duration-200 hover:border-agro-ouro/40">
                             {/* Card Header (Clickable) */}
                             <div 
-                                className="p-5 cursor-pointer flex items-center justify-between group"
+                                className="p-4 md:p-5 cursor-pointer flex items-center justify-between group"
                                 onClick={() => toggleExpand(exp.id)}
                             >
-                                <div className="flex-1">
-                                    <h4 className="font-bold text-agro-floresta text-base line-clamp-1 group-hover:text-green-700 transition-colors">
+                                <div className="min-w-0 flex-1">
+                                    <h4 className="font-bold text-agro-floresta text-base line-clamp-2 md:line-clamp-1 group-hover:text-green-700 transition-colors">
                                         "{exp.query_text}"
                                     </h4>
-                                    <div className="flex items-center gap-4 mt-2">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
                                         <span className="text-xs text-agro-floresta/50 font-mono">
                                             {new Date(exp.created_at).toLocaleString('pt-BR')}
                                         </span>

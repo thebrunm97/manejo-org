@@ -64,4 +64,6 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_SECRET }}
           OPENROUTER_MODEL: google/gemini-3.1-flash-lite
           MEDIR_FOTOS: ${{ inputs.medir_fotos && 'true' || '' }}
-        run: go test -v -tags=e2e ${MEDIR_FOTOS:+-run=TestMedirLeituraDeFotos} ./e2e/...
+        # -count=1: sem isto o go test reaproveita o resultado em cache quando
+        # o código não muda, e a main fica verde sem falar com o staging.
+        run: go test -count=1 -v -tags=e2e ${MEDIR_FOTOS:+-run=TestMedirLeituraDeFotos} ./e2e/...

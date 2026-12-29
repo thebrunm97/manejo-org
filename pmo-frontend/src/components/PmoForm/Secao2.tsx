@@ -76,7 +76,7 @@ const AccordionPanel: React.FC<{ title: string; defaultOpen?: boolean; children:
                 <span className="font-bold text-sm text-gray-800">{title}</span>
                 <ChevronDown size={18} className={`text-gray-500 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
-            {open && <div className="p-4">{children}</div>}
+            {open && <div className="p-2 sm:p-4">{children}</div>}
         </div>
     );
 };

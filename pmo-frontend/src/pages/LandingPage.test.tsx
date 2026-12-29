@@ -25,3 +25,10 @@ test('nenhum link vazio e nenhuma imagem de fora', () => {
     pagina.querySelectorAll('a').forEach(a => expect(a.getAttribute('href')).toMatch(/^(\/\w|mailto:)/));
     expect(pagina.innerHTML).not.toContain('unsplash');
 });
+
+test('o vídeo de demonstração só baixa quando a pessoa aperta o play', () => {
+    const video = abrir(null).querySelector('video')!;
+    expect(video).toHaveAttribute('preload', 'none');
+    expect(video).not.toHaveAttribute('autoplay');
+    expect(video.getAttribute('src')).toBe('/video/demo-celular.mp4');
+});

@@ -1,33 +1,10 @@
 import React from 'react';
 import {
-  Tractor, Scale, Flower2, FlaskConical, Package, FileText
+  Tractor, Flower2, FlaskConical, Package, FileText
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { HarvestSummary } from '../../services/dashboardService';
 import { formatDateBR } from '../../utils/formatters';
-
-const formatUnit = (unit: string | undefined): string => {
-  if (!unit) return '';
-  const u = unit.trim().toUpperCase();
-  switch (u) {
-    case 'UNIDADE':
-    case 'UNIDADES':
-      return 'UNID';
-    case 'QUILOGRAMA':
-    case 'QUILOGRAMAS':
-    case 'QUILO':
-    case 'QUILOS':
-      return 'KG';
-    case 'LITRO':
-    case 'LITROS':
-      return 'L';
-    case 'TONELADA':
-    case 'TONELADAS':
-      return 'TON';
-    default:
-      return u;
-  }
-};
 
 // --- Activity type → visual config ---
 const getActivityConfig = (tipo: string | undefined) => {
@@ -55,43 +32,26 @@ const HarvestDashboard: React.FC<HarvestDashboardProps> = ({ harvestStats, recen
   const navigate = useNavigate();
 
   return (
-    <div className="flex-grow p-2 bg-white rounded-lg shadow">
-      <h6 className="mb-3 font-black text-[#1A3C34] tracking-tight flex items-center gap-2">
-        <Tractor className="w-5 h-5 inline-block align-middle" />
+    <div className="flex-grow p-5 lg:p-6 bg-white rounded-2xl border border-stone-200">
+      <h6 className="mb-4 font-outfit text-base font-bold text-stone-900 tracking-tight flex items-center gap-2">
+        <Tractor className="w-5 h-5 text-emerald-700 inline-block align-middle" />
         Monitoramento de Colheita
       </h6>
 
       {/* Carousel de Resumo */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-6 pb-2 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 pb-2 mb-6">
         {Object.entries(harvestStats).length === 0 ? (
-          <div className="col-span-full px-4 py-3 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-2xl">
+          <div className="col-span-full px-4 py-4 text-sm text-stone-600 bg-white border-2 border-dashed border-stone-300 rounded-2xl">
             Nenhuma atividade de colheita registrada recentemente.
           </div>
         ) : (
           Object.entries(harvestStats).map(([key, dados]) => (
-            <div
-              key={key}
-              className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-start group min-h-48"
-            >
-              <div
-                className="w-12 h-12 rounded-2xl mb-4 flex items-center justify-center transition-transform group-hover:scale-110"
-                style={{ backgroundColor: '#E8F5E9', color: '#1B5E20' }}
-              >
-                <Scale className="w-6 h-6" />
-              </div>
-              <div className="w-full min-w-0">
-                <div className="flex items-baseline gap-1.5 mb-1 flex-nowrap min-w-0">
-                  <span className="text-3xl font-black text-slate-900 tracking-tight leading-none shrink-0">
-                    {dados.total.toLocaleString('pt-BR')}
-                  </span>
-                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wide leading-none truncate min-w-0">
-                    {formatUnit(dados.unidade)}
-                  </span>
-                </div>
-                <p className="text-sm font-bold text-slate-700 capitalize line-clamp-2 break-words">
-                  {dados.produto.toLowerCase()}
-                </p>
-              </div>
+            <div key={key} className="bg-stone-50/60 border border-stone-200 rounded-xl px-4 py-3 min-w-0">
+              <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+                <span className="font-outfit text-2xl font-bold text-stone-900 tracking-tight">{dados.total.toLocaleString('pt-BR')}</span>
+                <span className="text-xs font-semibold text-stone-600 uppercase">{dados.unidade}</span>
+              </p>
+              <p className="text-sm font-semibold text-stone-700 capitalize break-words">{dados.produto.toLowerCase()}</p>
             </div>
           ))
         )}
@@ -101,12 +61,12 @@ const HarvestDashboard: React.FC<HarvestDashboardProps> = ({ harvestStats, recen
       {(recentActivity || []).length > 0 && (
         <>
           <div className="flex justify-between items-center mt-4 mb-3">
-            <h6 className="text-slate-950 font-black uppercase tracking-widest text-xs">
+            <h6 className="text-stone-600 font-bold uppercase tracking-wider text-xs">
               Últimas Atividades
             </h6>
             <button
               type="button"
-              className="text-sm font-bold text-emerald-600 hover:text-emerald-700 px-2 py-1 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="text-sm font-semibold text-emerald-700 hover:text-emerald-800 px-2 py-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
               onClick={() => navigate('/caderno')}
             >
               Ver tudo
@@ -121,29 +81,26 @@ const HarvestDashboard: React.FC<HarvestDashboardProps> = ({ harvestStats, recen
                   key={row.id}
                   type="button"
                   onClick={() => onEditRecord?.(row)}
-                  className="p-3 lg:p-4 rounded-2xl border border-transparent hover:border-slate-100 flex items-center gap-4 transition-all hover:bg-slate-50 hover:shadow-sm cursor-pointer group w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                  className="p-3 lg:p-3.5 rounded-xl border border-transparent hover:border-stone-200 flex items-center gap-3.5 transition-colors hover:bg-stone-50 cursor-pointer w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                 >
                   <div
-                    className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+                    className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
                     style={{ backgroundColor: cfg.bgcolor, color: cfg.color }}
                   >
                     {cfg.icon}
                   </div>
                   <div className="flex-grow min-w-0">
-                    <p className="text-base font-black text-slate-950 leading-tight">{cfg.label}</p>
-                    <p className="text-sm text-slate-700 font-bold whitespace-nowrap overflow-hidden text-ellipsis">
-                      {row.produto}
+                    <p className="font-outfit text-base font-bold text-stone-900 leading-tight">{cfg.label}</p>
+                    <p className="text-sm text-stone-600 font-medium line-clamp-2 break-words">
+                      {row.produto?.trim() || 'Produto não informado'}
                       {row.talhao_canteiro && (
-                        <span className="text-slate-600">{' • '}{row.talhao_canteiro}</span>
+                        <span className="text-stone-500">{' • '}{row.talhao_canteiro}</span>
                       )}
                     </p>
                   </div>
-                  <div className="flex flex-col items-end gap-0.5">
-                    <span
-                      className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-colors"
-                      style={{ backgroundColor: '#F1F5F9', color: '#475569' }}
-                    >
-                      {formatDateBR(row.data_registro, { day: '2-digit', month: 'short' }).replace('.', '')}
+                  <div className="flex flex-col items-end gap-0.5 shrink-0">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap bg-stone-100 text-stone-600">
+                      {formatDateBR(row.data_registro, { day: '2-digit', month: 'short' }).replace(' de ', ' ').replace('.', '')}
                     </span>
                   </div>
                 </button>

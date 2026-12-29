@@ -31,6 +31,7 @@ import {
   ShieldAlert,
   Settings,
 } from "lucide-react";
+import { ProductTour } from '../components/Common/ProductTour';
 
 // ==================================================================
 // ||                    COMPONENTS HELPERS                        ||
@@ -38,7 +39,7 @@ import {
 
 const Spinner = ({
   size = "small",
-  color = "border-green-600",
+  color = "border-emerald-700",
 }: {
   size?: "small" | "medium";
   color?: string;
@@ -80,20 +81,20 @@ const PmoCard: React.FC<PmoCardProps> = ({
   > = {
     RASCUNHO: {
       label: "Rascunho",
-      bg: "bg-gray-100",
-      text: "text-gray-700",
+      bg: "bg-stone-100",
+      text: "text-stone-700",
       icon: Edit,
     },
     CONCLUÍDO: {
       label: "Concluído",
-      bg: "bg-blue-50",
-      text: "text-blue-700",
+      bg: "bg-sky-50",
+      text: "text-sky-800",
       icon: Hourglass,
     },
     APROVADO: {
       label: "Aprovado",
-      bg: "bg-green-50",
-      text: "text-green-700",
+      bg: "bg-emerald-50",
+      text: "text-emerald-800",
       icon: CheckCircle,
     },
     REPROVADO: {
@@ -112,10 +113,10 @@ const PmoCard: React.FC<PmoCardProps> = ({
   return (
     <div
       className={`
-            bg-white rounded-lg border border-gray-200 p-6 shadow-sm 
-            hover:shadow-md hover:-translate-y-1 transition-all duration-200 
+            bg-white rounded-2xl border border-stone-200 p-5
+            hover:border-stone-400 transition-colors
             flex flex-col h-full min-w-0
-            ${isActive ? "ring-2 ring-green-500 border-transparent shadow-[0_4px_20px_rgba(22,163,74,0.15)]" : ""}
+            ${isActive ? "ring-2 ring-emerald-700 border-emerald-700" : ""}
             ${isBusy ? "opacity-70 pointer-events-none" : ""}
         `}
     >
@@ -124,20 +125,20 @@ const PmoCard: React.FC<PmoCardProps> = ({
         <div className="flex items-start gap-3 min-w-0">
           <div
             className={`
-                        p-2.5 rounded-lg flex-shrink-0
-                        ${isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}
+                        p-2.5 rounded-xl flex-shrink-0 border
+                        ${isActive ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-stone-100 border-stone-200 text-stone-500"}
                     `}
           >
-            <FileText size={24} />
+            <FileText size={22} />
           </div>
           <div className="min-w-0 flex-1">
             <h3
-              className="text-lg font-semibold text-gray-900 truncate pr-2"
+              className="font-outfit text-lg font-bold text-stone-900 truncate pr-2"
               title={pmo.nome_identificador}
             >
               {pmo.nome_identificador}
             </h3>
-            <p className="text-sm text-gray-500">Versão {pmo.version || "1"}</p>
+            <p className="text-sm text-stone-600">Versão {pmo.version || "1"}</p>
           </div>
         </div>
       </div>
@@ -145,7 +146,7 @@ const PmoCard: React.FC<PmoCardProps> = ({
       {/* Badges / Info */}
       <div className="mb-4 space-y-2">
         {isActive && (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
             ✓ ATIVO NO ZAP
           </span>
         )}
@@ -153,7 +154,7 @@ const PmoCard: React.FC<PmoCardProps> = ({
         <div className="flex">
           <span
             className={`
-                        inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border
+                        inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border
                         ${currentStatus.bg} ${currentStatus.text} border-transparent
                     `}
           >
@@ -165,56 +166,58 @@ const PmoCard: React.FC<PmoCardProps> = ({
 
       {/* Date */}
       <div className="mt-auto">
-        <p className="text-xs text-gray-400 mb-4 pt-4 border-t border-gray-100">
+        <p className="text-xs text-stone-500 mb-3 pt-3 border-t border-stone-200">
           Criado em: {new Date(pmo.created_at).toLocaleDateString("pt-BR")}
         </p>
 
         {/* Actions Footer */}
-        <div className="flex items-center gap-2 pt-2">
+        <div className="flex items-center gap-1.5 pt-1">
           {/* Primary Actions */}
           <button
             onClick={() => navigate(`/pmo/${pmo.id}/editar?aba=caderno`)}
-            className="p-2 text-gray-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors"
+            className="flex h-10 w-10 items-center justify-center text-stone-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
             title="Abrir Caderno de Campo"
             disabled={isBusy}
           >
-            <BookOpen size={20} />
+            <BookOpen size={19} />
           </button>
 
           <button
+            data-guia="planos-ativar"
             onClick={() => onActivate(pmo.id)}
-            className={`p-2 rounded-lg transition-colors ${isActive
-                ? "text-green-600 cursor-default"
-                : "text-gray-400 hover:text-green-600 hover:bg-green-50"
+            className={`flex h-10 w-10 items-center justify-center rounded-lg transition-colors ${isActive
+                ? "text-emerald-700 cursor-default"
+                : "text-stone-500 hover:text-emerald-700 hover:bg-emerald-50"
               }`}
             title={isActive ? "Plano Ativo" : "Ativar no WhatsApp"}
             disabled={isActive || isBusy}
           >
-            {isActivating ? <Spinner /> : <Power size={20} />}
+            {isActivating ? <Spinner /> : <Power size={19} />}
           </button>
 
           <div className="flex-1"></div>
 
           {/* Secondary Actions */}
           <button
+            data-guia="planos-editar"
             onClick={() => navigate(`/pmo/${pmo.id}/editar`)}
-            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+            className="flex h-10 w-10 items-center justify-center text-stone-700 hover:text-emerald-800 hover:bg-stone-100 rounded-lg transition-colors"
             title="Editar Plano"
             disabled={isBusy}
           >
-            <Edit size={20} />
+            <Edit size={19} />
           </button>
 
           <button
             onClick={() => onDelete(pmo)}
-            className="p-2 text-red-400 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+            className="flex h-10 w-10 items-center justify-center text-stone-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
             title="Excluir Plano"
             disabled={isBusy}
           >
             {isDeleting ? (
               <Spinner color="border-red-600" />
             ) : (
-              <Trash2 size={20} />
+              <Trash2 size={19} />
             )}
           </button>
         </div>
@@ -271,28 +274,30 @@ const PlanosManejoList: React.FC = () => {
 
   return (
     <div className="p-4 md:p-8 min-h-full pb-20">
+      <ProductTour tela="planos" ready={!listLoading} />
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
+          <h1 className="font-outfit text-2xl md:text-3xl font-bold text-stone-900 tracking-tight">
             Gerenciar Planos
           </h1>
-          <p className="text-slate-500 mt-1">
+          <p className="text-stone-600 text-sm mt-1">
             Visualize, edite ou crie novos planos digitais.
           </p>
         </div>
         {!isConvencional && (
           <button
+            data-guia="planos-novo"
             onClick={() => navigate("/pmo/novo")}
             className="
-                          inline-flex items-center justify-center gap-2 
-                          px-4 py-2.5 rounded-lg 
-                          bg-green-600 hover:bg-green-700 
-                          text-white font-medium shadow-sm transition-colors
+                          inline-flex min-h-11 items-center justify-center gap-2 
+                          px-4 rounded-lg 
+                          bg-emerald-700 hover:bg-emerald-800 
+                          text-white text-sm font-semibold transition-colors
                           w-full md:w-auto
                       "
           >
-            <Plus size={20} />
+            <Plus size={18} />
             Novo Plano
           </button>
         )}
@@ -301,51 +306,52 @@ const PlanosManejoList: React.FC = () => {
       {/* List */}
       {isConvencional ? (
         // Blocked State for Conventional
-        <div className="flex flex-col items-center justify-center py-20 px-6 bg-amber-50/30 border-2 border-dashed border-amber-200 rounded-3xl text-center animate-in fade-in zoom-in duration-500">
-          <div className="w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mb-6 shadow-sm border border-amber-200">
-            <ShieldAlert className="h-10 w-10 text-amber-600" />
+        <div className="flex flex-col items-center justify-center py-16 px-6 bg-white border-2 border-dashed border-stone-300 rounded-2xl text-center">
+          <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center mb-5 border border-amber-200">
+            <ShieldAlert className="h-8 w-8 text-amber-600" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 mb-3">
+          <h2 className="font-outfit text-xl sm:text-2xl font-bold text-stone-900 mb-3">
             Recurso Exclusivo
           </h2>
-          <p className="text-slate-600 max-w-lg mx-auto leading-relaxed mb-8">
+          <p className="text-stone-600 text-sm max-w-lg mx-auto leading-relaxed mb-6">
             O <strong>Plano de ManejoOrg (PMO)</strong> é uma ferramenta essencial para propriedades em transição agroecológica, certificação orgânica ou produção sustentável.
             <br />
             Sua propriedade atual está configurada na modalidade <strong>Convencional</strong>.
           </p>
           <button
+            data-guia="planos-bloqueado"
             onClick={() => navigate("/propriedade")}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-semibold shadow-sm transition-all hover:shadow-md"
+            className="inline-flex min-h-11 items-center gap-2 px-5 bg-white border border-stone-300 text-stone-800 rounded-lg hover:bg-stone-100 text-sm font-semibold transition-colors"
           >
-            <Settings size={20} className="text-slate-400" />
+            <Settings size={18} className="text-stone-500" />
             Configurações da Propriedade
           </button>
         </div>
       ) : listLoading ? (
         /* ---------------- SKELETON LOADER ---------------- */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 w-full min-w-0 animate-pulse">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5 w-full min-w-0 animate-pulse">
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="bg-white rounded-lg border border-slate-200 p-6 shadow-sm h-[200px] flex flex-col"
+              className="bg-white rounded-2xl border border-stone-200 p-5 h-[200px] flex flex-col"
             >
               <div className="flex items-start gap-3 mb-4">
-                <div className="w-12 h-12 bg-slate-300 rounded-lg flex-shrink-0"></div>
+                <div className="w-11 h-11 bg-stone-200 rounded-xl flex-shrink-0"></div>
                 <div className="flex-1">
-                  <div className="h-5 bg-slate-300 rounded w-3/4 mb-2"></div>
-                  <div className="h-3 bg-slate-300 rounded w-1/4"></div>
+                  <div className="h-5 bg-stone-200 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-stone-200 rounded w-1/4"></div>
                 </div>
               </div>
-              <div className="h-4 bg-slate-300 rounded w-1/3 mb-4"></div>
+              <div className="h-4 bg-stone-200 rounded w-1/3 mb-4"></div>
               <div className="mt-auto flex gap-2">
-                <div className="h-8 w-8 bg-slate-300 rounded-lg"></div>
-                <div className="h-8 w-8 bg-slate-300 rounded-lg"></div>
+                <div className="h-8 w-8 bg-stone-200 rounded-lg"></div>
+                <div className="h-8 w-8 bg-stone-200 rounded-lg"></div>
               </div>
             </div>
           ))}
         </div>
       ) : pmos.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 w-full min-w-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5 w-full min-w-0">
           {pmos.map((pmo) => (
             <PmoCard
               key={pmo.id}
@@ -360,22 +366,22 @@ const PlanosManejoList: React.FC = () => {
         </div>
       ) : (
         // Empty State
-        <div className="text-center py-16 px-4 border-2 border-dashed border-slate-200 rounded-lg bg-slate-50">
-          <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-slate-100 mb-4">
-            <FileQuestion className="h-8 w-8 text-slate-400" />
+        <div className="text-center py-14 px-4 border-2 border-dashed border-stone-300 rounded-2xl bg-white">
+          <div className="mx-auto flex items-center justify-center h-14 w-14 rounded-2xl bg-stone-100 mb-4">
+            <FileQuestion className="h-7 w-7 text-stone-400" />
           </div>
-          <h3 className="text-lg font-medium text-slate-900">
+          <h3 data-guia="planos-vazio" className="font-outfit text-lg font-bold text-stone-900">
             Nenhum plano encontrado
           </h3>
-          <p className="mt-1 text-sm text-slate-500 max-w-sm mx-auto">
+          <p className="mt-1 text-sm text-stone-600 max-w-sm mx-auto">
             Você ainda não tem nenhum Plano de ManejoOrg cadastrado.
           </p>
-          <div className="mt-6">
+          <div className="mt-5">
             <button
               onClick={() => navigate("/pmo/novo")}
-              className="inline-flex items-center gap-2 px-4 py-2 border border-green-600 text-green-700 bg-white rounded-lg hover:bg-green-50 font-medium transition-colors"
+              className="inline-flex min-h-11 items-center gap-2 px-5 border border-stone-300 text-stone-800 bg-white rounded-lg hover:bg-stone-100 text-sm font-semibold transition-colors"
             >
-              <Plus size={18} />
+              <Plus size={18} className="text-emerald-700" />
               Criar meu primeiro plano
             </button>
           </div>
@@ -384,29 +390,29 @@ const PlanosManejoList: React.FC = () => {
 
       {/* Delete Modal (Native-ish Tailwind) */}
       {deleteDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform transition-all scale-100">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl w-full max-w-md p-6">
+            <h3 className="font-outfit text-lg font-bold text-stone-900 mb-2">
               Confirmar Exclusão
             </h3>
-            <p className="text-gray-600 mb-6">
+            <p className="text-sm text-stone-600 mb-6">
               Tem certeza que deseja excluir{" "}
-              <strong>"{pmoToDelete?.nome_identificador}"</strong>?
+              <strong className="text-stone-900">"{pmoToDelete?.nome_identificador}"</strong>?
               <br />
               <span className="text-sm text-red-600 mt-1 block">
                 Esta ação não pode ser desfeita.
               </span>
             </p>
-            <div className="flex justify-end gap-3">
+            <div className="flex justify-end gap-2">
               <button
                 onClick={handleCloseDeleteDialog}
-                className="px-4 py-2 rounded-lg text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 font-medium transition-colors"
+                className="min-h-11 px-4 rounded-lg text-sm text-stone-800 bg-white border border-stone-300 hover:bg-stone-100 font-semibold transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 rounded-lg text-white bg-red-600 hover:bg-red-700 font-medium shadow-sm transition-colors"
+                className="min-h-11 px-4 rounded-lg text-sm text-white bg-red-600 hover:bg-red-700 font-semibold transition-colors"
               >
                 Excluir Permanentemente
               </button>

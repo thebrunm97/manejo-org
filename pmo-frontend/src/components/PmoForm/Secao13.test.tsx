@@ -15,6 +15,8 @@ vi.mock('./CheckboxGroup', () => ({
     )
 }));
 
+vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => true }));
+
 describe('Secao13', () => {
     test('deve atualizar técnicas de melhoria de pastos', () => {
         const mockOnSectionChange = vi.fn();
@@ -45,5 +47,17 @@ describe('Secao13', () => {
         expect(mockOnSectionChange).toHaveBeenCalled();
         const calledData = mockOnSectionChange.mock.calls[0][0];
         expect(calledData.nutricao_animal).toHaveLength(1);
+    });
+
+    test('abrir uma parte da seção não envia o formulário do plano', () => {
+        const enviar = vi.fn((e: any) => e.preventDefault());
+        render(<form onSubmit={enviar}><Secao13 data={{ nutricao_animal: [{ animal: 'Vaca' }], plano_anual_alimentacao_animal: [] } as any} onSectionChange={vi.fn()} /></form>);
+
+        for (const parte of [/^13\.2\./, /^13\.5\./, /^13\.6\./, /^13\.9\./]) {
+            fireEvent.click(screen.getByRole('button', { name: parte }));
+        }
+        fireEvent.click(screen.getByRole('button', { name: /Adicionar Nutrição/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Remover Vaca' }));
+        expect(enviar).not.toHaveBeenCalled();
     });
 });

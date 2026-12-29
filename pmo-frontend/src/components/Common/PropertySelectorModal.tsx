@@ -74,22 +74,24 @@ const PropertySelectorModal: React.FC<PropertySelectorModalProps> = ({ isOpen, o
             />
 
             {/* Modal Panel */}
-            <div className="fixed z-[201] inset-x-4 top-1/2 -translate-y-1/2 sm:inset-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-1/2 sm:-translate-y-1/2 sm:w-[480px] max-h-[85vh] flex flex-col bg-white rounded-3xl shadow-2xl shadow-black/20 animate-in fade-in slide-in-from-bottom-4 duration-300">
+            <div className="fixed z-[201] inset-x-4 top-1/2 -translate-y-1/2 sm:inset-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-1/2 sm:-translate-y-1/2 sm:w-[480px] max-h-[85dvh] flex flex-col overflow-hidden bg-white rounded-2xl shadow-2xl shadow-black/20 animate-in fade-in slide-in-from-bottom-4 duration-300">
 
                 {/* Modal Header */}
-                <div className="flex items-center justify-between p-6 border-b border-slate-100">
+                <div className="flex items-center justify-between py-3 pl-4 pr-2 sm:py-4 border-b border-slate-100">
                     <div className="flex items-center gap-3">
                         <div className="w-9 h-9 bg-emerald-100 rounded-xl flex items-center justify-center">
                             <ArrowRightLeft size={16} className="text-emerald-600" />
                         </div>
                         <div>
                             <h2 className="text-base font-black text-slate-900">Trocar Fazenda</h2>
-                            <p className="text-xs text-slate-400 font-medium">{allPropriedades.length} propriedades disponíveis</p>
+                            <p className="text-xs text-slate-500 font-medium">{allPropriedades.length} propriedades</p>
                         </div>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Fechar"
                         onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                        className="flex h-11 w-11 items-center justify-center text-slate-500 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
                     >
                         <X size={18} />
                     </button>
@@ -97,7 +99,7 @@ const PropertySelectorModal: React.FC<PropertySelectorModalProps> = ({ isOpen, o
 
                 {/* Search */}
                 {allPropriedades.length > 3 && (
-                    <div className="px-6 pt-4">
+                    <div className="px-4 pt-3">
                         <div className="relative">
                             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input
@@ -105,15 +107,14 @@ const PropertySelectorModal: React.FC<PropertySelectorModalProps> = ({ isOpen, o
                                 placeholder="Buscar propriedade..."
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all"
-                                autoFocus
+                                className="w-full pl-9 pr-4 min-h-11 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all"
                             />
                         </div>
                     </div>
                 )}
 
                 {/* Farm List */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-2">
+                <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 space-y-2">
                     {filtered.length === 0 && (
                         <p className="text-center text-sm text-slate-400 font-medium py-8">
                             Nenhuma propriedade encontrada.
@@ -131,7 +132,7 @@ const PropertySelectorModal: React.FC<PropertySelectorModalProps> = ({ isOpen, o
                                 onClick={() => handleSelect(farm)}
                                 disabled={!!switchingId}
                                 className={cn(
-                                    "w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all duration-200",
+                                    "w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all duration-200",
                                     "disabled:opacity-60 disabled:cursor-not-allowed",
                                     isActive
                                         ? "border-emerald-400 bg-emerald-50/50"
@@ -140,7 +141,7 @@ const PropertySelectorModal: React.FC<PropertySelectorModalProps> = ({ isOpen, o
                             >
                                 {/* Icon */}
                                 <div className={cn(
-                                    "w-11 h-11 rounded-xl flex items-center justify-center shrink-0",
+                                    "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
                                     isActive ? "bg-emerald-500 text-white" : "bg-white border border-slate-200 text-slate-400"
                                 )}>
                                     {isLoading ? <Loader2 size={18} className="animate-spin" /> : <Home size={18} />}
@@ -153,11 +154,11 @@ const PropertySelectorModal: React.FC<PropertySelectorModalProps> = ({ isOpen, o
                                         {isActive && <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />}
                                     </div>
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold", modality.bg, modality.text)}>
+                                        <span className={cn("px-2 py-0.5 rounded-full text-xs font-semibold", modality.bg, modality.text)}>
                                             {modality.label}
                                         </span>
                                         {farm.area_total_ha > 0 && (
-                                            <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
+                                            <span className="text-xs text-slate-600 font-medium flex items-center gap-1">
                                                 <MapPin size={10} />
                                                 {farm.area_total_ha.toLocaleString('pt-BR')} ha
                                             </span>
@@ -170,7 +171,7 @@ const PropertySelectorModal: React.FC<PropertySelectorModalProps> = ({ isOpen, o
                 </div>
 
                 {/* Footer Actions */}
-                <div className="p-4 border-t border-slate-100 flex flex-col gap-2">
+                <div className="px-4 py-3 border-t border-slate-100 flex flex-col gap-1">
                     <button
                         onClick={handleCreateNew}
                         className="w-full flex items-center justify-center gap-2 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-xl transition-all shadow-md shadow-emerald-900/10 active:scale-[0.98]"

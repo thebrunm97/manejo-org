@@ -24,6 +24,8 @@ Tudo é gerado offline por `scripts/gen_audio.py`, sem samples de terceiros:
 - **Trilha**: sintetizada em código (pad, arpejo, baixo e bateria), com a entrada da batida alinhada às cenas
 - **Efeitos**: whoosh, pop, teclado, envio, notificação, tick e chime
 
+- **Voz em uso**: a feminina de Portugal, do modelo [kokoro_tts_eu_pt](https://huggingface.co/logus2k/kokoro_tts_eu_pt) (Apache-2.0). `scripts/voz_portugal.sh` grava as falas; depois use `--voice portugal`
+
 A duração de cada cena sai do tamanho da fala (`src/generated/audio-meta.json`), e a trilha abaixa sozinha quando a voz entra.
 
 ```bash
@@ -56,6 +58,34 @@ Todas terminam com a mensagem principal: *"Seu manejo agroecológico, organizado
 
 Para criar uma versão nova: adicione uma entrada em `variants.json` (textos da tela em `props`,
 fala em `narration`), rode `npm run audio -- --only <id>` e depois `npm run render -- <id>`.
+
+## Tutoriais
+
+Vídeos que ensinam a fazer cada registro (`src/compositions/Tutorial.tsx`). Cada um sai em dois estilos,
+`foto` (usado no Brasil) e `desenho` (usado em Moçambique, com o id terminado em `-mz`).
+
+- Textos da tela e da voz: `src/tutoriais.json`. As falas do bot repetem as mensagens reais do `pmo-bot-go`:
+  se mudarem lá, mude aqui.
+- Voz, trilha e tempos: `scripts/voz_portugal.sh` e `python3 scripts/gen_audio_tutorial.py --voice portugal --only plantio`. Sai um arquivo por frase; para usar
+  a voz de uma pessoa, troque os `vo-N.mp3` e rode com `--manter-voz`, que reposiciona a animação.
+- Vídeo: `npx remotion render src/index.ts Tutorial-plantio-foto out/plantio.mp4`
+- As fotos de `public/horta` são da horta do dono do projeto, com autorização para divulgação.
+
+## Chamadas
+
+Doze modelos de tela de abertura em `src/compositions/Chamadas.tsx` (`Chamada-01-foto` a `Chamada-12-placa`).
+Os modelos 2, 4, 5, 11 e 12 são animados e abrem reels completos (`src/compositions/ReelChamada.tsx`): `Reel-chamada-cartaz`,
+`Reel-chamada-couve`, `Reel-chamada-caderno`, `Reel-chamada-placa` e `Reel-chamada-colheita`. Textos em `src/tutoriais.json`, legendas em `posts/04-chamadas.md`.
+O modelo 11 (`Granulado.tsx`) é uma ilustração com sombra em pontinhos, toda desenhada por código.
+
+## Uma função por vídeo
+
+`src/compositions/Funcoes.tsx` guarda as cenas em papel e granulado, uma por função do aplicativo. Cada cena vira
+um vídeo curto (`Reel-curta-<cena>`) ou abre um reel completo (`Reel-chamada-<cena>`). A avicultura tem versões para o Brasil e
+para Moçambique (`-mz`). Legendas em `posts/05-avicultura.md` e `posts/06-funcoes.md`.
+
+O passo a passo, a direção de arte e os scripts estão na skill [`criar-reels`](../.claude/skills/criar-reels/SKILL.md).
+Numa máquina nova, comece por `scripts/ambiente.sh`.
 
 ## Estrutura
 

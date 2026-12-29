@@ -9,7 +9,332 @@ export interface ChangelogEntry {
     }[];
 }
 
+// "2026-09-08" sozinho é lido como meia-noite de Londres: no Brasil virava o dia 7.
+// As versões antigas já têm a data escrita por extenso.
+export const formatDate = (data: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(data)
+        ? new Date(`${data}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+        : data;
+
+// Uma versão por etapa, no máximo uma por dia, com a data dos commits.
+// Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
+    {
+        version: "0.34.1",
+        date: "2026-12-28",
+        title: "Página do lote de volta",
+        description: "Correção na página pública que mostra a origem do lote.",
+        sections: [
+            {
+                type: "New",
+                items: ["Página inicial: vídeo de 41 segundos mostrando como usar, em \"Como funciona\".", "Página inicial: cinco exemplos de conversa no celular: plantio, colheita, tempo, saldo e lembrete."]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.",
+                    "Etiqueta do lote: dizia \"Certificação Ativa\" para todo mundo, mesmo sem certificado. Agora diz \"Origem registrada\".",
+                    "Painel: a data do dia voltou a ser escrita com minúsculas nos meses e dias da semana."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.34.0",
+        date: "2026-12-27",
+        title: "Solo com a tabela do seu estado",
+        description: "A comparação do solo agora usa o manual da região da propriedade.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Estado da propriedade: informe no cadastro ou em Dados da Propriedade, aba Localização.",
+                    "Resumo semanal no WhatsApp: mande \"quero resumo semanal\" e receba todo sábado, às 8h, o que você anotou na semana. Para parar, mande \"parar resumo\".",
+                    "Solo ideal por estado: São Paulo, Paraná, Rio Grande do Sul, Santa Catarina e estados do Cerrado, além de Minas Gerais, no aplicativo e no WhatsApp. Quando a cultura não está no manual do estado, o app avisa e usa a de Minas."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Página de Novidades refeita com busca, filtros por tipo de atualização e seções recolhíveis, no mesmo visual limpo da tela de talhões.",
+                    "Visual do aplicativo unificado no padrão da tela de talhões: menu lateral, barra mobile, painel inicial, Diário de Campo, Financeiro, Planos de Manejo, entrada (Login/Cadastro), Perfil, Cooperativa, Rastreabilidade pública e área administrativa.",
+                    "Quem chega pelo Instagram, TikTok ou Facebook é recebido com uma apresentação curta no WhatsApp e já começa o cadastro."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Dados da Propriedade: as alterações não eram salvas. Agora são.",
+                    "Depois de uma atualização do site, abrir uma tela nova recarrega o aplicativo automaticamente em vez de mostrar a tela de erro."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.32.0",
+        date: "2026-12-26",
+        title: "Aplicativo melhor no celular, lucro por área e plano pelo WhatsApp",
+        description: "Telas que cabem no celular, registros que não se perdem sem internet e um financeiro que mostra de onde vem o dinheiro.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Consulta de solo no WhatsApp: pergunte se o seu solo está bom para uma cultura. A resposta usa a mesma faixa e a mesma fonte do aplicativo.",
+                    "Laudo de solo em PDF (plano Pro): o aplicativo lê e preenche a análise, e você confere antes de salvar. Por enquanto, só laudos da Ubersolo.",
+                    "Conversão de pH entre água e CaCl₂, e fósforo por Mehlich ou por resina, cada um com a sua tabela.",
+                    "Plano de manejo pelo WhatsApp: peça do seu jeito, e o assistente faz uma pergunta por vez, por texto ou áudio. São cinco partes: escolha pelo número ou pelo nome, e cada uma só é salva depois do seu SIM.",
+                    "Lucro por talhão, canteiro, cultura e tipo de produção, com filtros que podem ser combinados.",
+                    "Vendas e custos anotados no caderno entram sozinhos no financeiro, ligados ao talhão ou canteiro.",
+                    "Sem internet: o aplicativo abre, você registra, e tudo vai para a nuvem quando o sinal voltar.",
+                    "Solo ideal por cultura: faixas de pH, V% e fósforo, com a fonte na tela.",
+                    "Tutoriais em todas as seções. Toque no \"?\" para rever.",
+                    "Texto ou áudio: escolha como o assistente responde."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Painel da cooperativa refeito em três abas (membros, demandas e produção), com tutorial em cada uma.",
+                    "Saúde do solo: avisa quando a propriedade fica fora de Minas Gerais, de onde vêm as faixas.",
+                    "Talhões: o painel e os cartões mostram o desenho do próprio talhão, visível em qualquer cor, com botões com nome e números mais fáceis de ler.",
+                    "Telas do celular refeitas: diário de campo, plano de manejo, cooperativa, cadastro e troca de propriedade.",
+                    "Corrigir, cancelar ou apagar um registro acerta o financeiro junto.",
+                    "Avisos de solo e de previsão do tempo dizem o que falta, em vez de parecer um problema.",
+                    "Colheita no painel: caixas e quilos não se misturam mais na soma."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Nova demanda: a unidade (kg, caixas) não fica mais cortada pelo campo de preço.",
+                    "Cooperativa: a área soma os talhões quando falta no cadastro, em vez de mostrar 0 ha.",
+                    "Assistente: a consulta aos talhões do plano falhava. Agora ele vê a cultura, a área e a análise de solo.",
+                    "Plano de manejo: editar um plano que já existia não salvava. Agora salva, sem apagar o que mudou pelo WhatsApp ou em outro aparelho.",
+                    "Registros feitos pelo WhatsApp que não apareciam no Diário de Campo agora aparecem.",
+                    "Os dados da análise de solo e as cores do talhão agora ficam salvos.",
+                    "Área do talhão: todas as telas mostram o mesmo número.",
+                    "Contorno dos talhões voltou ao mapa, e desfazer o desenho apaga só o último ponto.",
+                    "Duas compras na mesma mensagem: agora as duas são gravadas.",
+                    "PDF do plano sai completo, e a etiqueta com QR code não sai mais em branco."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.29.0",
+        date: "2026-12-25",
+        title: "Ajudantes e cooperativa no aplicativo",
+        description: "O que já funcionava na conversa chegou também às telas do aplicativo.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Quem ajuda no sítio: veja no aplicativo quem são seus ajudantes, remova quem saiu e saiba quem fez cada registro.",
+                    "Cooperativa: encerre uma demanda ou retire uma oferta pelo aplicativo."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Cadastro: a primeira mensagem que você mandou é respondida assim que o cadastro termina.",
+                    "Privacidade: menos dados pessoais vão no texto enviado à inteligência artificial."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Compostagem: o registro agora é gravado no caderno."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.28.0",
+        date: "2026-12-20",
+        title: "Ajudantes no WhatsApp e registros com o seu SIM",
+        description: "O assistente passou a conversar com quem ajuda no sítio e a confirmar tudo antes de gravar.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Ajudantes: convide pelo WhatsApp quem trabalha com você. A pessoa registra do próprio número, na sua propriedade.",
+                    "Cadastro pela conversa: sítio, localização e áreas são cadastrados direto no WhatsApp.",
+                    "Demandas da cooperativa: da publicação à oferta aceita, com aviso no WhatsApp."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Você confirma antes de gravar: plantio, manejo e colheita só entram no caderno depois do seu \"sim\", com a data e o local à vista.",
+                    "Privacidade: a página pública do QR code não mostra o que não deve."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "O assistente não diz mais que salvou algo que não foi salvo.",
+                    "Compra de máquina entra como despesa, não como insumo."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.27.0",
+        date: "2026-12-18",
+        title: "Lembretes na conversa",
+        description: "O assistente passou a lembrar você das tarefas.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Lembretes: peça na conversa (\"me lembra de irrigar amanhã às 7\") e receba o aviso na hora. Responda \"já fiz\" quando terminar."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Respostas mais rápidas, e previsão do tempo sem espera.",
+                    "Se o assistente estiver fora do ar, sua mensagem fica guardada e é respondida depois."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.26.0",
+        date: "2026-12-14",
+        title: "Sua propriedade pela conversa e dados da organização",
+        description: "Mais controle sobre os seus dados, para quem produz e para quem coordena.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Mude o nome e a localização da propriedade pela conversa.",
+                    "Exportar dados da organização: a coordenação baixa, num arquivo só, o caderno de campo, os insumos e os planos de todos os produtores.",
+                    "Termos de Uso e Política de Privacidade publicados no site, explicando o que é feito com os seus dados."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Moçambique: datas de sementeira por região para a campanha 2026-27."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Plantio era gravado com quantidade zero."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.25.0",
+        date: "2026-11-28",
+        title: "Mais conhecimento para Moçambique",
+        description: "O assistente ganhou fontes e vocabulário de Moçambique.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Fichas técnicas das variedades do IIAM, batata reno e o manual da doença de Newcastle nas aves.",
+                    "Referências de sementeira por região."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "O assistente se apresenta e conversa com as palavras de cada país.",
+                    "Criação de aves e rotina geral do sítio também entram na conversa."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.24.0",
+        date: "2026-10-29",
+        title: "Caderno em PDF e criação de aves",
+        description: "O caderno de campo agora chega pronto na conversa.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Caderno de campo em PDF, enviado na própria conversa.",
+                    "Criação de aves: registre e acompanhe lotes pelo WhatsApp.",
+                    "Cultura nova no caderno vira sugestão para a Seção 2 do plano."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Aviso de registro repetido: o assistente pergunta antes de gravar a mesma coisa duas vezes."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.23.0",
+        date: "2026-10-24",
+        title: "Pergunte ao seu caderno",
+        description: "Além de registrar, agora dá para perguntar.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Consulte o caderno pelo WhatsApp: \"o que colhi este mês?\", com a soma por produto."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.22.0",
+        date: "2026-10-19",
+        title: "Compras completas e alerta de insumo proibido",
+        description: "O assistente cuida melhor do que entra na sua produção.",
+        sections: [
+            {
+                type: "Improvements",
+                items: [
+                    "Compras: o assistente pergunta o tipo do insumo e o peso da embalagem quando faltam.",
+                    "Alerta de insumo proibido na produção orgânica mais certeiro."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "O \"sim\" na confirmação agora grava de fato o registro."
+                ]
+            }
+        ]
+    },
+    {
+        version: "0.21.0",
+        date: "2026-10-10",
+        title: "ManejoOrg em Moçambique",
+        description: "O assistente passou a atender também produtores de Moçambique, com o vocabulário, a moeda e o calendário de lá.",
+        sections: [
+            {
+                type: "New",
+                items: [
+                    "Janela de sementeira por zona agroecológica de Moçambique, com a fonte da informação.",
+                    "Cadastro da machamba com distrito e província, em português de Moçambique.",
+                    "Valores em metical e base técnica própria do país."
+                ]
+            },
+            {
+                type: "Improvements",
+                items: [
+                    "Menos consumo de internet: respostas em texto por padrão e áudios menores.",
+                    "Mapa: tocar no talhão com o dedo ficou mais fácil."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Datas e horários seguem o fuso de cada produtor."
+                ]
+            }
+        ]
+    },
     {
         version: "0.20.0",
         date: "2026-09-08",

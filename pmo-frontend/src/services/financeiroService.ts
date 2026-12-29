@@ -1,58 +1,43 @@
 import { supabase } from '../supabaseClient';
-import { DREMensal, LucroTalhao } from '../domain/financeiro/financeiroTypes';
+import { CanteiroDoBanco, LinhaFinanceira, montarLinhas, TransacaoDoBanco } from '../domain/financeiro/lucro';
 
-// Supabase RPCs return NUMERIC as string — we need to coerce to number manually.
-const toNumber = (val: unknown): number => {
-    const n = Number(val);
-    return isNaN(n) ? 0 : n;
-};
+const POR_PAGINA = 1000; // limite de linhas do Supabase por resposta
 
-export const getDREMensal = async (propriedadeId: number, ano: number) => {
+/** Só o que foi pago, pela data de competência: a mesma regra do demonstrativo do bot. */
+export const getLancamentosDoAno = async (
+    propriedadeId: number, ano: number
+): Promise<{ success: true; data: LinhaFinanceira[] } | { success: false; error: string }> => {
     try {
-        const { data, error } = await supabase.rpc('get_dre_mensal', {
-            p_propriedade_id: propriedadeId,
-            p_ano: ano,
-        });
+        const transacoes: TransacaoDoBanco[] = [];
+        for (let de = 0; ; de += POR_PAGINA) {
+            const { data, error } = await supabase
+                .from('transacoes_financeiras')
+                .select(`id, tipo, valor_total, data_competencia,
+                    transacao_alocacoes (talhao_id, valor_alocado, talhoes (nome),
+                        caderno_campo (tipo_atividade, produto, talhao_canteiro, canteiro_ids))`)
+                .eq('propriedade_id', propriedadeId)
+                .eq('status_pagamento', 'PAGO')
+                .gte('data_competencia', `${ano}-01-01`)
+                .lte('data_competencia', `${ano}-12-31`)
+                .order('data_competencia').order('id')
+                .range(de, de + POR_PAGINA - 1);
+            if (error) throw error;
+            transacoes.push(...(data as unknown as TransacaoDoBanco[]));
+            if (data.length < POR_PAGINA) break;
+        }
 
-        if (error) throw error;
-
-        // Cast NUMERIC fields from Postgres (returned as strings) to JS number
-        const typed: DREMensal[] = (data ?? []).map((row: any) => ({
-            mes: row.mes,
-            receitas: toNumber(row.receitas),
-            despesas: toNumber(row.despesas),
-            lucro: toNumber(row.lucro),
-        }));
-
-        return { success: true, data: typed };
+        const ids = [...new Set(transacoes.flatMap(t => (t.transacao_alocacoes ?? []).flatMap(a => a.caderno_campo?.canteiro_ids ?? [])))];
+        const canteiros: CanteiroDoBanco[] = [];
+        // Em partes: a lista vai na URL, que tem tamanho máximo.
+        for (let i = 0; i < ids.length; i += 100) {
+            const { data, error } = await supabase.from('canteiros').select('id, nome, talhao_id').in('id', ids.slice(i, i + 100));
+            if (error) throw error;
+            canteiros.push(...data);
+        }
+        return { success: true, data: montarLinhas(transacoes, canteiros) };
     } catch (error: any) {
-        console.error('[financeiroService] getDREMensal:', error.message);
-        return { success: false, error: error.message, data: [] };
-    }
-};
-
-export const getLucroPorTalhao = async (propriedadeId: number, ano: number) => {
-    try {
-        const { data, error } = await supabase.rpc('get_lucro_por_talhao', {
-            p_propriedade_id: propriedadeId,
-            p_ano: ano,
-        });
-
-        if (error) throw error;
-
-        const typed: LucroTalhao[] = (data ?? []).map((row: any) => ({
-            talhao_id: toNumber(row.talhao_id),
-            talhao_nome: row.talhao_nome,
-            cor: row.cor ?? '#16a34a',
-            receitas: toNumber(row.receitas),
-            despesas: toNumber(row.despesas),
-            lucro: toNumber(row.lucro),
-        }));
-
-        return { success: true, data: typed };
-    } catch (error: any) {
-        console.error('[financeiroService] getLucroPorTalhao:', error.message);
-        return { success: false, error: error.message, data: [] };
+        console.error('[financeiroService] getLancamentosDoAno:', error.message);
+        return { success: false, error: error.message };
     }
 };
 

@@ -7,6 +7,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { toast } from 'react-toastify';
 
 import { supabase } from '../supabaseClient';
+import { updatePropriedade } from '../services/propriedadeService';
+import { OpcoesDeEstado } from '../components/Propriedade/OpcoesDeEstado';
+import { paisDaUf } from '../utils/estados';
 import { useAuth } from '../context/AuthContext';
 import { useSatelliteMapStyle } from '../components/Map/useSatelliteMapStyle';
 import { podeCriarPropriedade } from '../utils/limitesCultivo';
@@ -30,6 +33,7 @@ const OnboardingPage: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<{lat: number, lng: number} | null>(null);
   // DT-76: sem isto a propriedade era gravada como "Sítio / Fazenda" para todo mundo.
   const [nomePropriedade, setNomePropriedade] = useState("");
+  const [estado, setEstado] = useState('');
   
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -202,6 +206,11 @@ const OnboardingPage: React.FC = () => {
       if (rpcErr) throw new Error("Falha ao salvar dados de onboarding: " + rpcErr.message);
       if (!result?.success) throw new Error("Erro no onboarding: " + result?.error);
         
+      // O estado é um extra: se falhar aqui, dá para informar depois em Dados da Propriedade.
+      if (estado && result.propriedade_id) {
+        await updatePropriedade(result.propriedade_id, { uf: estado, pais: paisDaUf(estado) });
+      }
+
       // Salva no AsyncStorage para o modo offline (usando result.propriedade_id e result.talhao_id se necessário)
       const onboardingData = {
         role: selectedRole,
@@ -426,6 +435,20 @@ const OnboardingPage: React.FC = () => {
                   value={nomePropriedade}
                   onChange={(e) => setNomePropriedade(e.target.value)}
                 />
+              </div>
+
+              <div className="w-full mb-6">
+                <label htmlFor="estado-propriedade" className="block text-sm font-semibold text-slate-700 mb-2">
+                  Estado <span className="font-normal text-slate-600">(escolhe a tabela de solo da sua região)</span>
+                </label>
+                <select
+                  id="estado-propriedade"
+                  className="w-full min-h-12 px-3 rounded-[8px] border border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none text-base text-slate-800 bg-white"
+                  value={estado}
+                  onChange={(e) => setEstado(e.target.value)}
+                >
+                  <OpcoesDeEstado />
+                </select>
               </div>
               
               <div className="w-full mb-6">

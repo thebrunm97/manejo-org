@@ -20,6 +20,12 @@
 #   evolution-go (sessão do WhatsApp) e serviços de infra cujo compose mudou.
 #
 # Log: ~/.local/state/pmo-auto-deploy/deploy.log
+# Repo privado (opcional): salve um Fine-grained PAT somente leitura
+# (Contents: Read, Actions: Read) em ~/.local/state/pmo-auto-deploy/github_token
+# (chmod 600) ou passe GH_TOKEN. Sem ele, funciona igual para repo público.
+# Avisos no Telegram (TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID do .env.prod): depois
+# de 3 falhas seguidas ao falar com o GitHub, ou se o teste não rodar (minutos
+# grátis esgotados). Um aviso por problema e outro quando ele passa.
 # Instalação (uma vez): deploy/scripts/auto-deploy.sh --install-cron
 
 set -euo pipefail
@@ -29,7 +35,9 @@ export PATH="/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 STATE_DIR="${STATE_DIR:-$HOME/.local/state/pmo-auto-deploy}"
 GH_REPO="${GH_REPO:-thebrunm97/manejo-org}"
+GH_TOKEN_FILE="${GH_TOKEN_FILE:-$STATE_DIR/github_token}"
 CI_WORKFLOW_NAME="${CI_WORKFLOW_NAME:-Tests & Coverage}"
+FALHAS_PARA_AVISAR="${FALHAS_PARA_AVISAR:-3}"
 COMPOSE=(docker compose --env-file .env.prod -f docker-compose.prod.yml)
 PROJECT="pmo-prod-stack"
 
@@ -62,7 +70,91 @@ skip() {
   exit 0
 }
 
-git fetch -q origin main
+do_env() {
+  grep -E "^$1=" "$REPO_DIR/.env.prod" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'"'" || true
+}
+
+avisar() {
+  log "$1"
+  local token chat
+  token="$(do_env TELEGRAM_BOT_TOKEN)"
+  chat="$(do_env TELEGRAM_CHAT_ID)"
+  if [ -z "$token" ] || [ -z "$chat" ]; then
+    log "AVISO: Telegram não configurado; alerta só no log"
+    return 0
+  fi
+  # URL por stdin (-K -), para o token não aparecer na lista de processos.
+  printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$token" |
+    curl -fsS -m 15 -K - --data-urlencode "chat_id=$chat" --data-urlencode "text=$1" \
+      >/dev/null 2>&1 || log "AVISO: falha ao enviar alerta ao Telegram"
+}
+
+# Cada problema (busca, api, teste) tem o seu arquivo: falhas seguidas e se já avisou.
+problema() {
+  local arq="$STATE_DIR/problema-$1" falhas=0 avisado=0
+  if [ -f "$arq" ]; then read -r falhas avisado <"$arq" || true; fi
+  falhas=$((falhas + 1))
+  if [ "$falhas" -ge "$FALHAS_PARA_AVISAR" ] && [ "$avisado" -eq 0 ]; then
+    avisado=1
+    avisar "🚨 $2"
+  elif [ "$falhas" -lt "$FALHAS_PARA_AVISAR" ]; then
+    log "AVISO: $2 (falha $falhas)"
+  fi
+  echo "$falhas $avisado" >"$arq"
+}
+
+resolvido() {
+  local arq="$STATE_DIR/problema-$1" falhas=0 avisado=0
+  [ -f "$arq" ] || return 0
+  read -r falhas avisado <"$arq" || true
+  rm -f "$arq"
+  if [ "$avisado" -eq 1 ]; then avisar "✅ $2"; fi
+}
+
+gh_token="${GH_TOKEN:-}"
+if [ -z "$gh_token" ] && [ -r "$GH_TOKEN_FILE" ]; then
+  gh_token="$(tr -d '\r\n' <"$GH_TOKEN_FILE")"
+fi
+
+git_fetch_main() {
+  local remote_url
+  remote_url="$(git remote get-url origin 2>/dev/null || true)"
+  if [ -n "$gh_token" ] && [[ "$remote_url" == https://github.com/* ]]; then
+    local askpass
+    askpass="$(umask 077 && mktemp)"
+    cat >"$askpass" <<'EOF'
+#!/usr/bin/env sh
+case "$1" in
+  *Username*) printf '%s\n' "x-access-token" ;;
+  *) printf '%s\n' "${PMO_GH_TOKEN:-}" ;;
+esac
+EOF
+    chmod 700 "$askpass"
+    local rc=0
+    GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$askpass" PMO_GH_TOKEN="$gh_token" \
+      timeout 120 git fetch -q origin main || rc=$?
+    rm -f "$askpass"
+    return "$rc"
+  fi
+  GIT_TERMINAL_PROMPT=0 timeout 120 git fetch -q origin main
+}
+
+gh_api_get() {
+  local url="$1"
+  if [ -n "$gh_token" ]; then
+    curl -fsS -m 30 -H "Accept: application/vnd.github+json" \
+      -K <(printf 'header = "Authorization: Bearer %s"\n' "$gh_token") \
+      "$url"
+  else
+    curl -fsS -m 30 -H "Accept: application/vnd.github+json" "$url"
+  fi
+}
+
+if ! git_fetch_main; then
+  problema busca "Publicação automática parada: a VPS não conseguiu buscar o código no GitHub. O token pode ter vencido ou perdido a permissão Contents."
+  exit 0
+fi
+resolvido busca "A VPS voltou a buscar o código no GitHub."
 alvo="$(git rev-parse origin/main)"
 ultimo="$(cat "$STATE_DIR/last_deployed" 2>/dev/null || true)"
 [ -n "$ultimo" ] || { log "ERRO: $STATE_DIR/last_deployed ausente — rode --install-cron"; exit 1; }
@@ -75,18 +167,40 @@ ultimo="$(cat "$STATE_DIR/last_deployed" 2>/dev/null || true)"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || skip "há alterações não commitadas no diretório de produção"
 git merge-base --is-ancestor HEAD "$alvo" || skip "HEAD local tem commits que não estão no origin/main"
 
-ci="$(curl -fsS "https://api.github.com/repos/$GH_REPO/actions/runs?head_sha=$alvo&per_page=50" |
-  python3 -c "
+falha_api() {
+  local http
+  http="$(grep -oE 'error: [0-9]{3}' "$STATE_DIR/api.erro" | tail -1 | grep -oE '[0-9]{3}' || true)"
+  problema api "Publicação automática parada: a API do GitHub não respondeu${http:+ (erro $http)}. O token pode ter vencido ou perdido a permissão Actions."
+  exit 0
+}
+
+runs="$(gh_api_get "https://api.github.com/repos/$GH_REPO/actions/runs?head_sha=$alvo&per_page=50" 2>"$STATE_DIR/api.erro")" || falha_api
+read -r ci run_id < <(python3 -c "
 import sys, json
 runs = [r for r in json.load(sys.stdin).get('workflow_runs', []) if r['name'] == sys.argv[1]]
-if not runs: print('ausente')
-elif runs[0]['status'] != 'completed': print('pendente')
-else: print(runs[0]['conclusion'])
-" "$CI_WORKFLOW_NAME")" || { log "AVISO: falha ao consultar a API do GitHub"; exit 0; }
+if not runs: print('ausente', 0)
+elif runs[0]['status'] == 'completed': print(runs[0]['conclusion'], runs[0]['id'])
+else: print('rodando' if runs[0]['status'] == 'in_progress' else 'na_fila', runs[0]['id'])
+" "$CI_WORKFLOW_NAME" <<<"$runs") || { : >"$STATE_DIR/api.erro"; falha_api; }
+
+# Sem minutos grátis, o GitHub encerra o teste como "failure" sem executar nenhum
+# passo. Isso não é teste vermelho: o commit não pode ser marcado como falho.
+if [ "$ci" = failure ]; then
+  jobs="$(gh_api_get "https://api.github.com/repos/$GH_REPO/actions/runs/$run_id/jobs" 2>"$STATE_DIR/api.erro")" || falha_api
+  if python3 -c "
+import sys, json
+sys.exit(any(j.get('steps') for j in json.load(sys.stdin).get('jobs', [])))
+" <<<"$jobs"; then ci=nao_rodou; fi
+fi
+resolvido api "A API do GitHub voltou a responder."
 
 case "$ci" in
-  success) ;;
-  pendente|ausente) exit 0 ;; # tenta de novo no próximo ciclo
+  success) resolvido teste "O teste '$CI_WORKFLOW_NAME' voltou a rodar." ;;
+  rodando) exit 0 ;; # tenta de novo no próximo ciclo
+  ausente | na_fila | nao_rodou)
+    problema teste "Publicação automática parada: o teste '$CI_WORKFLOW_NAME' não rodou para o commit ${alvo:0:7}. Os minutos grátis do GitHub podem ter acabado."
+    exit 0
+    ;;
   *) log "SKIP ${alvo:0:7}: CI '$CI_WORKFLOW_NAME' = $ci"; echo "$alvo" >"$STATE_DIR/failed"; exit 0 ;;
 esac
 

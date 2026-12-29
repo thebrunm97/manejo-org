@@ -1,15 +1,35 @@
 import React from 'react';
 import { UnitType } from '../../../../types/CadernoTypes';
-import { VendasDraft } from '../../../../hooks/manual-record';
+import { VendasDraft, ValidationErrors } from '../../../../hooks/manual-record';
+import ValorTotalInput from '../Forms/ValorTotalInput';
 import { ShoppingCart, User, DollarSign, FileText, Package } from 'lucide-react';
 import { CURRENCY_SYMBOL } from '../../../../utils/currency';
+import { totalDaVenda } from '../../../../utils/totalDaVenda';
 
 interface VendasTabProps {
     draft: VendasDraft;
     updateDraft: (field: string, value: any) => void;
+    errors: ValidationErrors;
 }
 
-const VendasTab: React.FC<VendasTabProps> = ({ draft, updateDraft }) => {
+const Erro: React.FC<{ texto?: string }> = ({ texto }) =>
+    texto ? <p className="mt-1 text-xs text-red-600 font-medium">{texto}</p> : null;
+
+const VendasTab: React.FC<VendasTabProps> = ({ draft, updateDraft, errors }) => {
+    // O total acompanha quantidade x preço; quem só sabe o total digita direto nele.
+    const mudarConta = (campo: 'quantidade' | 'valorUnitario', valor: string) => {
+        updateDraft(campo, valor);
+        const conta = { ...draft, [campo]: valor };
+        // Sem preço, trocar a quantidade não mexe no total digitado à mão.
+        if (conta.valorUnitario || campo === 'valorUnitario') updateDraft('valor_total', totalDaVenda(conta));
+    };
+
+    const mudarTotal = (total: number | undefined) => {
+        updateDraft('valor_total', total);
+        // O preço por unidade digitado antes não bate mais com o total.
+        if (draft.valorUnitario && total !== totalDaVenda(draft)) updateDraft('valorUnitario', '');
+    };
+
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
             {/* Seção 1: Volume */}
@@ -23,17 +43,19 @@ const VendasTab: React.FC<VendasTabProps> = ({ draft, updateDraft }) => {
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                     <div>
-                        <label className="block text-sm font-semibold text-slate-900 mb-1.5">
+                        <label htmlFor="venda-quantidade" className="block text-sm font-semibold text-slate-900 mb-1.5">
                             Quantidade
                         </label>
                         <input
+                            id="venda-quantidade"
                             type="number"
                             step="0.01"
                             value={draft.quantidade || ''}
-                            onChange={(e) => updateDraft('quantidade', e.target.value)}
+                            onChange={(e) => mudarConta('quantidade', e.target.value)}
                             className="block w-full h-12 rounded-xl border-slate-300 shadow-sm focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/20 sm:text-base px-4 py-2 border font-medium text-slate-700 transition-all"
                             placeholder="0.00"
                         />
+                        <Erro texto={errors.quantidade} />
                     </div>
                     <div>
                         <label className="block text-sm font-semibold text-slate-900 mb-1.5">
@@ -113,12 +135,13 @@ const VendasTab: React.FC<VendasTabProps> = ({ draft, updateDraft }) => {
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className={`block text-sm font-semibold mb-1.5 ${draft.destinacao === 'venda' ? 'text-blue-900' : 'text-slate-500'}`}>
+                        <label htmlFor="venda-cliente" className={`block text-sm font-semibold mb-1.5 ${draft.destinacao === 'venda' ? 'text-blue-900' : 'text-slate-500'}`}>
                             Comprador / Cliente
                         </label>
                         <div className="relative">
                             <User size={18} className="absolute left-3.5 top-3.5 text-slate-400" />
                             <input
+                                id="venda-cliente"
                                 type="text"
                                 value={draft.cliente || ''}
                                 onChange={(e) => updateDraft('cliente', e.target.value)}
@@ -127,23 +150,36 @@ const VendasTab: React.FC<VendasTabProps> = ({ draft, updateDraft }) => {
                                 placeholder="Nome do comprador"
                             />
                         </div>
+                        <Erro texto={errors.cliente} />
                     </div>
                     <div>
-                        <label className={`block text-sm font-semibold mb-1.5 ${draft.destinacao === 'venda' ? 'text-blue-900' : 'text-slate-500'}`}>
-                            Valor Unitário ({CURRENCY_SYMBOL})
+                        <label htmlFor="venda-valor-unitario" className={`block text-sm font-semibold mb-1.5 ${draft.destinacao === 'venda' ? 'text-blue-900' : 'text-slate-500'}`}>
+                            Preço por unidade ({CURRENCY_SYMBOL})
                         </label>
                         <div className="relative">
                             <DollarSign size={18} className="absolute left-3.5 top-3.5 text-slate-400" />
                             <input
+                                id="venda-valor-unitario"
                                 type="number"
                                 step="0.01"
                                 value={draft.valorUnitario || ''}
-                                onChange={(e) => updateDraft('valorUnitario', e.target.value)}
+                                onChange={(e) => mudarConta('valorUnitario', e.target.value)}
                                 disabled={draft.destinacao !== 'venda'}
                                 className="block w-full h-12 pl-11 pr-4 rounded-xl border-slate-300 shadow-sm focus:border-blue-600 focus:ring-4 focus:ring-blue-500/20 sm:text-base py-2 border font-medium text-slate-700 transition-all disabled:bg-slate-100/50"
                                 placeholder="0.00"
                             />
                         </div>
+                        <Erro texto={errors.valorUnitario} />
+                    </div>
+                    <div className="sm:col-span-2">
+                        <ValorTotalInput
+                            id="venda-valor-total"
+                            label="Total da venda"
+                            hint="Calculado pela quantidade e o preço. É este valor que entra no financeiro."
+                            value={draft.valor_total}
+                            onChange={mudarTotal}
+                            disabled={draft.destinacao !== 'venda'}
+                        />
                     </div>
                 </div>
             </div>

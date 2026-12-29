@@ -948,6 +948,9 @@ func main() {
 
 	// --- Lembretes pedidos pelo produtor e avisos da cooperativa ---
 	go jobs.EnviarLembretes(appCtx, sbClient, deliveryManager, historyManager)
+	go jobs.PrepararResumos(appCtx, sbClient, func(ctx context.Context, r supabase.ResumoAPreparar) (string, error) {
+		return state.MontarResumoSemanal(ctx, sbClient, mcpServer, r)
+	})
 	go jobs.EnviarConvites(appCtx, sbClient, func(c supabase.Convite) error {
 		return state.EnviarConvite(sbClient, deliveryManager, ttsClient, historyManager, c)
 	})

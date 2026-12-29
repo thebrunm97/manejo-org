@@ -3,14 +3,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { toast } from 'react-toastify';
 import { MAX_RECUSAS, useSyncEngine } from '../useSyncEngine';
 import { cadernoService } from '../../../services/cadernoService';
-import { createPmo, updatePmo } from '../../../services/pmoService';
+import { createPmo, salvarAlteracoes, updatePmo } from '../../../services/pmoService';
+import { motivoLegivel } from '../../../utils/filaOffline';
+import { CODIGO_CONFLITO, MSG_CONFLITO } from '../../../utils/planoPorSecao';
 import { antigos, fila, limparBanco, porNaFila, porNoAntigo } from '../../../test/localDbEmMemoria';
 
 vi.mock('../../../utils/db', async () => (await import('../../../test/localDbEmMemoria')).moduloDb);
 vi.mock('../../../services/cadernoService', () => ({
     cadernoService: { addRegistro: vi.fn(), updateRegistro: vi.fn() }
 }));
-vi.mock('../../../services/pmoService', () => ({ createPmo: vi.fn(), updatePmo: vi.fn() }));
+vi.mock('../../../services/pmoService', () => ({ createPmo: vi.fn(), updatePmo: vi.fn(), salvarAlteracoes: vi.fn() }));
 vi.mock('react-toastify', () => ({
     toast: { info: vi.fn(() => 'toast-id'), success: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), error: vi.fn() }
 }));
@@ -178,6 +180,29 @@ describe('useSyncEngine', () => {
         expect(updatePmo).toHaveBeenCalledWith('6', { nome_identificador: 'Sítio' });
         expect(createPmo).not.toHaveBeenCalled();
         expect(fila()).toEqual([]);
+    });
+
+    it('plano com a versão do servidor guardada: manda só o que mudou, e não o plano inteiro', async () => {
+        const base = { secao_16_sac: { x: '1' } };
+        porNaFila({ id: '6', type: 'PMODATA_SAVE', payload: { id: '6', nome_identificador: 'Sítio', base } });
+        vi.mocked(salvarAlteracoes).mockResolvedValue({ success: true });
+
+        await sincronizar();
+
+        expect(salvarAlteracoes).toHaveBeenCalledWith('6', { nome_identificador: 'Sítio' }, base);
+        expect(updatePmo).not.toHaveBeenCalled();
+        expect(fila()).toEqual([]);
+    });
+
+    it('plano mudado dos dois lados: fica guardado e espera a pessoa, sem insistir', async () => {
+        porNaFila({ id: '6', type: 'PMODATA_SAVE', payload: { id: '6', nome_identificador: 'Sítio', base: {} } });
+        vi.mocked(salvarAlteracoes).mockResolvedValue({ success: false, error: MSG_CONFLITO, errorCode: CODIGO_CONFLITO, conflito: {} });
+
+        await sincronizar();
+
+        expect(fila()[0]).toMatchObject({ id: '6', status: 'failed', error: MSG_CONFLITO });
+        expect(motivoLegivel(MSG_CONFLITO)).toBe(MSG_CONFLITO);
+        expect(salvarAlteracoes).toHaveBeenCalledTimes(1);
     });
 
     it('traz os itens do armazenamento antigo e já envia', async () => {

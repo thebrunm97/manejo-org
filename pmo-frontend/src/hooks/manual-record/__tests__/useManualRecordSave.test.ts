@@ -7,7 +7,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { useManualRecordSave } from '../useManualRecordSave';
-import { initialPlantioDraft } from '../useRecordFormState';
+import { initialPlantioDraft, initialVendasDraft } from '../useRecordFormState';
 import { UnitType } from '../../../types/CadernoTypes';
 
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
@@ -68,5 +68,27 @@ describe('useManualRecordSave - Plantio', () => {
         expect(payload.houve_descartes).toBe(true);
         expect(payload.qtd_descartes).toBe(5);
         expect(payload.unidade_descartes).toBe(UnitType.UNID);
+    });
+});
+
+describe('useManualRecordSave - Vendas', () => {
+    const venda = { ...initialVendasDraft, produto: 'Alface', quantidade: '10', valorUnitario: '5', cliente: 'Feira', valor_total: 50 };
+    const salvar = async (draft: object, editar = false) => {
+        const { saveRecord, executeSave } = setup();
+        await act(() => executeSave('vendas', draft, { pmo_id: 1 }, editar, editar ? ({ id: 'x' } as any) : null, 'motivo'));
+        return saveRecord.mock.calls[0][0];
+    };
+
+    it('manda o total, que é o que o financeiro usa', async () => {
+        expect((await salvar(venda)).valor_total).toBe(50);
+    });
+
+    it('doação não leva valor, mesmo com um total que sobrou na tela', async () => {
+        expect((await salvar({ ...venda, destinacao: 'doacao' })).valor_total).toBeUndefined();
+        expect((await salvar({ ...venda, destinacao: 'doacao' }, true)).valor_total).toBeNull();
+    });
+
+    it('apagar o valor na edição manda null; ausente, o banco manteria o antigo', async () => {
+        expect((await salvar({ ...venda, valor_total: undefined }, true)).valor_total).toBeNull();
     });
 });

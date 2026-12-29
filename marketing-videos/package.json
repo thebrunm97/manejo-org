@@ -10,7 +10,10 @@
     "still": "remotion still src/index.ts"
   },
   "dependencies": {
+    "@fontsource/anton": "^6.0.1",
+    "@fontsource/caveat": "^6.0.1",
     "@fontsource/montserrat": "^5.3.1",
+    "@fontsource/noto-color-emoji": "^6.0.0",
     "@fontsource/plus-jakarta-sans": "^5.2.8",
     "@remotion/cli": "4.0.549",
     "react": "^19.2.0",

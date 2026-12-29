@@ -2,30 +2,21 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { CURRENCY_SYMBOL } from '../../utils/currency';
-import { 
-    PlusCircle, 
-    ClipboardList, 
-    Search, 
-    RefreshCw, 
-    Loader2, 
-    Calendar, 
-    Target,
-    X,
-    CheckCircle2,
-    AlertCircle,
-    ArrowLeft,
-    Box
-} from 'lucide-react';
-import { useAppNavigation } from '../../hooks/navigation/useAppNavigation';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { DemandaColetiva, DemandaStatus } from '../../domain/coletivo/coletivoTypes';
 import { getOrganizacaoBySlug } from '../../services/organizacaoService';
 import { formatarPrazo } from '../../services/demandasService';
+import { ProductTour } from '../../components/Common/ProductTour';
 import OfertasDemandaModal from './OfertasDemandaModal';
+import { CabecalhoOrganizacao, Janela } from './partes';
+import { botaoPrincipal, botaoSecundario, cabecalhoTabela, campo, rotulo } from './estilos';
+
+const SITUACAO: Record<DemandaStatus, string> = { aberta: 'Aberta', em_captacao: 'Recebendo ofertas', fechada: 'Encerrada', cancelada: 'Cancelada' };
+const numero = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
 const CoopDemandasPage: React.FC = () => {
     const { slug } = useParams<{ slug: string }>();
-    const { goBack } = useAppNavigation();
     
     const [organizacao, setOrganizacao] = useState<any>(null);
     const [demandas, setDemandas] = useState<DemandaColetiva[]>([]);
@@ -114,330 +105,130 @@ const CoopDemandasPage: React.FC = () => {
         }
     };
 
-    const getStatusIcon = (status: DemandaStatus) => {
-        switch (status) {
-            case 'aberta': return <PlusCircle className="w-4 h-4 text-emerald-500" />;
-            case 'em_captacao': return <Target className="w-4 h-4 text-amber-500" />;
-            case 'fechada': return <CheckCircle2 className="w-4 h-4 text-slate-500" />;
-            case 'cancelada': return <AlertCircle className="w-4 h-4 text-rose-500" />;
-        }
-    };
-
-    const getStatusLabel = (status: DemandaStatus) => {
-        switch (status) {
-            case 'aberta': return 'Aberta';
-            case 'em_captacao': return 'Em Captação';
-            case 'fechada': return 'Encerrada';
-            case 'cancelada': return 'Cancelada';
-        }
-    };
-
     const filteredDemandas = demandas.filter(d => 
         d.titulo.toLowerCase().includes(searchTerm.toLowerCase()) || 
         d.cultura.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
+    const mudar = (nome: keyof typeof formData) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+        setFormData(atual => ({ ...atual, [nome]: e.target.value }));
+
     return (
-        <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div className="flex items-center gap-4">
-                    <button 
-                        onClick={goBack}
-                        className="p-2 hover:bg-slate-100 rounded-xl transition-colors text-slate-500"
-                    >
-                        <ArrowLeft className="w-5 h-5" />
-                    </button>
-                    <div>
-                        <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                             <ClipboardList className="w-6 h-6 text-emerald-500" />
-                             Demandas - {organizacao?.nome || 'Carregando...'}
-                        </h1>
-                        <p className="text-slate-500 text-sm">Gerencie contratos e captação de produção.</p>
-                    </div>
-                </div>
+        <div className="mx-auto max-w-5xl py-2 md:p-8">
+            <ProductTour tela="cooperativaDemandas" ready={!loading} />
+            <CabecalhoOrganizacao slug={slug ?? ''} organizacao={organizacao} aba="demandas" />
 
-                <div className="flex items-center gap-3">
-                    <div className="relative">
-                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                            type="text"
-                            placeholder="Buscar demanda..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-9 pr-4 py-2.5 w-64 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all shadow-sm"
-                        />
-                    </div>
-                    <button
-                        onClick={() => setIsModalOpen(true)}
-                        className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-emerald-600/20 active:scale-95"
-                    >
-                        <PlusCircle className="w-4 h-4" />
-                        Nova Demanda
-                    </button>
-                    <button
-                        onClick={fetchOrgAndDemandas}
-                        className="p-2.5 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors border border-slate-200"
-                    >
-                        <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
-                    </button>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div className="w-full sm:w-72">
+                    <label htmlFor="busca-demanda" className={rotulo}>Procurar demanda</label>
+                    <input id="busca-demanda" type="search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className={campo} />
                 </div>
+                <button type="button" data-guia="demandas-nova" onClick={() => setIsModalOpen(true)} className={`${botaoPrincipal} w-full sm:w-auto`}>
+                    Nova demanda
+                </button>
             </div>
 
-            {/* Content Table */}
-            <div className="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
-                {loading && demandas.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20">
-                        <Loader2 className="w-10 h-10 animate-spin text-emerald-600 mb-4" />
-                        <p className="text-slate-500 font-medium tracking-tight">Buscando quadro de demandas...</p>
-                    </div>
-                ) : filteredDemandas.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-24 text-center">
-                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-                            <Box className="w-8 h-8 text-slate-300" />
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-900">Sem demandas ativas</h3>
-                        <p className="text-sm text-slate-500 mt-2 max-w-xs mx-auto">
-                            Crie uma demanda para que os produtores possam visualizar no mural.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="bg-slate-50/50 border-b border-slate-100">
-                                    <th className="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Produto / Cultura</th>
-                                    <th className="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Progresso de Captação</th>
-                                    <th className="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Prazo</th>
-                                    <th className="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Status</th>
-                                    <th className="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Ações</th>
+            {loading && demandas.length === 0 ? (
+                <p role="status" className="flex items-center gap-2 py-10 text-slate-700"><Loader2 size={20} className="animate-spin" aria-hidden /> Buscando as demandas…</p>
+            ) : filteredDemandas.length === 0 ? (
+                <p data-guia="demandas-lista" className="rounded-lg bg-white px-5 py-8 text-slate-700">
+                    {searchTerm ? 'Nenhuma demanda com esse nome.' : 'Nenhuma demanda ainda. Publique a primeira: ela aparece no mural e os produtores são avisados no WhatsApp.'}
+                </p>
+            ) : (
+                <table data-guia="demandas-lista" className="tabela-empilhada w-full border-collapse rounded-lg bg-white text-left">
+                    <thead>
+                        <tr>
+                            <th className={`${cabecalhoTabela} pt-4 lg:pl-5`}>Demanda</th>
+                            <th className={`${cabecalhoTabela} pt-4`}>Quanto já foi aceito</th>
+                            <th className={`${cabecalhoTabela} pt-4`}>Entrega</th>
+                            <th className={`${cabecalhoTabela} pt-4`}>Situação</th>
+                            <th className={`${cabecalhoTabela} pt-4`}><span className="sr-only">Ofertas</span></th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                        {filteredDemandas.map((demanda) => {
+                            const total = demanda.quantidade_total || 0;
+                            const aceita = demanda.quantidade_assumida || 0;
+                            const parte = total ? Math.min(aceita / total, 1) : 0;
+                            const encerrada = demanda.status === 'fechada' || demanda.status === 'cancelada';
+                            return (
+                                <tr key={demanda.id}>
+                                    <td className="px-3 py-4 lg:pl-5">
+                                        <span className="block text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{demanda.titulo}</span>
+                                        <span className="text-sm text-slate-700">{demanda.cultura}</span>
+                                    </td>
+                                    <td className="px-3 py-4 lg:min-w-52">
+                                        <span className="text-sm tabular-nums text-slate-800"><strong>{numero(aceita)}</strong> de {numero(total)} {demanda.unidade}</span>
+                                        <span aria-hidden className="mt-1.5 block h-2.5 w-full overflow-hidden rounded-full bg-stone-200">
+                                            <span className="block h-full rounded-full bg-emerald-700" style={{ width: `${parte * 100}%` }} />
+                                        </span>
+                                    </td>
+                                    <td className="px-3 py-4 tabular-nums text-stone-800" data-rotulo="Entrega">{formatarPrazo(demanda.data_entrega)}</td>
+                                    <td className={`px-3 py-4 font-semibold ${encerrada ? 'text-stone-500' : 'text-emerald-800'}`} data-rotulo="Situação">{SITUACAO[demanda.status]}</td>
+                                    <td className="px-3 py-4 text-right">
+                                        <button type="button" data-guia="demandas-ofertas" onClick={() => setDemandaOfertas(demanda)} className={`${botaoSecundario} w-full whitespace-nowrap lg:w-auto`}>Ver ofertas</button>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                                {filteredDemandas.map((demanda) => {
-                                    const total = demanda.quantidade_total || 1;
-                                    const assumida = demanda.quantidade_assumida || 0;
-                                    const percentage = Math.min(Math.round((assumida / total) * 100), 100);
-                                    
-                                    return (
-                                        <tr key={demanda.id} className="hover:bg-slate-50 transition-all group">
-                                            <td className="py-5 px-6">
-                                                <div className="font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
-                                                    {demanda.titulo}
-                                                </div>
-                                                <div className="flex items-center gap-2 mt-1">
-                                                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase tracking-wider border border-emerald-100">
-                                                        {demanda.cultura}
-                                                    </span>
-                                                    <span className="text-[11px] text-slate-400 font-bold uppercase">
-                                                        {demanda.unidade}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="py-5 px-6 min-w-[240px]">
-                                                <div className="flex flex-col gap-2">
-                                                    <div className="flex justify-between items-baseline">
-                                                        <span className="text-xs font-black text-slate-700">
-                                                            {percentage}% <span className="text-slate-400 font-bold ml-1 uppercase">Aceito</span>
-                                                        </span>
-                                                        <span className="text-[10px] font-bold text-slate-400">
-                                                            {assumida} / {total} {demanda.unidade}
-                                                        </span>
-                                                    </div>
-                                                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                                                        <div 
-                                                            className={`h-full rounded-full transition-all duration-1000 ease-out ${
-                                                                percentage > 90 ? 'bg-emerald-500' : percentage > 50 ? 'bg-amber-500' : 'bg-brand-500'
-                                                            }`}
-                                                            style={{ width: `${percentage}%` }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="py-5 px-6 text-center">
-                                                <div className="flex flex-col items-center">
-                                                    <div className="flex items-center gap-1.5 text-sm font-bold text-slate-700">
-                                                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                                        {formatarPrazo(demanda.data_entrega)}
-                                                    </div>
-                                                    <span className="text-[10px] text-slate-400 uppercase font-black tracking-tighter mt-0.5">Vencimento</span>
-                                                </div>
-                                            </td>
-                                            <td className="py-5 px-6">
-                                                <div className="flex justify-center">
-                                                    <span className={`
-                                                        inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border
-                                                        ${demanda.status === 'aberta' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : ''}
-                                                        ${demanda.status === 'em_captacao' ? 'bg-amber-50 text-amber-700 border-amber-100' : ''}
-                                                        ${demanda.status === 'fechada' ? 'bg-slate-50 text-slate-700 border-slate-200' : ''}
-                                                        ${demanda.status === 'cancelada' ? 'bg-rose-50 text-rose-700 border-rose-100' : ''}
-                                                    `}>
-                                                        {getStatusIcon(demanda.status)}
-                                                        {getStatusLabel(demanda.status)}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="py-5 px-6 text-right">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setDemandaOfertas(demanda)}
-                                                    className="px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 rounded-xl border border-emerald-100 transition-all whitespace-nowrap"
-                                                >
-                                                    Ver ofertas
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            {demandaOfertas && (
-                <OfertasDemandaModal
-                    demanda={demandaOfertas}
-                    onClose={() => setDemandaOfertas(null)}
-                    onChange={fetchOrgAndDemandas}
-                />
+                            );
+                        })}
+                    </tbody>
+                </table>
             )}
 
-            {/* Create Modal */}
+            {demandaOfertas && (
+                <OfertasDemandaModal demanda={demandaOfertas} onClose={() => setDemandaOfertas(null)} onChange={fetchOrgAndDemandas} />
+            )}
+
             {isModalOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 md:p-4 bg-slate-900/40 backdrop-blur-sm transition-all animate-in fade-in duration-300">
-                    <div className="bg-white rounded-[24px] md:rounded-[32px] shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto border border-slate-100 transform animate-in zoom-in-95 duration-300">
-                        <form onSubmit={handleCreateDemanda}>
-                            <div className="p-8 border-b border-slate-50 flex justify-between items-center">
-                                <div>
-                                    <h3 className="text-lg md:text-xl font-black text-slate-900 flex items-center gap-2">
-                                        <PlusCircle className="w-5 h-5 text-emerald-500" />
-                                        Nova Demanda
-                                    </h3>
-                                    <p className="text-[10px] text-slate-400 mt-1 font-bold uppercase tracking-widest leading-tight">Coordenar fornecimento dos membros</p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsModalOpen(false)}
-                                    className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-full transition-all"
-                                >
-                                    <X className="w-5 h-5" />
-                                </button>
+                <Janela titulo="Nova demanda" descricao="Diga o que a organização precisa. Os produtores respondem com quanto podem entregar." onClose={() => setIsModalOpen(false)}>
+                    <form onSubmit={handleCreateDemanda} className="space-y-4 px-5 py-4">
+                        <div>
+                            <label htmlFor="demanda-titulo" className={rotulo}>Nome da demanda</label>
+                            <input id="demanda-titulo" required type="text" placeholder="PNAE, cenoura de julho" value={formData.titulo} onChange={mudar('titulo')} className={campo} />
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="min-w-0">
+                                <label htmlFor="demanda-produto" className={rotulo}>Produto</label>
+                                <input id="demanda-produto" required type="text" placeholder="Cenoura" value={formData.cultura} onChange={mudar('cultura')} className={campo} />
                             </div>
-
-                            <div className="p-8 space-y-6">
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Título do Contrato / Demanda</label>
-                                    <input
-                                        required
-                                        type="text"
-                                        placeholder="Ex: PNAE Cenoura - Julho/2026"
-                                        value={formData.titulo}
-                                        onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
-                                        className="w-full px-5 py-4 bg-slate-50 border border-transparent rounded-[20px] text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:bg-white focus:border-emerald-500/50 transition-all font-medium"
-                                    />
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Produto</label>
-                                        <input
-                                            required
-                                            type="text"
-                                            placeholder="Ex: Cenoura"
-                                            value={formData.cultura}
-                                            onChange={(e) => setFormData({ ...formData, cultura: e.target.value })}
-                                            className="w-full px-5 py-3.5 bg-slate-50 border border-transparent rounded-[20px] text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all font-medium"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Modalidade</label>
-                                        <select
-                                            value={formData.modalidade_exigida}
-                                            onChange={(e: any) => setFormData({ ...formData, modalidade_exigida: e.target.value })}
-                                            className="w-full px-5 py-3.5 bg-slate-50 border border-transparent rounded-[20px] text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all appearance-none cursor-pointer font-medium"
-                                        >
-                                            <option value="ORGANICO">Orgânico</option>
-                                            <option value="CONVENCIONAL">Convencional</option>
-                                            <option value="TRANSICAO">Transição</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Volume Necessário</label>
-                                        <div className="flex gap-2">
-                                            <input
-                                                required
-                                                type="number"
-                                                placeholder="0.00"
-                                                value={formData.volume_necessario}
-                                                onChange={(e) => setFormData({ ...formData, volume_necessario: e.target.value })}
-                                                className="flex-1 px-5 py-3.5 bg-slate-50 border border-transparent rounded-[20px] text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all font-medium"
-                                            />
-                                            <select
-                                                value={formData.unidade_medida}
-                                                onChange={(e) => setFormData({ ...formData, unidade_medida: e.target.value })}
-                                                className="w-24 px-2 py-3.5 bg-slate-100 border-none rounded-[20px] text-xs font-black text-slate-700 uppercase transition-all cursor-pointer"
-                                            >
-                                                <option value="kg">kg</option>
-                                                <option value="ton">ton</option>
-                                                <option value="sacas">sacas</option>
-                                                <option value="caixas">caixas</option>
-                                                <option value="unid">unid</option>
-                                                <option value="maco">maço</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Preço Ref. ({CURRENCY_SYMBOL} / {formData.unidade_medida})</label>
-                                        <input
-                                            type="number"
-                                            step="0.01"
-                                            placeholder="0.00"
-                                            value={formData.preco_referencia}
-                                            onChange={(e) => setFormData({ ...formData, preco_referencia: e.target.value })}
-                                            className="w-full px-5 py-3.5 bg-slate-50 border border-transparent rounded-[20px] text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all font-bold text-emerald-700"
-                                        />
-                                    </div>
-                                </div>
-                                
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Prazo de Entrega</label>
-                                    <input
-                                        required
-                                        type="date"
-                                        value={formData.data_limite_entrega}
-                                        onChange={(e) => setFormData({ ...formData, data_limite_entrega: e.target.value })}
-                                        className="w-full px-5 py-3.5 bg-slate-50 border border-transparent rounded-[20px] text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all font-medium"
-                                    />
+                            <div className="min-w-0">
+                                <label htmlFor="demanda-modalidade" className={rotulo}>Tipo de produção</label>
+                                <select id="demanda-modalidade" value={formData.modalidade_exigida} onChange={mudar('modalidade_exigida')} className={campo}>
+                                    <option value="ORGANICO">Orgânica</option>
+                                    <option value="TRANSICAO">Em transição</option>
+                                    <option value="CONVENCIONAL">Convencional</option>
+                                </select>
+                            </div>
+                            <div className="min-w-0">
+                                <label htmlFor="demanda-quantidade" className={rotulo}>Quantidade</label>
+                                <div className="flex">
+                                    <input id="demanda-quantidade" required type="number" min="0" step="any" inputMode="decimal" placeholder="500" value={formData.volume_necessario} onChange={mudar('volume_necessario')} className={`${campo} flex-1 rounded-r-none`} />
+                                    <select aria-label="Unidade" value={formData.unidade_medida} onChange={mudar('unidade_medida')} className={`${campo} !w-28 shrink-0 rounded-l-none border-l-0`}>
+                                        <option value="kg">kg</option>
+                                        <option value="ton">ton</option>
+                                        <option value="sacas">sacas</option>
+                                        <option value="caixas">caixas</option>
+                                        <option value="unid">unid</option>
+                                        <option value="maco">maço</option>
+                                    </select>
                                 </div>
                             </div>
-
-                            <div className="p-8 border-t border-slate-50 bg-slate-50/30 flex justify-end gap-4">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsModalOpen(false)}
-                                    className="px-6 py-3 text-slate-400 font-black text-xs uppercase tracking-widest hover:text-slate-600 transition-colors"
-                                >
-                                    Cancelar
-                                </button>
-                                <button
-                                    disabled={submitting}
-                                    type="submit"
-                                    className="flex items-center gap-2 px-10 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-black uppercase tracking-[0.1em] transition-all shadow-xl shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
-                                >
-                                    {submitting ? (
-                                        <Loader2 className="w-4 h-4 animate-spin text-white" />
-                                    ) : (
-                                        'Lançar Demanda'
-                                    )}
-                                </button>
+                            <div className="min-w-0">
+                                <label htmlFor="demanda-preco" className={rotulo}>Preço por {formData.unidade_medida === 'maco' ? 'maço' : formData.unidade_medida} ({CURRENCY_SYMBOL}), se já souber</label>
+                                <input id="demanda-preco" type="number" min="0" step="0.01" inputMode="decimal" value={formData.preco_referencia} onChange={mudar('preco_referencia')} className={campo} />
                             </div>
-                        </form>
-                    </div>
-                </div>
+                        </div>
+                        <div>
+                            <label htmlFor="demanda-prazo" className={rotulo}>Data da entrega</label>
+                            <input id="demanda-prazo" required type="date" value={formData.data_limite_entrega} onChange={mudar('data_limite_entrega')} className={campo} />
+                        </div>
+                        <p className="text-sm text-slate-700">Ao publicar, os produtores da organização são avisados no WhatsApp.</p>
+                        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+                            <button type="button" onClick={() => setIsModalOpen(false)} className={botaoSecundario}>Cancelar</button>
+                            <button type="submit" disabled={submitting} className={botaoPrincipal}>{submitting ? 'Publicando…' : 'Publicar demanda'}</button>
+                        </div>
+                    </form>
+                </Janela>
             )}
         </div>
     );

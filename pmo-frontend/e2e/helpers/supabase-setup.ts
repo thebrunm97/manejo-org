@@ -1,3 +1,4 @@
+import { GUIAS } from '../../src/components/Common/passosDoGuia';
 import { createClient } from '@supabase/supabase-js';
 import { Page, expect } from '@playwright/test';
 
@@ -92,6 +93,14 @@ export async function authenticateTestUser(): Promise<string> {
     return data.user.id;
 }
 
+/** Os tutoriais abrem na primeira visita a cada tela e cobririam os botões do teste. */
+async function desligarGuias(page: Page) {
+    await page.evaluate(
+        chaves => chaves.forEach(chave => localStorage.setItem(chave, 'true')),
+        Object.values(GUIAS).map(guia => guia.chave),
+    );
+}
+
 /**
  * Login via Browser (formulário web)
  * Deve ser chamado em cada teste para autenticar no browser
@@ -105,7 +114,7 @@ export async function loginViaBrowser(page: Page) {
     if (await dashboardElement.isVisible({ timeout: 2000 }).catch(() => false)) {
         console.log('✅ Already logged in');
         // Garantir que o tour está desabilitado
-        await page.evaluate(() => localStorage.setItem('hasSeenTour', 'true'));
+        await desligarGuias(page);
         return;
     }
 
@@ -146,7 +155,7 @@ export async function loginViaBrowser(page: Page) {
     await page.waitForLoadState('networkidle');
 
     // Desabilitar tour via localStorage
-    await page.evaluate(() => localStorage.setItem('hasSeenTour', 'true'));
+    await desligarGuias(page);
 
     // Fechar tour de onboarding (driver.js) se ainda assim aparecer (fallback)
     const driverClose = page.locator('.driver-popover-close-btn, button[aria-label="Close tour"]').first();

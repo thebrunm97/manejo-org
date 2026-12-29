@@ -234,32 +234,33 @@ export const PlaygroundPanel: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header and Controls */}
-            <div className="bg-white/5 backdrop-blur-xl border border-agro-ouro/20 rounded-2xl p-6 shadow-xl space-y-6">
+            <div className="bg-white/5 backdrop-blur-xl border border-agro-ouro/20 rounded-2xl p-3 md:p-6 shadow-sm md:shadow-xl space-y-6">
                 <form onSubmit={handleSearch} className="flex flex-col gap-4">
-                    <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    {/* No celular o botão vai embaixo; sobre o campo, ele cobria a pergunta. */}
+                    <div className="relative flex flex-col gap-2 md:block">
+                        <div className="absolute left-0 top-0 h-13 md:inset-y-0 md:h-auto pl-4 flex items-center pointer-events-none">
                             <Search className="h-5 w-5 text-agro-floresta/50" />
                         </div>
                         <input
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Faça uma pergunta para a base de conhecimento global..."
-                            className="w-full bg-white/10 border border-agro-ouro/30 text-agro-floresta placeholder:text-agro-floresta/40 text-lg rounded-xl pl-12 pr-32 py-4 focus:outline-none focus:ring-2 focus:ring-agro-ouro transition-all shadow-inner"
+                            placeholder="Faça uma pergunta…"
+                            className="w-full h-13 md:h-auto bg-white border border-agro-ouro/30 text-agro-floresta placeholder:text-agro-floresta/50 text-base md:text-lg rounded-xl pl-12 pr-4 md:pr-44 md:py-4 focus:outline-none focus:ring-2 focus:ring-agro-ouro transition-all shadow-inner"
                         />
                         <button
                             type="submit"
                             disabled={isLoading || !query.trim()}
-                            className="absolute inset-y-2 right-2 bg-gradient-to-r from-agro-floresta to-green-800 text-agro-ouro px-6 py-2 rounded-lg font-bold uppercase tracking-wider text-sm transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
+                            className="min-h-12 justify-center md:absolute md:inset-y-2 md:right-2 md:min-h-0 bg-gradient-to-r from-agro-floresta to-green-800 text-agro-ouro px-6 py-2 rounded-lg font-bold uppercase tracking-wider text-sm transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
                         >
                             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
-                            Testar RAG
+                            Testar
                         </button>
                     </div>
 
                     <div className="flex flex-col space-y-3">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-xs font-bold uppercase tracking-widest text-agro-floresta/60">Selecione os Modelos (Arena)</h3>
+                        <div className="flex items-center justify-between gap-3">
+                            <h3 className="text-sm font-bold text-agro-floresta/80">Modelos para comparar</h3>
                             <button
                                 type="button"
                                 onClick={async () => {
@@ -280,27 +281,28 @@ export const PlaygroundPanel: React.FC = () => {
                                         toast.error(error.message || 'Falha ao sincronizar modelos.');
                                     }
                                 }}
-                                className="text-xs text-agro-floresta/60 hover:text-agro-ouro border border-agro-floresta/20 hover:border-agro-ouro px-2 py-1 rounded transition-colors"
+                                className="text-xs text-agro-floresta/60 hover:text-agro-ouro border border-agro-floresta/20 hover:border-agro-ouro shrink-0 min-h-11 md:min-h-0 px-3 py-1 rounded-lg transition-colors"
                             >
-                                Sincronizar Modelos
+                                Atualizar lista
                             </button>
                         </div>
-                        <div className="flex flex-wrap gap-3">
+                        <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-3">
                             {arenaModels.map(model => (
                                 <button
                                     key={model.id}
                                     type="button"
                                     onClick={() => toggleModel(model.id)}
+                                    aria-pressed={selectedModels.includes(model.id)}
                                     title={model.notes || ''}
-                                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all flex flex-col items-start gap-1 ${
+                                    className={`min-h-12 min-w-0 px-3 py-2 md:px-4 rounded-lg border text-left text-sm font-medium transition-all flex flex-col items-start justify-center gap-0.5 ${
                                         selectedModels.includes(model.id)
                                             ? 'bg-agro-floresta text-agro-ouro border-agro-floresta shadow-md'
                                             : 'bg-white/50 text-agro-floresta/70 border-agro-ouro/20 hover:border-agro-ouro/50'
                                     }`}
                                 >
-                                    <div className="flex items-center gap-2">
-                                        <span>{model.label}</span>
-                                        <div className="flex gap-1">
+                                    <div className="flex max-w-full items-center gap-2">
+                                        <span className="min-w-0 [overflow-wrap:anywhere]">{model.label}</span>
+                                        <div className="flex shrink-0 gap-1">
                                             {model.supports_tools && (
                                                 <span title="Suporta Tool Calling">
                                                     <Wrench className="w-3 h-3 text-agro-floresta/60" />
@@ -315,7 +317,7 @@ export const PlaygroundPanel: React.FC = () => {
                                     </div>
                                     {model.is_default && (
                                         <span className={`text-[10px] uppercase tracking-wider ${selectedModels.includes(model.id) ? 'text-agro-ouro/70' : 'text-agro-floresta/50'}`}>
-                                            Default
+                                            Padrão
                                         </span>
                                     )}
                                 </button>

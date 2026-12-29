@@ -44,7 +44,7 @@ export const getMembros = async (organizacaoId: number) => {
             .from('organizacao_membros')
             .select(`
                 *,
-                propriedades(nome, area_total_ha, user_id)
+                propriedades(nome, area_total_ha, user_id, talhoes(area_ha, area_total_m2))
             `)
             .eq('organizacao_id', organizacaoId);
 

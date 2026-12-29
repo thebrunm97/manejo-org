@@ -498,6 +498,38 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		}
 	}
 
+	// 3.2 Plano de manejo pela conversa, uma pergunta por vez. Depois da
+	// auto-seleção, porque precisa do plano ativo. Ver plano_conversa.go.
+	if historyManager != nil && !ehTelefoneMZ(phone) && !profile.Ajudante {
+		st, ctxSt, _ := historyManager.GetFSMState(phone)
+		if ehEstadoPlano(st) || (st == StateInitial && profile.PmoAtivoID != 0 && querPreencherPlano(body)) {
+			fluxo := &fluxoPlano{phone: phone, profile: profile, sb: sbClient, llm: llmClient, hist: historyManager,
+				enviar: func(texto string) {
+					sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, texto, respondWithAudio)
+				}}
+			if st == StateInitial {
+				return fluxo.iniciar(ctx, body)
+			}
+			if r, tratado := fluxo.tratar(ctx, st, ctxSt, body); tratado {
+				return r
+			}
+			// Outro assunto: responde primeiro e depois lembra de onde parou.
+			defer func() {
+				if res.Success {
+					fluxo.enviar(msgRetomarPlano)
+				}
+			}()
+		} else if st == StateInitial && profile.PmoAtivoID != 0 && falaDoPlano(body) {
+			// Falou do plano sem pedir para preencher: a IA responde e a oferta
+			// vem depois, para ninguém precisar saber o comando ou as partes.
+			defer func() {
+				if res.Success {
+					sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, msgOfertaPlano, respondWithAudio)
+				}
+			}()
+		}
+	}
+
 	// 4. State Management (Active Interviews)
 	if historyManager != nil {
 		state, ctxState, _ := historyManager.GetFSMState(phone)
@@ -547,6 +579,14 @@ func ProcessMessage(ctx context.Context, msg ports.IncomingEnvelope, sbClient *s
 		return ProcessResult{Success: true, Reason: "fazenda_menu_sent"}
 	}
 	relembrarAviso(ctx, sbClient, historyManager, phone, profile.ID, body)
+
+	// 5.1 Ligar ou desligar o resumo de sábado, também sem IA.
+	if !msg.IsImage {
+		if resposta := responderPedidoResumo(ctx, sbClient, profile, phone, body); resposta != "" {
+			sendFeedback(sbClient, wpClient, ttsClient, msg.ConversationID, msg.From, resposta, respondWithAudio)
+			return ProcessResult{Success: true, Reason: "resumo_semanal"}
+		}
+	}
 
 	// 5.2 Consultas sem IA (sem desconto de créditos): ver consulta_direta.go
 	if !temFoto {
@@ -772,6 +812,11 @@ Você DEVE retornar EXCLUSIVAMENTE um objeto JSON válido, sem markdown, sem jus
 	// para a IA com as ferramentas de registro e lembrete.
 	if pedeLembrete(escrito) {
 		log.Printf("⏰ [FSM] Pedido de lembrete — Intents forçados para [DATABASE]")
+		unifiedRes.Intents = []llm.Intent{llm.IntentDatabase}
+	}
+
+	if perguntaTomadaPorSaudacao(unifiedRes, body) {
+		log.Printf("🧭 [FSM] CHAT com assunto conhecido — Intents forçados para [DATABASE]")
 		unifiedRes.Intents = []llm.Intent{llm.IntentDatabase}
 	}
 

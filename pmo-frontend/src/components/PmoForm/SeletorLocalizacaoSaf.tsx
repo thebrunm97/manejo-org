@@ -72,9 +72,9 @@ const SeletorLocalizacaoSaf: React.FC<SeletorLocalizacaoSafProps> = ({
     const displayValue = useMemo(() => {
         if (!value) return '';
         if (typeof value === 'object') {
-            return `${value.talhao_nome || ''} > ${value.canteiro_nome || ''}`;
+            return [value.talhao_nome, value.canteiro_nome].filter(Boolean).join(' > ') || value._display || '';
         }
-        return value;
+        return /^local n[ãa]o informado$/i.test(value) ? '' : value; // texto que a importação grava
     }, [value]);
 
     const [selectedTalhaoId, setSelectedTalhaoId] = useState<number | string | null>(null);
@@ -225,9 +225,10 @@ const SeletorLocalizacaoSaf: React.FC<SeletorLocalizacaoSafProps> = ({
                     type="text"
                     readOnly
                     value={displayValue}
-                    placeholder="Toque para selecionar..."
+                    placeholder="Toque para escolher"
+                    aria-label="Escolher o local"
                     onClick={() => setModalSelectorOpen(true)}
-                    className={`w-full pl-9 pr-3 py-2 text-sm border rounded-md cursor-pointer bg-white caret-transparent ${error ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
+                    className={`min-h-11 w-full pl-9 pr-3 text-base text-gray-900 md:text-sm border rounded-md cursor-pointer bg-white caret-transparent ${error ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-green-500 focus:border-green-500'
                         }`}
                 />
                 {helperText && (

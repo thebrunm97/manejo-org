@@ -29,6 +29,7 @@ import {
     VendasDraft,
     AnyDraft
 } from './useRecordValidation';
+import { totalDaVenda } from '../../utils/totalDaVenda';
 
 // --- Helpers ---
 export const getNowISO = () => new Date().toLocaleString('sv').slice(0, 16);
@@ -339,7 +340,7 @@ export const useRecordFormState = ({
             const details = recordToEdit.detalhes_tecnicos || {};
 
             const isPlantio = tipoRaw === ActivityType.PLANTIO || tipoRaw === 'Plantio';
-            const isCompras = tipoRaw === 'Compra' || ((tipoRaw === ActivityType.INSUMO || tipoRaw === 'Insumo') && (details as any)?.tipo_registro === 'compra');
+            const isCompras = tipoRaw === 'Compra' || tipoRaw === 'Compra de Insumo' || ((tipoRaw === ActivityType.INSUMO || tipoRaw === 'Insumo') && (details as any)?.tipo_registro === 'compra');
             const isManejo = (tipoRaw === ActivityType.MANEJO || tipoRaw === 'Manejo' || tipoRaw === ActivityType.INSUMO || tipoRaw === 'Insumo') && !isCompras;
             const isColheita = tipoRaw === ActivityType.COLHEITA || tipoRaw === 'Colheita';
             const isVenda = tipoRaw === ActivityType.VENDA || tipoRaw === 'Venda';
@@ -364,6 +365,7 @@ export const useRecordFormState = ({
                 const d = details as DetalhesPlantio;
                 setPlantioDraft({
                     ...common,
+                    valor_total: recordToEdit.valor_total ?? undefined,
                     metodoPropagacao: d.metodo_propagacao || 'Muda',
                     qtdPlantio: d.qtd_utilizada ? String(d.qtd_utilizada) : (recordToEdit.quantidade_valor ? String(recordToEdit.quantidade_valor) : ''),
                     unidadePlantio: (d.unidade_medida as UnitType) || (recordToEdit.quantidade_unidade as UnitType) || UnitType.UNID,
@@ -395,6 +397,7 @@ export const useRecordFormState = ({
 
                 setManejoDraft({
                     ...common,
+                    valor_total: recordToEdit.valor_total ?? undefined,
                     subtipoManejo: inferred,
                     tipoManejo: d.tipo_manejo || 'Adubação',
                     insumo: d.nome_insumo || d.insumo || legacy.insumo || '',
@@ -412,6 +415,7 @@ export const useRecordFormState = ({
                 const d = details as DetalhesColheita;
                 setColheitaDraft({
                     ...common,
+                    valor_total: recordToEdit.valor_total ?? undefined,
                     lote: d.lote || '',
                     destino: d.destino || 'Mercado Interno',
                     classificacao: d.classificacao || 'Primeira',
@@ -424,14 +428,18 @@ export const useRecordFormState = ({
             } else if (isVenda) {
                 setActiveTab('vendas');
                 const d = details as DetalhesVenda;
+                const quantidade = d.qtd ? String(d.qtd) : (recordToEdit.quantidade_valor ? String(recordToEdit.quantidade_valor) : '');
+                const valorUnitario = d.valor_unitario ? String(d.valor_unitario) : '';
                 setVendasDraft({
                     ...common,
                     destinacao: d.destinacao || 'venda',
-                    quantidade: d.qtd ? String(d.qtd) : (recordToEdit.quantidade_valor ? String(recordToEdit.quantidade_valor) : ''),
+                    quantidade,
                     unidade: (d.unidade as UnitType) || (recordToEdit.quantidade_unidade as UnitType) || UnitType.KG,
-                    valorUnitario: d.valor_unitario ? String(d.valor_unitario) : '',
+                    valorUnitario,
                     cliente: d.cliente || recordToEdit.fornecedor || '',
-                    nf: d.nf_recibo || recordToEdit.nota_fiscal || ''
+                    nf: d.nf_recibo || recordToEdit.nota_fiscal || '',
+                    // As vendas antigas do app não guardavam o total.
+                    valor_total: recordToEdit.valor_total ?? totalDaVenda({ quantidade, valorUnitario })
                 });
             } else if (isCompostagem) {
                 setActiveTab('compostagem');

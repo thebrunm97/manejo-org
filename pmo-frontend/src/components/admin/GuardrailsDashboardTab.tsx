@@ -342,11 +342,11 @@ const GuardrailsDashboardTab: React.FC = () => {
   }, [fetchAll]);
 
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-6 duration-700">
+    <div className="space-y-5 md:space-y-10 animate-in fade-in slide-in-from-bottom-6 duration-700">
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3 md:gap-4">
           <div className="p-3 bg-agro-floresta text-agro-ouro rounded-2xl shadow-xl shadow-agro-floresta/10">
             <Shield size={22} />
           </div>
@@ -363,7 +363,7 @@ const GuardrailsDashboardTab: React.FC = () => {
           onClick={fetchAll}
           disabled={loading}
           aria-label="Atualizar telemetria de segurança"
-          className="group flex items-center gap-2.5 px-6 py-3 bg-agro-floresta hover:ring-2 hover:ring-agro-ouro hover:ring-offset-2 disabled:opacity-50 text-white font-bold rounded-2xl shadow-lg transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-agro-ouro outline-none text-sm"
+          className="group flex items-center justify-center gap-2.5 px-6 py-3 bg-agro-floresta hover:ring-2 hover:ring-agro-ouro hover:ring-offset-2 disabled:opacity-50 text-white font-bold rounded-2xl shadow-lg transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-agro-ouro outline-none text-sm"
         >
           {loading
             ? <Loader2 size={16} className="animate-spin text-agro-ouro" />
@@ -373,7 +373,7 @@ const GuardrailsDashboardTab: React.FC = () => {
       </div>
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
         <KpiCard
           icon={<Fingerprint size={20} />}
           label="Ataques de Entrada Bloqueados"
@@ -406,12 +406,12 @@ const GuardrailsDashboardTab: React.FC = () => {
       </div>
 
       {/* Status bar: live indicators */}
-      <div className="flex flex-wrap items-center gap-4 px-6 py-4 bg-agro-floresta/[0.03] border border-agro-ouro/10 rounded-2xl">
+      <div className="flex flex-col items-start gap-2 md:flex-row md:flex-wrap md:items-center md:gap-4 px-4 py-3 md:px-6 md:py-4 bg-agro-floresta/[0.03] border border-agro-ouro/10 rounded-2xl">
         <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-agro-floresta/50">
           <Activity size={12} className="text-emerald-500" />
           Sistema Ativo
         </div>
-        <div className="w-px h-4 bg-agro-ouro/10" />
+        <div className="hidden md:block w-px h-4 bg-agro-ouro/10" />
         <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-agro-floresta/40">
           <ShieldCheck size={12} className="text-agro-ouro" />
           PII Scrubber — Layer 1
@@ -431,7 +431,7 @@ const GuardrailsDashboardTab: React.FC = () => {
       </div>
 
       {/* Two-column content */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-8">
         <BlockFeed blocks={blocks} loading={loading} />
         <HITLPanel items={hitlItems} loading={loading} />
       </div>

@@ -15,6 +15,7 @@ import type {
     SaveResult,
     FetchResult
 } from '../domain/pmo/pmoTypes';
+import { CODIGO_CONFLITO, MSG_CONFLITO, secoesAlteradas, type Secoes } from '../utils/planoPorSecao';
 
 // ==================================================================
 // ||                    NEW PMO OPERATIONS                        ||
@@ -172,6 +173,35 @@ export async function updatePmo(
         const message = err instanceof Error ? err.message : 'Erro ao atualizar PMO';
         return { success: false, error: message };
     }
+}
+
+/**
+ * Salva só as seções alteradas. `base` são as mesmas seções como vieram do
+ * servidor. Se alguma mudou lá, nada é salvo e o resultado traz `conflito`.
+ */
+export async function salvarSecoes(
+    pmoId: string,
+    dados: Partial<Pick<PmoPayload, 'nome_identificador' | 'status'>>,
+    secoes: Secoes,
+    base: Secoes
+): Promise<SaveResult> {
+    const { data, error } = await goApiRpc<{ status: string; secoes?: Secoes }>('salvar_plano', {
+        p_id: pmoId,
+        p_dados: dados,
+        p_secoes: secoes,
+        p_base: Object.fromEntries(Object.keys(secoes).filter(k => k in base).map(k => [k, base[k]]))
+    });
+    if (error) return { success: false, error: error.message, errorCode: error.code, errorStatus: error.status };
+    if (data?.status === 'conflito') {
+        return { success: false, error: MSG_CONFLITO, errorCode: CODIGO_CONFLITO, conflito: data.secoes ?? {} };
+    }
+    return { success: true, pmoId };
+}
+
+/** Salva o plano aberto a partir de `base`, mandando só o que mudou. */
+export async function salvarAlteracoes(pmoId: string, plano: Omit<PmoPayload, 'id'>, base: Secoes): Promise<SaveResult> {
+    const { nome_identificador, status, form_data } = plano;
+    return salvarSecoes(pmoId, { nome_identificador, status }, secoesAlteradas(form_data, base), base);
 }
 
 // ==================================================================

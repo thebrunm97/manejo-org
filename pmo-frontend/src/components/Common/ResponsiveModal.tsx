@@ -26,10 +26,10 @@ export function ResponsiveModal({
   if (isMobile) {
     return (
       <Drawer open={isOpen} onOpenChange={onOpenChange}>
-        <DrawerContent className="rounded-t-[40px]">
-          <DrawerHeader className="text-left">
-            <DrawerTitle>{title}</DrawerTitle>
-            {description && <DrawerDescription>{description}</DrawerDescription>}
+        <DrawerContent className="rounded-t-3xl bg-white">
+          <DrawerHeader className="gap-1 text-left!">
+            <DrawerTitle className="text-lg font-bold text-slate-900">{title}</DrawerTitle>
+            {description && <DrawerDescription className="text-slate-600">{description}</DrawerDescription>}
           </DrawerHeader>
           <div className="px-4 pb-safe overflow-y-auto max-h-[90vh]">
             {children}

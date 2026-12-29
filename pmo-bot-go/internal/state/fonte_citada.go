@@ -1,8 +1,10 @@
 package state
 
 import (
+	"encoding/json"
 	"log"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/thebrunm97/pmo-bot-go/internal/utils"
@@ -86,6 +88,71 @@ func separarFonte(texto string, resultados []string) (corpo, fonte string) {
 		corpo = semFonteParaCitar
 	}
 	return corpo, fonte
+}
+
+var reDataDiaMes = regexp.MustCompile(`\b\d{1,2}/\d{1,2}\b`)
+
+const (
+	fonteFAO        = "calendário agrícola da FAO"
+	avisoReferencia = "; é uma referência, não uma recomendação oficial"
+)
+
+// comFonteDaJanelaMZ: Moçambique não tem zoneamento oficial, e o produtor precisa
+// saber de quem são as datas de sementeira. O prompt manda dizer, mas a IA às
+// vezes esquece; aí a fonte que veio com as datas se junta à que a IA citou.
+func comFonteDaJanelaMZ(corpo, fonte string, resultados []string) string {
+	texto := utils.Normalize(corpo + " " + fonte)
+	if !reDataDiaMes.MatchString(texto) && !reMes.MatchString(texto) {
+		return fonte
+	}
+	var faltam []string
+	for _, f := range fontesDasJanelasMZ(resultados) {
+		nome := utils.Normalize(f)
+		if f == fonteFAO {
+			nome = "fao"
+		}
+		if !strings.Contains(texto, nome) {
+			faltam = append(faltam, f)
+		}
+	}
+	if len(faltam) == 0 {
+		return fonte
+	}
+	if fonte != "" {
+		faltam = append([]string{fonte}, faltam...)
+	}
+	return strings.Join(faltam, "; ") + avisoReferencia
+}
+
+// fontesDasJanelasMZ lê a fonte de cada janela: quase todas são da FAO, mas
+// morango e mandioquinha-salsa vêm da Embrapa/IIAM.
+func fontesDasJanelasMZ(resultados []string) []string {
+	var fontes []string
+	for _, r := range resultados {
+		dados, ok := strings.CutPrefix(r, "consultar_janela_plantio:")
+		if !ok {
+			continue
+		}
+		var res struct {
+			Pais    string `json:"pais"`
+			Janelas []struct {
+				Fonte string `json:"fonte"`
+			} `json:"janelas_referencia"`
+		}
+		if json.Unmarshal([]byte(dados), &res) != nil || res.Pais != "Moçambique" {
+			continue
+		}
+		for _, j := range res.Janelas {
+			f := j.Fonte
+			if strings.HasPrefix(f, "FAO") {
+				f = fonteFAO
+			}
+			if f != "" && !slices.Contains(fontes, f) {
+				fontes = append(fontes, f)
+			}
+		}
+	}
+	return fontes
 }
 
 func comFonte(corpo, fonte string) string {

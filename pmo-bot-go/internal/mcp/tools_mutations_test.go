@@ -105,6 +105,10 @@ func TestPlantioEManejoPedemConfirmacao(t *testing.T) {
 	semQtd["quantidade_valor"] = 0.0
 	assert.Contains(t, chamar("registrar_plantio", semQtd)["message"], "Faltam campos obrigatórios")
 
+	couve := plantio()
+	couve["confirmed"] = true
+	assert.Equal(t, "Plantio de Couve registrado com sucesso.", chamar("registrar_plantio", couve)["message"])
+
 	capina := chamar("registrar_manejo_campo", map[string]interface{}{"tipo_manejo": "Capina", "confirmed": true})
 	assert.Equal(t, "Manejo gravado no caderno: Capina.", capina["message"])
 }

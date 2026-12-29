@@ -61,7 +61,7 @@ const DesktopStepper: React.FC<DesktopStepperProps> = ({
         <div className="w-full bg-white rounded-lg shadow-sm border border-gray-200 p-1 relative">
             {/* Scroll Left Button */}
             {canScrollLeft && (
-                <button
+                <button type="button"
                     onClick={() => scroll('left')}
                     className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-gray-100 rounded-full p-1 shadow-md border border-gray-200"
                 >
@@ -79,7 +79,7 @@ const DesktopStepper: React.FC<DesktopStepperProps> = ({
                     const isComplete = sectionStatus[section.key] === 'completo';
 
                     return (
-                        <button
+                        <button type="button"
                             key={section.id}
                             onClick={() => goToStep(section.id)}
                             className={`flex flex-col items-center gap-1.5 min-w-[120px] px-3 py-2 shrink-0 rounded-lg transition-colors ${isActive
@@ -103,7 +103,7 @@ const DesktopStepper: React.FC<DesktopStepperProps> = ({
 
             {/* Scroll Right Button */}
             {canScrollRight && (
-                <button
+                <button type="button"
                     onClick={() => scroll('right')}
                     className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-gray-100 rounded-full p-1 shadow-md border border-gray-200"
                 >
