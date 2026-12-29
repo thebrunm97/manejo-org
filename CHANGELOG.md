@@ -14,6 +14,7 @@ Correção na página pública que mostra a origem do lote.
 * Página pública do lote: aparecia em branco. Agora mostra a cultura, a colheita e a história do cultivo.
 * Etiqueta do lote: dizia "Certificação Ativa" para todo mundo, mesmo sem certificado. Agora diz "Origem registrada".
 * Painel: a data do dia voltou a ser escrita com minúsculas nos meses e dias da semana.
+* Mapa: o talhão recém-desenhado agora continua aparecendo no satélite (já com as cores escolhidas) enquanto o painel "Novo Talhão" está aberto, antes de clicar em Salvar.
 
 ## [0.34.0] - 2026-12-27 - "Solo com a tabela do seu estado"
 

@@ -392,6 +392,11 @@ const PropertyMap: React.FC<PropertyMapProps> = ({
                                     }}
                                     isDrawerOpen={isDrawerOpen}
                                     centerCoords={centerCoords}
+                                    draftTalhao={pendingTalhao ? {
+                                        geometry: pendingTalhao.geometry,
+                                        fillColor: newTalhaoData.fillColor,
+                                        borderColor: newTalhaoData.borderColor
+                                    } : null}
                                     onZonalNDVI={onZonalNDVI}
                                 />
                         </div>

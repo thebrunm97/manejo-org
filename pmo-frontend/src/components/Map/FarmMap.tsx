@@ -37,6 +37,7 @@ import { useSatelliteMapStyle, maxZoomForProvider } from './useSatelliteMapStyle
 import MapDrawControl from './MapDrawControl';
 import MapLayersPanel from './MapLayersPanel';
 import { MINIMO_DE_PONTOS, pontosMarcados } from './modoDesenharArea';
+import { buildDraftTalhaoGeoJSON, type DraftTalhaoPreview } from './draftTalhaoGeojson';
 import { cn } from '../../utils/cn';
 import { useMapDataUsageTracking } from '../../hooks/map/useMapDataUsageTracking';
 
@@ -60,6 +61,8 @@ interface FarmMapProps {
     finishDrawingTrigger?: number;
     trashDrawingTrigger?: number;
     centerCoords?: { latitude: number; longitude: number } | null;
+    /** Prévia do talhão recém-desenhado enquanto o painel "Novo Talhão" está aberto. */
+    draftTalhao?: DraftTalhaoPreview | null;
     /** Entrega o NDVI médio por talhão a quem estiver acima (o painel usa). */
     onZonalNDVI?: (resultados: Record<string, ZonalTalhaoResult>) => void;
 }
@@ -262,6 +265,7 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
         finishDrawingTrigger = 0,
         trashDrawingTrigger = 0,
         centerCoords,
+        draftTalhao = null,
     onZonalNDVI,
     } = props;
 
@@ -475,6 +479,24 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
             .filter((f): f is any => f !== null);
         return { type: 'FeatureCollection', features };
     }, [talhoes, isEditingMode, selectedTalhaoId, zonalNDVI]);
+
+    const draftGeojson = useMemo(() => buildDraftTalhaoGeoJSON(draftTalhao), [draftTalhao]);
+    const draftFillPaint = useMemo(
+        () => ({
+            'fill-color': ['coalesce', ['get', 'fillColor'], '#3bb444'],
+            'fill-opacity': 0.35,
+        }) as any,
+        [],
+    );
+    const draftLinePaint = useMemo(
+        () => ({
+            'line-color': ['coalesce', ['get', 'borderColor'], '#228b22'],
+            'line-width': 3,
+            'line-dasharray': [2, 1.5],
+            'line-opacity': 1,
+        }) as any,
+        [],
+    );
 
     // Na camada NDVI o talhao e pintado pelo proprio vigor medido, e nao pela
     // cor da cultura. Quem nao tem medida (nuvem, erro, talhao novo) fica cinza
@@ -881,6 +903,11 @@ const FarmMapInner: React.FC<FarmMapProps> = (props) => {
             <Source id={SOURCE_ID} type="geojson" data={geojsonData} promoteId="id">
                 <Layer id={FILL_LAYER_ID} type="fill" paint={fillPaint} />
                 <Layer id="talhoes-line" type="line" paint={linePaint} />
+            </Source>
+
+            <Source id="draft-talhao-source" type="geojson" data={draftGeojson}>
+                <Layer id="draft-talhao-fill" type="fill" paint={draftFillPaint} />
+                <Layer id="draft-talhao-line" type="line" paint={draftLinePaint} />
             </Source>
 
             <Source id="dashed-line-source" type="geojson" data={{ type: 'FeatureCollection', features: [] }}>
