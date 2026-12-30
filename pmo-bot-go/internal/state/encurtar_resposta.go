@@ -11,6 +11,7 @@ import (
 	"context"
 	"log"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,6 +36,8 @@ TAMANHO
 NUNCA TIRE
 - Prazos, doses, quantidades e meses. Copie os números e as unidades exatamente como estão ("90 a 120 dias" continua "90 a 120 dias").
 - Avisos de perigo, proibição e o que confirmar com a certificadora.
+- A dúvida. "Pode ser" e "talvez" continuam: suspeita nunca vira certeza.
+- O aviso de que não achou nada na base.
 - Os nomes dos ingredientes. Não troque por "os farelos" ou "os produtos".
 
 COMO FALAR
@@ -51,7 +54,10 @@ const portuguesMZ = "\n\nEscreva em português de Moçambique: \"machamba\" em v
 
 var (
 	rePedeDetalhe = regexp.MustCompile(`explic|detalh|por ?que\b|passo a passo|\blistas?\b|\bliste\b|tabela|cronograma|calendario|complet|mais sobre|tudo sobre|resumo|relatorio`)
-	reNumero      = regexp.MustCompile(`\d+(?:[.,]\d+)*`)
+	// Palavras de quem está supondo. "Suspeita" fica fora: vem no aviso pronto, e
+	// o diagnóstico logo antes dele pode sair como certeza.
+	reDuvida = regexp.MustCompile(`\b(?:pode(?:m)? (?:ser|estar|indicar)|pode se tratar|talvez|possivelmente|provavelmente|parece(?:m)?)\b`)
+	reNumero = regexp.MustCompile(`\d+(?:[.,]\d+)*`)
 	// "1." no começo da linha é a ordem do passo, não um dado.
 	reNumeroPasso = regexp.MustCompile(`(?m)^[ \t]*\*?\d[.)]`)
 	// Número com unidade, ou faixa: "90 a 120 dias", "0,5%", "5 gramas".
@@ -73,6 +79,8 @@ func podeEncurtar(texto, pergunta string, usadas []string) bool {
 	}
 	return true
 }
+
+const pedeDuvida = `Você afirmou o que era só suspeita. Diga a causa com "pode ser".`
 
 // encurtar devolve a versão curta, ou o próprio texto se não der.
 func (o *Orchestrator) encurtar(ctx context.Context, texto, pergunta string, usadas []string, uso *llm.UsoMetadados) string {
@@ -103,6 +111,10 @@ func (o *Orchestrator) encurtar(ctx context.Context, texto, pergunta string, usa
 
 		curto := strings.TrimSpace(resp.Texto)
 		motivo, corrigir := recusaCurto(texto, curto)
+		// Foto de planta doente nunca confirma nada, mesmo que o texto longo afirme.
+		if motivo == "" && slices.Contains(tiposDasFotos(pergunta), "PLANTA") && !reDuvida.MatchString(utils.Normalize(curto)) {
+			motivo, corrigir = "certeza", pedeDuvida
+		}
 		log.Printf("telemetry event=resposta_encurtada ok=%t tentativa=%d motivo=%s latency_ms=%d palavras_antes=%d palavras_depois=%d",
 			motivo == "", tentativa, motivo, time.Since(inicio).Milliseconds(), len(strings.Fields(texto)), len(strings.Fields(curto)))
 		if motivo == "" {
@@ -131,6 +143,9 @@ func recusaCurto(original, curto string) (motivo, corrigir string) {
 		return "fonte", "Não cite fonte."
 	}
 	original, curto = utils.Normalize(original), reNumeroPasso.ReplaceAllString(utils.Normalize(curto), "")
+	if reDuvida.MatchString(original) && !reDuvida.MatchString(curto) {
+		return "certeza", pedeDuvida
+	}
 	// "por litro" e "para cada 1 litro" dizem o mesmo.
 	original, curto = reUmLitro.ReplaceAllString(original, "litro"), reUmLitro.ReplaceAllString(curto, "litro")
 

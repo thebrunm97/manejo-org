@@ -2,9 +2,17 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
-## [0.34.2] - 2026-12-29 - "Perfil mais organizado"
+## [0.34.2] - 2026-12-29 - "Foto no WhatsApp e perfil mais organizado"
 
-Melhor aproveitamento de espaço na tela de Meu Perfil.
+O assistente lê fotos, e a tela de Meu Perfil aproveita melhor o espaço.
+
+### ✨ Novidades
+* Mande uma foto pelo WhatsApp: o assistente lê nota, rótulo, colheita, canteiro e planta com problema. Nada é salvo sem o seu SIM.
+* Doações e apoios entram como receita, mesmo sem ser venda.
+
+### 🐛 Correções
+* Depois de uma foto, a sua resposta não é mais barrada pela revisão automática.
+* Em foto de planta com problema, a suspeita não vira certeza, e o assistente avisa quando não acha nada na base.
 
 ### 🚀 Melhorias
 * Meu Perfil: faixa de identidade no topo, dados da conta e preferências do WhatsApp distribuídos em duas colunas equilibradas e barra de salvamento com aviso de alterações.

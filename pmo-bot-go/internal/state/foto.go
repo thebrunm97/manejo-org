@@ -220,6 +220,32 @@ func comSuspeita(resposta, mensagem string, conversa ...llm.MensagemAgnostica) s
 	return resposta
 }
 
+const avisoSemBase = "Não encontrei nada sobre isso na minha base de conhecimento."
+
+// reJaDisseSemBase reconhece a resposta que já conta que a base não tinha nada.
+var reJaDisseSemBase = regexp.MustCompile(`\bnao (?:encontrei|achei|tenho|temos|ha)\b[^.!?]{0,80}\b(?:base|informac|registro|material|orientac)`)
+
+// comAvisoSemBase: em foto de planta com problema, se a base não tinha nada, a
+// pessoa precisa saber. Sem isso, a suposição da IA parece orientação de manual.
+func comAvisoSemBase(resposta, mensagem string, resultados []string) string {
+	if !slices.Contains(tiposDasFotos(mensagem), "PLANTA") || reJaDisseSemBase.MatchString(utils.Normalize(resposta)) {
+		return resposta
+	}
+	consultas, vazias := 0, 0
+	for _, r := range resultados {
+		if strings.HasPrefix(r, "consultar_base_conhecimento:") {
+			consultas++
+			if strings.Contains(r, "Nenhuma informacao especifica encontrada") {
+				vazias++
+			}
+		}
+	}
+	if consultas == 0 || vazias < consultas {
+		return resposta
+	}
+	return strings.TrimSpace(resposta) + "\n\n" + avisoSemBase
+}
+
 // RegistrarLeituraFoto anota o custo da leitura em logs_consumo. Não desconta
 // crédito: a resposta à mensagem já desconta.
 func RegistrarLeituraFoto(sb *supabase.Client, from, modelo string, uso llm.UsoMetadados, duracao time.Duration) {

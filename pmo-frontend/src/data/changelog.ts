@@ -22,9 +22,23 @@ export const changelogData: ChangelogEntry[] = [
     {
         version: "0.34.2",
         date: "2026-12-29",
-        title: "Perfil mais organizado",
-        description: "Melhor aproveitamento de espaço na tela de Meu Perfil.",
+        title: "Foto no WhatsApp e perfil mais organizado",
+        description: "O assistente lê fotos, e a tela de Meu Perfil aproveita melhor o espaço.",
         sections: [
+            {
+                type: "New",
+                items: [
+                    "Mande uma foto pelo WhatsApp: o assistente lê nota, rótulo, colheita, canteiro e planta com problema. Nada é salvo sem o seu SIM.",
+                    "Doações e apoios entram como receita, mesmo sem ser venda."
+                ]
+            },
+            {
+                type: "Fixes",
+                items: [
+                    "Depois de uma foto, a sua resposta não é mais barrada pela revisão automática.",
+                    "Em foto de planta com problema, a suspeita não vira certeza, e o assistente avisa quando não acha nada na base."
+                ]
+            },
             {
                 type: "Improvements",
                 items: [

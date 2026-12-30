@@ -147,3 +147,24 @@ func TestPodeEncurtarSoOrientacao(t *testing.T) {
 		}
 	}
 }
+
+// No cacto amarelado, "pode ser falta de adubo" saiu como "está amarelo por falta de adubo".
+func TestEncurtarNaoViraCerteza(t *testing.T) {
+	longa := "As folhas amarelas podem ser falta de adubo. " + strings.Repeat("Observe o vaso e a terra com calma todos os dias pela manhã. ", 10)
+	const certeza = "Suas folhas estão amarelas por falta de adubo. Pela foto é só uma suspeita."
+	const duvida = "Pode ser falta de adubo ou rega demais. Como você tem regado?"
+	if got, _ := recusaCurto(longa, certeza); got != "certeza" {
+		t.Errorf("certeza passou: %q", got)
+	}
+	if got, _ := recusaCurto(longa, duvida); got != "" {
+		t.Errorf("recusou versão boa: %q", got)
+	}
+	// Na foto de planta doente a dúvida é exigida mesmo que o texto longo afirme.
+	foto := "[Foto enviada. O bot leu:\nTIPO: PLANTA\ncultura: cacto\nfim da foto]\nO que acha?"
+	afirmada := "As folhas estão amarelas por falta de adubo. " + strings.Repeat("Observe o vaso e a terra com calma todos os dias pela manhã. ", 10)
+	resp, _, chamadas, _ := perguntar(t, "CHAT", foto, llm.RespostaAgnostica{Texto: afirmada},
+		llm.RespostaAgnostica{Texto: certeza}, llm.RespostaAgnostica{Texto: duvida})
+	if !strings.HasPrefix(resp, duvida) || chamadas != 3 {
+		t.Errorf("chamadas=%d resposta=%q", chamadas, resp)
+	}
+}

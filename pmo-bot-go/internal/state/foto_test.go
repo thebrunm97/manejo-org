@@ -200,3 +200,26 @@ func TestFerramentaForaDaListaNaoRoda(t *testing.T) {
 		t.Errorf("lembretes=%d guardados=%v texto=%q", lembretes, guardados, texto)
 	}
 }
+
+func TestAvisoSemBase(t *testing.T) {
+	planta := "[Foto enviada. O bot leu:\nTIPO: PLANTA\ncultura: cacto\nfim da foto]"
+	vazia := []string{`consultar_base_conhecimento: {"result":"Nenhuma informacao especifica encontrada na base de conhecimento para esta pergunta."}`}
+	cheia := []string{`consultar_base_conhecimento: {"result":"--- Documento: x ---"}`}
+	const r = "Pode ser falta de adubo."
+	for nome, c := range map[string]struct {
+		msg, resposta string
+		resultados    []string
+		avisa         bool
+	}{
+		"base vazia":    {planta, r, vazia, true},
+		"base com algo": {planta, r, cheia, false},
+		"uma das duas":  {planta, r, append(slices.Clone(vazia), cheia...), false},
+		"sem consulta":  {planta, r, nil, false},
+		"sem foto":      {"e o cacto?", r, vazia, false},
+		"já disse":      {planta, "Como não encontrei registros na nossa base, observe.", vazia, false},
+	} {
+		if got := comAvisoSemBase(c.resposta, c.msg, c.resultados); strings.Contains(got, avisoSemBase) != c.avisa {
+			t.Errorf("%s: %q", nome, got)
+		}
+	}
+}
