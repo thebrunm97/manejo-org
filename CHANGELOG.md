@@ -2,9 +2,9 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
-## [0.35.0] - 2026-12-29 - "Foto no WhatsApp"
+## [0.34.2] - 2026-12-29 - "Foto no WhatsApp e perfil mais organizado"
 
-O assistente lê fotos de nota, rótulo, colheita e planta.
+O assistente lê fotos, e a tela de Meu Perfil aproveita melhor o espaço.
 
 ### ✨ Novidades
 * Mande uma foto pelo WhatsApp: o assistente lê nota, rótulo, colheita, canteiro e planta com problema. Nada é salvo sem o seu SIM.
@@ -13,6 +13,9 @@ O assistente lê fotos de nota, rótulo, colheita e planta.
 ### 🐛 Correções
 * Depois de uma foto, a sua resposta não é mais barrada pela revisão automática.
 * Em foto de planta com problema, a suspeita não vira certeza, e o assistente avisa quando não acha nada na base.
+
+### 🚀 Melhorias
+* Meu Perfil: faixa de identidade no topo, dados da conta e preferências do WhatsApp distribuídos em duas colunas equilibradas e barra de salvamento com aviso de alterações.
 
 ## [0.34.1] - 2026-12-28 - "Página do lote de volta"
 
