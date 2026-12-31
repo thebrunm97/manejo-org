@@ -2,6 +2,15 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [0.34.3] - 2026-12-31 - "Contato de privacidade"
+
+Termos de Uso e Política de Privacidade com o responsável e um e-mail que funciona.
+
+### 🐛 Correções
+* Termos de Uso e Política de Privacidade: o responsável pelos dados aparece preenchido e o aviso de versão preliminar saiu.
+* Novo e-mail para pedidos sobre os seus dados: privacidade@fyto.io.
+* Página inicial: o e-mail de contato agora é contato@fyto.io. O endereço antigo não recebia mensagens.
+
 ## [0.34.2] - 2026-12-29 - "Perfil mais organizado"
 
 Melhor aproveitamento de espaço na tela de Meu Perfil.

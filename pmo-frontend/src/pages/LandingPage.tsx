@@ -118,7 +118,7 @@ const LandingPage: React.FC = () => {
                         {[['/changelog', 'Novidades'], ['/termos', 'Termos de Uso'], ['/privacidade', 'Política de Privacidade']].map(([para, nome]) => (
                             <Link key={para} to={para} className="inline-flex items-center min-h-[44px] hover:underline">{nome}</Link>
                         ))}
-                        <a href="mailto:contato@manejo.org" className="inline-flex items-center min-h-[44px] hover:underline">contato@manejo.org</a>
+                        <a href="mailto:contato@fyto.io" className="inline-flex items-center min-h-[44px] hover:underline">contato@fyto.io</a>
                     </nav>
                 </div>
             </footer>

@@ -20,8 +20,9 @@ const PrivacidadePage: React.FC = () => (
 
         <h2>1. Quem é o responsável</h2>
         <p>
-            O responsável pelo tratamento dos seus dados (controlador) é {CONTROLADOR.nome}, {CONTROLADOR.documento},{' '}
-            {CONTROLADOR.endereco}. Para qualquer assunto sobre os seus dados, escreva para{' '}
+            O responsável pelo tratamento dos seus dados (controlador) é{' '}
+            {[CONTROLADOR.nome, CONTROLADOR.documento, CONTROLADOR.endereco].filter(Boolean).join(', ')}, que mantém o
+            ManejoORG. Para qualquer assunto sobre os seus dados, escreva para{' '}
             <a href={`mailto:${CONTROLADOR.email}`}>{CONTROLADOR.email}</a>.
         </p>
 

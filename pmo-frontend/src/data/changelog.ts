@@ -20,6 +20,22 @@ export const formatDate = (data: string) =>
 // Outra entrega no mesmo dia entra na versão desse dia.
 export const changelogData: ChangelogEntry[] = [
     {
+        version: "0.34.3",
+        date: "2026-12-31",
+        title: "Contato de privacidade",
+        description: "Termos de Uso e Política de Privacidade com o responsável e um e-mail que funciona.",
+        sections: [
+            {
+                type: "Fixes",
+                items: [
+                    "Termos de Uso e Política de Privacidade: o responsável pelos dados aparece preenchido e o aviso de versão preliminar saiu.",
+                    "Novo e-mail para pedidos sobre os seus dados: privacidade@fyto.io.",
+                    "Página inicial: o e-mail de contato agora é contato@fyto.io. O endereço antigo não recebia mensagens.",
+                ],
+            },
+        ],
+    },
+    {
         version: "0.34.2",
         date: "2026-12-29",
         title: "Perfil mais organizado",

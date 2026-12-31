@@ -15,8 +15,8 @@ const TermosPage: React.FC = () => (
         <h2>1. O serviço</h2>
         <p>
             O ManejoORG ajuda produtores a registrar o caderno de campo, montar o Plano de Manejo Orgânico (PMO) e
-            tirar dúvidas técnicas, por mensagens de texto e áudio. Ele é prestado por {CONTROLADOR.nome},{' '}
-            {CONTROLADOR.documento}.
+            tirar dúvidas técnicas, por mensagens de texto e áudio. Ele é prestado por{' '}
+            {[CONTROLADOR.nome, CONTROLADOR.documento].filter(Boolean).join(', ')}.
         </p>
 
         <h2>2. Sua conta</h2>
